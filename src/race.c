@@ -575,6 +575,7 @@ void race_run(uint8_t track) BANKED {
 
     for (;;) {
         frame();
+        if (!(frame_count & 15)) gfx_race_anim(district, frame_count >> 4);
         race_frames++;
         if (wall_sfx_cd) wall_sfx_cd--;
 

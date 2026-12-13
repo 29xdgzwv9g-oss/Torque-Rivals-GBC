@@ -384,6 +384,7 @@ void records_screen(void) BANKED {
     uint8_t i;
     char tbuf[8];
     static const char * const ending_names[3] = { "JACKAL", "CORP", "GHOST" };
+    static const uint8_t ending_x[3] = { 1, 8, 13 };
     begin_screen();
     title_bar("RECORDS");
     print(1, 2, "RUNS");
@@ -392,21 +393,21 @@ void records_screen(void) BANKED {
     print_num(16, 2, save.runs_won, 3);
     print(1, 3, "ENDINGS");
     for (i = 0; i < 3; i++) {
-        print(1 + i * 6, 4, ending_names[i]);
-        attr_rect(1 + i * 6, 4, 6, 1, (save.endings & (1 << i)) ? 4 : 6);
+        print(ending_x[i], 4, ending_names[i]);
+        attr_rect(ending_x[i], 4, 6, 1, (save.endings & (1 << i)) ? 4 : 6);
     }
     print(1, 6, "BEST LAPS");
     attr_rect(1, 6, 9, 1, 3);
     for (i = 0; i < NUM_TRACKS; i++) {
         track_name(i, strbuf);
-        strbuf[12] = 0;
-        print(1, 7 + i, strbuf);
+        strbuf[13] = 0;
+        print(0, 7 + i, strbuf);
         if (save.best_lap[i]) {
             fmt_time(save.best_lap[i], tbuf);
-            print(13, 7 + i, tbuf);
+            print(14, 7 + i, tbuf);
         } else {
-            print(13, 7 + i, "-:--.-");
-            attr_rect(13, 7 + i, 6, 1, 6);
+            print(14, 7 + i, "-:--.-");
+            attr_rect(14, 7 + i, 6, 1, 6);
         }
     }
     print(1, 17, "B:BACK");

@@ -68,6 +68,7 @@
 
 void gfx_load_common(void) BANKED;
 void gfx_load_race(uint8_t district) BANKED;
+void gfx_race_anim(uint8_t district, uint8_t phase) BANKED;
 void gfx_load_title(void) BANKED;
 void gfx_portrait(uint8_t id, uint8_t x, uint8_t y) BANKED;
 void gfx_menu_palettes(void) BANKED;

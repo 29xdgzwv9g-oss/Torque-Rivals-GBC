@@ -128,6 +128,15 @@ void gfx_car_palette(uint8_t slot, uint8_t colors) BANKED {
     set_sprite_palette(slot, 1, car_colors[colors]);
 }
 
+/* Blinks the neon signs and electric hazards. Call right after vblank. */
+void gfx_race_anim(uint8_t district, uint8_t phase) BANKED {
+    const palette_color_t *p = district_pals[district];
+    uint8_t on = phase & 1;
+    set_bkg_palette_entry(PAL_NEON, 2, p[8 + 2 + on]);
+    set_bkg_palette_entry(PAL_NEON, 3, p[8 + 3 - on]);
+    set_bkg_palette_entry(PAL_HAZARD, 2, p[12 + 2 + on]);
+}
+
 void gfx_load_race(uint8_t district) BANKED {
     load_sprite_cells(BANK(sprites), sprites_tiles, SPR_BASE, 18, 8);
     load_sprite_cells(BANK(tracktiles), tracktiles_tiles, TRACK_BASE, 16, 8);
