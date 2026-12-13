@@ -23,6 +23,9 @@ static uint8_t hud_dirty;
 static uint8_t hud_row0[20], hud_row1[20];
 static uint8_t wall_sfx_cd;
 static uint8_t end_timer;
+static uint8_t race_song;
+
+static uint8_t blocked(uint16_t x, uint16_t y);
 
 /* driver stats: speed, armor, handling, ammo */
 static const uint8_t driver_stats[NUM_DRIVERS][4] = {
@@ -158,6 +161,181 @@ static void setup_player(void) {
     c->pal = SPAL_PLAYER;
     gfx_car_palette(SPAL_PLAYER, driver_color[run.driver]);
     place_car(PLAYER, 0);
+}
+
+static void setup_rival(uint8_t i, uint8_t id) {
+    Car *c = &cars[i];
+    RivalStats rs;
+    rival_stats(id, &rs);
+    c->state = CS_RACING;
+    c->top = c->base_top = 124 + run.race * 3 + rs.speed + (run.hard ? 10 : 0);
+    c->accel = 3;
+    c->turn = 6;
+    c->armor_max = c->armor = 6 + (run.race >> 1) + rs.armor;
+    c->weapon[0] = rs.weapon;
+    c->weapon[1] = NO_ITEM;
+    c->ammo_max = 6;
+    c->ammo[0] = 3;
+    c->boost_max = 64;
+    c->boost = 32;
+    c->aggr = 4 + run.race * 2 + rs.aggr + (run.hard ? 8 : 0);
+    c->ram = (id == RIVAL_ZERO);
+    c->pal = i;
+    gfx_car_palette(i, rs.color);
+    place_car(i, i);
+}
+
+static void setup_enforcer(void) {
+    Car *c = &cars[ENF];
+    uint8_t hunter = race_enforcer == 2;
+    c->state = CS_RACING;
+    c->top = c->base_top = cars[PLAYER].base_top - (hunter ? 0 : 6);
+    c->accel = 4;
+    c->turn = 6;
+    c->armor_max = c->armor = hunter ? 20 : 12;
+    c->weapon[0] = W_BLASTER;
+    c->weapon[1] = NO_ITEM;
+    c->ammo_max = 99;
+    c->ammo[0] = 99;
+    c->boost_max = 64;
+    c->aggr = hunter ? 40 : 24;
+    c->ram = 1;
+    c->pal = SPAL_ENFORCER;
+    place_car(ENF, 4);
+}
+
+void car_respawn(uint8_t i) BANKED {
+    Car *c = &cars[i];
+    uint8_t last = c->next_wp ? c->next_wp - 1 : wp_count - 1;
+    c->x = wp_x[last] << 4;
+    c->y = wp_y[last] << 4;
+    c->ang = angle_to(wp_x[c->next_wp] - wp_x[last], wp_y[c->next_wp] - wp_y[last]);
+    c->speed = 0;
+    c->vx = c->vy = 0;
+    c->spin = c->emp = c->boost_t = 0;
+    c->armor = c->armor_max;
+    c->invuln = 90;
+    c->stuck = 0;
+    if (c->state != CS_FINISHED) c->state = CS_RACING;
+}
+
+static int16_t iabs(int16_t v) { return v < 0 ? -v : v; }
+
+static uint16_t wp_dist(uint8_t i) {
+    Car *c = &cars[i];
+    return iabs((int16_t)(c->x >> 4) - wp_x[c->next_wp]) + iabs((int16_t)(c->y >> 4) - wp_y[c->next_wp]);
+}
+
+static void lap_done(void) {
+    Car *p = &cars[PLAYER];
+    uint16_t t = race_frames - lap_start;
+    uint8_t lap = p->passed / wp_count + 1;
+    if (!race_best_lap || t < race_best_lap) race_best_lap = t;
+    lap_start = race_frames;
+    if (PMOD(MOD_AUTOREPAIR)) {
+        p->armor += 3;
+        if (p->armor > p->armor_max) p->armor = p->armor_max;
+    }
+    p->ghost_used = 0;
+    if (lap < track_laps) {
+        char m[6] = "LAP 0";
+        m[4] = '0' + lap;
+        hud_message(m);
+        sfx(SFX_LAP);
+    }
+    else if (lap == track_laps) { hud_message("FINAL LAP!"); sfx(SFX_LAP); }
+}
+
+static void check_progress(uint8_t i) {
+    Car *c = &cars[i];
+    if (c->state == CS_WRECKED || c->state == CS_OFF) return;
+    if (iabs((int16_t)(c->x >> 4) - wp_x[c->next_wp]) >= WP_RADIUS) return;
+    if (iabs((int16_t)(c->y >> 4) - wp_y[c->next_wp]) >= WP_RADIUS) return;
+    if (c->next_wp == 0) {
+        if (!c->passed && i == PLAYER) lap_start = race_frames;
+        else if (i == PLAYER && c->state == CS_RACING) lap_done();
+    }
+    c->passed++;
+    c->next_wp = c->next_wp + 1 < wp_count ? c->next_wp + 1 : 0;
+    if (i != ENF && c->state == CS_RACING && c->passed >= laps_needed) {
+        c->state = CS_FINISHED;
+        c->finish = ++finish_count;
+    }
+}
+
+static uint8_t ahead(uint8_t j, uint8_t i) {
+    Car *a = &cars[j], *b = &cars[i];
+    if (a->finish && b->finish) return a->finish < b->finish;
+    if (a->finish) return 1;
+    if (b->finish) return 0;
+    if (a->passed != b->passed) return a->passed > b->passed;
+    return wp_dist(j) < wp_dist(i);
+}
+
+static void update_places(void) {
+    uint8_t i, j;
+    for (i = 0; i < 4; i++) {
+        cars[i].place = 1;
+        for (j = 0; j < 4; j++)
+            if (j != i && ahead(j, i)) cars[i].place++;
+    }
+}
+
+static uint8_t solid_car(uint8_t i) {
+    return cars[i].state == CS_RACING || cars[i].state == CS_FINISHED;
+}
+
+static void bump(Car *a, Car *b, uint8_t ia, uint8_t ib) {
+    if (a->ram && !a->ram_cd && b->state == CS_RACING) {
+        damage_car(ib, 2, ia);
+        a->ram_cd = 30;
+    }
+}
+
+static void collide_cars(void) {
+    uint8_t i, j;
+    int16_t dx, dy, t;
+    Car *a, *b;
+    for (i = 0; i < MAX_CARS; i++) {
+        if (!solid_car(i)) continue;
+        if (i == PLAYER && PMOD(MOD_PHANTOM)) continue;
+        a = &cars[i];
+        for (j = i + 1; j < MAX_CARS; j++) {
+            if (!solid_car(j)) continue;
+            b = &cars[j];
+            dx = (int16_t)(a->x - b->x);
+            dy = (int16_t)(a->y - b->y);
+            if (iabs(dx) >= 12 * 16 || iabs(dy) >= 12 * 16) continue;
+            if (iabs(dx) > iabs(dy)) {
+                t = dx > 0 ? 24 : -24;
+                if (!blocked(a->x + t, a->y)) a->x += t;
+                if (!blocked(b->x - t, b->y)) b->x -= t;
+                t = a->vx; a->vx = b->vx; b->vx = t;
+            } else {
+                t = dy > 0 ? 24 : -24;
+                if (!blocked(a->x, a->y + t)) a->y += t;
+                if (!blocked(b->x, b->y - t)) b->y -= t;
+                t = a->vy; a->vy = b->vy; b->vy = t;
+            }
+            a->speed -= a->speed >> 3;
+            b->speed -= b->speed >> 3;
+            bump(a, b, i, j);
+            bump(b, a, j, i);
+            if (i == PLAYER && !a->bump_cd) { sfx(SFX_WALL); a->bump_cd = 15; }
+        }
+    }
+}
+
+static void tick_timers(uint8_t i) {
+    Car *c = &cars[i];
+    if (c->invuln) c->invuln--;
+    if (c->cooldown) c->cooldown--;
+    if (c->ram_cd) c->ram_cd--;
+    if (c->bump_cd) c->bump_cd--;
+    if (c->state == CS_WRECKED && !--c->timer) {
+        if (i == ENF) c->state = CS_OFF;
+        else car_respawn(i);
+    }
 }
 
 /* ---------------------------------------------------------------- physics */
@@ -324,9 +502,42 @@ static void draw_car(uint8_t i) {
 }
 
 /* ---------------------------------------------------------------- the race */
-void race_run(uint8_t track) BANKED {
+static void draw_all(void) {
     uint8_t i;
+    for (i = 0; i < MAX_CARS; i++) draw_car(i);
+}
+
+static void countdown(void) {
+    static const char * const steps[4] = {"3", "2", "1", "GO!"};
+    uint8_t s, f;
+    for (s = 0; s < 4; s++) {
+        hud_message(steps[s]);
+        sfx(s < 3 ? SFX_BEEP : SFX_GO);
+        if (s == 3) break;
+        for (f = 0; f < 40; f++) frame();
+    }
+}
+
+/* Returns 1 if the player chose to retire. */
+static uint8_t pause_menu(void) {
+    hud_message("PAUSED  SEL:RETIRE");
+    music_stop();
+    for (;;) {
+        frame();
+        if (joy_pressed & J_START) break;
+        if (joy_pressed & J_SELECT) return 1;
+    }
+    msg_timer = 0;
+    music_play(race_song);
+    return 0;
+}
+
+void race_run(uint8_t track) BANKED {
+    uint8_t i, rivals_done;
     uint8_t district = track >> 1;
+    Car *p = &cars[PLAYER];
+    Car *c;
+    int16_t delta;
     if (district > 4) district = 4;
 
     screen_off();
@@ -335,33 +546,107 @@ void race_run(uint8_t track) BANKED {
     track_load(track);
     memset(cars, 0, sizeof(cars));
     setup_player();
+    for (i = 0; i < 3; i++) setup_rival(i + 1, race_rival[i]);
+    if (race_enforcer) setup_enforcer();
+    weapons_reset();
     laps_needed = track_laps * wp_count + 1;
     finish_count = 0;
     race_frames = 0;
+    lap_start = 0;
     msg_timer = 0;
     end_timer = 0;
+    race_place = 4;
+    race_kills = race_wrecked = race_enforcer_down = race_retired = 0;
+    race_bounty = 0;
+    race_best_lap = 0;
+    update_places();
     update_camera();
     track_draw_all(cam_x, cam_y);
     SCX_REG = scx_shadow;
     SCY_REG = scy_shadow;
     hud_init();
     hud_split = 1;
-    for (i = 0; i < MAX_CARS; i++) draw_car(i);
+    draw_all();
     hud_draw();
     screen_on();
-    music_play(track == FINAL_RACE ? SONG_BOSS : SONG_RACE);
+    race_song = track == FINAL_RACE ? SONG_BOSS : SONG_RACE;
+    music_play(race_song);
+    countdown();
 
     for (;;) {
         frame();
         race_frames++;
         if (wall_sfx_cd) wall_sfx_cd--;
-        cars[PLAYER].input = joy;
-        if (joy_pressed & J_START) break;
-        car_physics(PLAYER);
+
+        /* input */
+        if (p->state == CS_FINISHED) {
+            ai_update(PLAYER);
+        } else {
+            if ((joy_pressed & J_START) && !end_timer) {
+                if (pause_menu()) { race_retired = 1; break; }
+            }
+            p->input = joy;
+            if ((joy_pressed & J_SELECT) && p->weapon[1] != NO_ITEM) p->wsel ^= 1;
+            if ((joy_pressed & J_B) && p->state == CS_RACING) fire_weapon(PLAYER);
+        }
+        for (i = 1; i < MAX_CARS; i++) {
+            c = &cars[i];
+            if (c->state != CS_RACING && c->state != CS_FINISHED) continue;
+            ai_update(i);
+            if ((c->input & J_B) && c->state == CS_RACING) fire_weapon(i);
+            /* rubber band: rivals far ahead ease off, rivals far behind push harder */
+            if (i != ENF) {
+                delta = (int16_t)p->passed - c->passed;
+                if (delta >= 2) c->top = c->base_top + 14;
+                else if (delta <= -2) c->top = c->base_top - 12;
+                else c->top = c->base_top;
+            }
+        }
+
+        /* simulate */
+        for (i = 0; i < MAX_CARS; i++) {
+            tick_timers(i);
+            if (cars[i].state == CS_RACING || cars[i].state == CS_FINISHED) car_physics(i);
+            check_progress(i);
+        }
+        collide_cars();
+        weapons_update();
+        update_places();
+
+        /* draw */
         update_camera();
-        for (i = 0; i < MAX_CARS; i++) draw_car(i);
+        draw_all();
         if (msg_timer) msg_timer--;
         hud_draw();
+
+        /* end of race */
+        if (end_timer) {
+            if (!--end_timer) break;
+        } else if (p->state == CS_FINISHED) {
+            char m[12] = "FINISHED P0";
+            m[10] = '0' + p->finish;
+            hud_message(m);
+            msg_timer = 200;
+            sfx(SFX_GO);
+            end_timer = 150;
+        } else {
+            rivals_done = 0;
+            for (i = 1; i < 4; i++)
+                if (cars[i].state == CS_FINISHED) rivals_done++;
+            if (rivals_done == 3) {
+                hud_message("RIVALS FINISHED");
+                msg_timer = 200;
+                end_timer = 120;
+            }
+        }
+    }
+
+    for (i = 0; i < 4; i++) race_places[i] = cars[i].place;
+    race_place = race_retired ? 4 : p->place;
+    if (race_retired) {
+        for (i = 1; i < 4; i++)
+            if (race_places[i] > p->place) race_places[i]--;
+        race_places[PLAYER] = 4;
     }
 
     hud_split = 0;

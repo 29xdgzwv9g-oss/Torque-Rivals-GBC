@@ -2,6 +2,9 @@
 #include "gfx.h"
 #include "music.h"
 #include "race.h"
+#include "screens.h"
+#include "save.h"
+#include "shop.h"
 
 RunState run;
 SaveData save;
@@ -23,6 +26,14 @@ static void vbl_isr(void) {
 
 static void lcd_isr(void) {
     if (hud_split) HIDE_SPRITES;
+}
+
+int8_t top_faction(void) {
+    uint8_t i;
+    int8_t best = 0;
+    for (i = 1; i < NUM_FACTIONS; i++)
+        if (run.faction[i] > run.faction[best]) best = i;
+    return best;
 }
 
 uint8_t has_mod(uint8_t mod) {
@@ -54,19 +65,16 @@ void main(void) {
     set_interrupts(VBL_IFLAG | LCD_IFLAG);
     gfx_load_common();
 
+    save_load();
     while (1) {
-        screen_off();
-        cls();
-        gfx_menu_palettes();
-        gfx_load_title();
-        print(5, 11, "PRESS START");
-        music_play(SONG_TITLE);
-        screen_on();
-        while (!(joy_pressed & J_START)) frame();
+        title_screen();
         run.driver = DRV_KAITO;
         run.weapon[0] = W_BLASTER;
         run.weapon[1] = NO_ITEM;
         for (i = 0; i < MAX_MODS; i++) run.mods[i] = NO_ITEM;
-        race_run(0);
+        choose_rivals(run.race);
+        race_intro_screen(run.race);
+        race_run(run.race);
+        results_screen(run.race);
     }
 }
