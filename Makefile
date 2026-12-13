@@ -21,7 +21,7 @@ ROM     := build/$(PROJECT).gbc
 #               well under 1MB, so it fits 512KB, 1MB and 2MB carts.
 LCCFLAGS := -Wm-yC -Wl-yt0x1B -Wm-ya1 -autobank -Wb-ext=.rel -Wl-j \
             -Wm-yn"TORQUERIVAL" -Wm-yk"TR" -Wm-yl0x33
-CFLAGS   := -Isrc -Ibuild/gen
+CFLAGS   := -Isrc -Ibuild/gen $(EXTRA_CFLAGS)
 
 TILEFLAGS := -map -tiles_only -keep_duplicate_tiles -noflip -keep_palette_order -no_palettes -b 255
 

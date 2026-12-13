@@ -1,3 +1,4 @@
+#include <string.h>
 #include "common.h"
 #include "gfx.h"
 #include "music.h"
@@ -5,6 +6,7 @@
 #include "screens.h"
 #include "save.h"
 #include "shop.h"
+#include "story.h"
 
 RunState run;
 SaveData save;
@@ -43,6 +45,65 @@ uint8_t has_mod(uint8_t mod) {
     return 0;
 }
 
+static const uint8_t start_weapon[NUM_DRIVERS] = { W_BLASTER, W_OIL, W_MINES, W_EMP };
+
+static void new_run(uint8_t driver) {
+    uint8_t i, hard = run.hard;
+    memset(&run, 0, sizeof(run));
+    run.hard = hard;
+    run.driver = driver;
+    run.weapon[0] = start_weapon[driver];
+    run.weapon[1] = driver == DRV_HEX ? W_BLASTER : NO_ITEM;
+    for (i = 0; i < MAX_MODS; i++) run.mods[i] = NO_ITEM;
+    run.cred = 60;
+    if (save.runs_won) {
+        run.flags |= FLAG_VETERAN;
+        run.cred += 100;
+    }
+    if (save.runs_played < 255) save.runs_played++;
+}
+
+static void end_run(uint8_t won) {
+    save.has_run = 0;
+    if (won) {
+        if (save.runs_won < 255) save.runs_won++;
+        save.unlocked |= 1 << DRV_TETSU;
+        save.hard_unlocked = 1;
+    }
+    save_write();
+}
+
+static void play_run(void) {
+    uint8_t outcome;
+    for (;;) {
+        save.run = run;
+        save.has_run = 1;
+        save_write();
+        if (run.heat >= MAX_HEAT && !(run.flags & FLAG_GAUNTLET)) bust_screen();
+        hub_screen();
+        story_event();
+        if (run.flags & FLAG_GAUNTLET) race_enforcer = 2;
+        else race_enforcer = rng_range(100) < run.heat * 18 ? 1 : 0;
+        choose_rivals(run.race);
+        race_intro_screen(run.race);
+        race_run(run.race);
+        outcome = results_screen(run.race);
+        if (outcome == RESULT_GAMEOVER) {
+            story_defeat();
+            end_run(0);
+            return;
+        }
+        if (outcome == RESULT_WON) {
+            story_ending();
+            end_run(1);
+            return;
+        }
+        if (outcome == RESULT_NEXT) run.race++;
+        garage_screen();
+        if (rng_range(100) < 65) black_market_screen();
+    }
+}
+
 void main(void) {
     uint8_t i;
     if (_cpu != CGB_TYPE) {
@@ -67,18 +128,25 @@ void main(void) {
 
     save_load();
     while (1) {
-        title_screen();
-        run.driver = DRV_KAITO;
-#ifndef TW0
-#define TW0 W_BLASTER
-#define TW1 NO_ITEM
-#endif
-        run.weapon[0] = TW0;
-        run.weapon[1] = TW1;
-        for (i = 0; i < MAX_MODS; i++) run.mods[i] = NO_ITEM;
-        choose_rivals(run.race);
-        race_intro_screen(run.race);
-        race_run(run.race);
-        results_screen(run.race);
+        switch (title_screen()) {
+        case TITLE_NEW:
+            run.hard = 0;
+            i = driver_select();
+            if (i == 0xFF) break;
+            new_run(i);
+            story_intro();
+            play_run();
+            break;
+        case TITLE_CONTINUE:
+            run = save.run;
+            play_run();
+            break;
+        case TITLE_RECORDS:
+            records_screen();
+            break;
+        default:
+            options_screen();
+            break;
+        }
     }
 }

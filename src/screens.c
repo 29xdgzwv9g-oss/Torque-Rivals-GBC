@@ -112,8 +112,8 @@ uint8_t title_screen(void) BANKED {
 static void draw_driver(uint8_t d) {
     uint8_t i, locked = !(save.unlocked & (1 << d));
     static const char * const stat_names[4] = { "SPEED", "ARMOR", "HANDLE", "AMMO" };
-    fill_area(0, 1, 20, 17, 0);
-    attr_rect(0, 1, 20, 17, PAL_UI);
+    fill_area(0, 1, 20, 16, 0);
+    attr_rect(0, 1, 20, 16, PAL_UI);
     gfx_portrait(P_KAITO + d, 1, 2);
     print(8, 2, driver_names[d]);
     attr_rect(8, 2, 8, 1, 3);
@@ -128,14 +128,15 @@ static void draw_driver(uint8_t d) {
         return;
     }
     for (i = 0; i < 4; i++) {
-        print(1, 9 + i, stat_names[i]);
-        draw_bar(8, 9 + i, driver_stats[d][i] * 2, 10);
+        print(1, 8 + i, stat_names[i]);
+        draw_bar(8, 8 + i, driver_stats[d][i] * 2, 10);
     }
     weapon_name(d == DRV_KAITO ? W_BLASTER : d == DRV_RIN ? W_OIL : d == DRV_TETSU ? W_MINES : W_EMP, strbuf);
-    print(1, 14, "GUN");
-    print(5, 14, strbuf);
-    attr_rect(5, 14, 14, 1, 4);
-    print_wrap(1, 15, 18, 2, driver_blurb[d]);
+    print(1, 13, "GUN");
+    print(5, 13, strbuf);
+    if (d == DRV_HEX) print(9, 13, "+BLASTER");
+    attr_rect(5, 13, 14, 1, 4);
+    print_wrap(1, 14, 18, 3, driver_blurb[d]);
 }
 
 uint8_t driver_select(void) BANKED {
@@ -185,15 +186,15 @@ void hub_screen(void) BANKED {
     print_num(6, 3, run.race + 1, 1);
     print(8, 3, "OF 9");
     print(1, 5, "CRED");
-    put_tile(8, 5, UI_CRED);
-    print_num(9, 5, run.cred, 4);
-    attr_rect(9, 5, 4, 1, 4);
+    put_tile(9, 5, UI_CRED);
+    print_num(10, 5, run.cred, 4);
+    attr_rect(9, 5, 5, 1, 4);
     print(1, 6, "HEAT");
-    for (i = 0; i < MAX_HEAT; i++) put_tile(8 + i, 6, i < run.heat ? UI_HEAT : UI_PIP_EMPTY);
-    attr_rect(8, 6, 5, 1, 5);
+    for (i = 0; i < MAX_HEAT; i++) put_tile(9 + i, 6, i < run.heat ? UI_HEAT : UI_PIP_EMPTY);
+    attr_rect(9, 6, 5, 1, 5);
     print(1, 7, "STRIKES");
-    for (i = 0; i < MAX_STRIKES; i++) put_tile(8 + i, 7, i < run.strikes ? UI_STRIKE : UI_PIP_EMPTY);
-    attr_rect(8, 7, 3, 1, 5);
+    for (i = 0; i < MAX_STRIKES; i++) put_tile(9 + i, 7, i < run.strikes ? UI_STRIKE : UI_PIP_EMPTY);
+    attr_rect(9, 7, 3, 1, 5);
     for (i = 0; i < NUM_FACTIONS; i++) {
         print(1, 9 + i, faction_names[i]);
         print_signed(11, 9 + i, run.faction[i]);
@@ -245,10 +246,10 @@ void race_intro_screen(uint8_t track) BANKED {
     }
     if (race_enforcer) {
         print(1, 12, race_enforcer == 2 ? "THE GAUNTLET:" : "WARNING:");
-        print_wrap(1, 13, 18, 3, race_enforcer == 2 ?
+        print_wrap(1, 13, 18, 4, race_enforcer == 2 ?
             "AN ARMORED ENFORCER HUNTS YOU. FINISH TOP 2 TO CLEAR YOUR HEAT." :
             "A KUROGANE ENFORCER IS ON YOUR TAIL. WRECK IT FOR A BOUNTY.");
-        attr_rect(1, 12, 18, 4, 5);
+        attr_rect(1, 12, 18, 5, 5);
     }
     print(1, 17, "A:START ENGINES");
     attr_rect(1, 17, 15, 1, 2);
@@ -303,7 +304,7 @@ uint8_t results_screen(uint8_t track) BANKED {
     }
 
     /* Cred */
-    line_y = 10;
+    line_y = 9;
     base = race_retired ? 0 : place_cred[race_place - 1];
     if (has_mod(MOD_BLOODMONEY)) base <<= 1;
     cred_line("PLACE", base);
@@ -324,7 +325,7 @@ uint8_t results_screen(uint8_t track) BANKED {
         run.flags &= ~FLAG_GAUNTLET;
         if (race_place <= 2 && !race_retired) {
             run.heat = 0;
-            cred_line("HEAT CLEARED", 100);
+            cred_line("GAUNTLET", 100);
             total += 100;
         } else {
             run.heat = 3;
@@ -336,7 +337,7 @@ uint8_t results_screen(uint8_t track) BANKED {
     if (run.race == FINAL_RACE) {
         if (race_place == 1 && !race_retired) {
             outcome = RESULT_WON;
-            if (run.flags & FLAG_BET) { cred_line("ZERO'S BET", 200); total += 200; }
+            if (run.flags & FLAG_BET) { cred_line("ZERO BET", 200); total += 200; }
         } else {
             strike = 1;
         }

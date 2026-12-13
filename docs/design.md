@@ -94,7 +94,7 @@ Black market mods are powerful but each has a **curse**:
 | Glass Cannon | Double weapon damage | You take double damage |
 | Overdrive Core | Much higher top speed | No brakes |
 | Blood Money | Double race Cred | +1 Heat every race |
-| Phantom Drive | Pass through cars, missiles can't lock on | -3 max armor |
+| Phantom | Pass through cars, missiles can't lock on | -3 max armor |
 
 Chassis upgrades (garage, 3 levels each): **Engine** (top speed), **Plating** (armor), **Tires** (handling), **Ammo Rack** (max ammo). The garage also sells **Pit Insurance**, which removes one strike.
 

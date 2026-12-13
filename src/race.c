@@ -581,6 +581,11 @@ void race_run(uint8_t track) BANKED {
         /* input */
         if (p->state == CS_FINISHED) {
             ai_update(PLAYER);
+#ifdef AUTOPILOT
+        } else if (!(joy & J_SELECT)) {
+            ai_update(PLAYER);
+            if ((p->input & J_B) && p->state == CS_RACING) fire_weapon(PLAYER);
+#endif
         } else {
             if ((joy_pressed & J_START) && !end_timer) {
                 if (pause_menu()) { race_retired = 1; break; }

@@ -22,7 +22,7 @@ static const char * const weapon_desc[NUM_WEAPONS] = {
 static const char * const mod_names[NUM_MODS] = {
     "SCRAP MAGNET", "OVERCLOCK", "RICOCHET", "GHOST PLATING", "JAMMER", "NITRO TANK",
     "AMMO MAGNET", "SPIKE RAM", "LEECH ROUNDS", "SLIPSTREAM", "AUTO-REPAIR", "BOUNTY CHIP",
-    "GLASS CANNON", "OVERDRIVE", "BLOOD MONEY", "PHANTOM DRIVE"
+    "GLASS CANNON", "OVERDRIVE", "BLOOD MONEY", "PHANTOM"
 };
 static const char * const mod_desc[NUM_MODS] = {
     "WRECKING A RIVAL REPAIRS 4 ARMOR.",
@@ -135,9 +135,9 @@ static void draw_cred(void) {
 
 static void draw_heat(void) {
     uint8_t i;
-    print(1, 1, "HEAT");
-    for (i = 0; i < MAX_HEAT; i++) put_tile(5 + i, 1, i < run.heat ? UI_HEAT : UI_PIP_EMPTY);
-    attr_rect(5, 1, 5, 1, 5);
+    print(0, 1, "HEAT");
+    for (i = 0; i < MAX_HEAT; i++) put_tile(4 + i, 1, i < run.heat ? UI_HEAT : UI_PIP_EMPTY);
+    attr_rect(4, 1, 5, 1, 5);
 }
 
 static void draw_offers(uint8_t y) {
