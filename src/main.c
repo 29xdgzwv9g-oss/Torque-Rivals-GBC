@@ -69,8 +69,12 @@ void main(void) {
     while (1) {
         title_screen();
         run.driver = DRV_KAITO;
-        run.weapon[0] = W_BLASTER;
-        run.weapon[1] = NO_ITEM;
+#ifndef TW0
+#define TW0 W_BLASTER
+#define TW1 NO_ITEM
+#endif
+        run.weapon[0] = TW0;
+        run.weapon[1] = TW1;
         for (i = 0; i < MAX_MODS; i++) run.mods[i] = NO_ITEM;
         choose_rivals(run.race);
         race_intro_screen(run.race);

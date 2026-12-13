@@ -46,7 +46,7 @@
 #define CELL_RAIL_SPARK 15 /* pair: rail | spark */
 #define CELL_EMP       16
 #define CELL_LIGHT     17
-#define CELL_TILE(c)   (SPR_BASE + (c) * 4)
+#define CELL_TILE(c)   ((uint8_t)(SPR_BASE + (c) * 4))
 
 /* BG palette slots */
 #define PAL_UI         0
