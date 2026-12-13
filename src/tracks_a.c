@@ -229,11 +229,11 @@ static const char map4[] =
 ;
 
 static const TrackSrc tracks[] = {
-    { map0, "HARBOR LOOP", 48, 40, 64, 3 },
-    { map1, "CONTAINER MAZE", 48, 40, 64, 3 },
-    { map2, "LANTERN ALLEY", 48, 40, 64, 3 },
-    { map3, "RED GATE RUN", 56, 36, 64, 3 },
-    { map4, "ARCOLOGY RING", 48, 42, 64, 3 },
+    { map0, "HARBOR LOOP", 48, 40, 64, 4 },
+    { map1, "CONTAINER MAZE", 48, 40, 64, 4 },
+    { map2, "LANTERN ALLEY", 48, 40, 64, 4 },
+    { map3, "RED GATE RUN", 56, 36, 64, 4 },
+    { map4, "ARCOLOGY RING", 48, 42, 64, 4 },
 };
 
 void track_copy_a(uint8_t idx) BANKED {

@@ -231,7 +231,7 @@ void race_intro_screen(uint8_t track) BANKED {
     track_name(track, strbuf);
     print((20 - strlen(strbuf)) >> 1, 2, strbuf);
     attr_rect(0, 2, 20, 1, 3);
-    print(1, 4, "3 LAPS. TOP 3 OR");
+    print(1, 4, "4 LAPS. TOP 3 OR");
     print(1, 5, "TAKE A STRIKE.");
     if (track == FINAL_RACE) { print(1, 4, "BEAT ZERO. ONLY 1ST"); print(1, 5, "PLACE WINS THE CITY."); }
     print(1, 7, "RIVALS");

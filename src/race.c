@@ -537,7 +537,7 @@ void race_run(uint8_t track) BANKED {
     uint8_t district = track >> 1;
     Car *p = &cars[PLAYER];
     Car *c;
-    int16_t delta;
+    int16_t delta, dy;
     if (district > 4) district = 4;
 
     screen_off();
@@ -605,6 +605,12 @@ void race_run(uint8_t track) BANKED {
                 if (delta >= 2) c->top = c->base_top + 14;
                 else if (delta <= -2) c->top = c->base_top - 12;
                 else c->top = c->base_top;
+            } else {
+                delta = (int16_t)(c->x >> 4) - (int16_t)(p->x >> 4);
+                if (delta < 0) delta = -delta;
+                dy = (int16_t)(c->y >> 4) - (int16_t)(p->y >> 4);
+                if (dy < 0) dy = -dy;
+                c->top = delta + dy > 120 ? c->base_top + 28 : c->base_top;
             }
         }
 

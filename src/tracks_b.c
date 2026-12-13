@@ -173,10 +173,10 @@ static const char map8[] =
 ;
 
 static const TrackSrc tracks[] = {
-    { map5, "GLASS HIGHWAY", 64, 32, 64, 3 },
-    { map6, "SLUDGE WORKS", 48, 40, 64, 3 },
-    { map7, "RUST SPIRAL", 48, 42, 87, 3 },
-    { map8, "ZERO POINT", 64, 32, 64, 3 },
+    { map5, "GLASS HIGHWAY", 64, 32, 64, 4 },
+    { map6, "SLUDGE WORKS", 48, 40, 64, 4 },
+    { map7, "RUST SPIRAL", 48, 42, 87, 4 },
+    { map8, "ZERO POINT", 64, 32, 64, 4 },
 };
 
 void track_copy_b(uint8_t idx) BANKED {

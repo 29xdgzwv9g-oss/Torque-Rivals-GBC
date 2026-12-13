@@ -13,7 +13,7 @@ Inspired by Crash 'N Burn (3DO), set in the anime-styled city of **Neo-Kaido**.
 | Loop | Length | What the player does |
 | --- | --- | --- |
 | Moment to moment | seconds | Steer, drift, boost, grab ammo crates, fire, dodge mines and enforcers |
-| Race | about 1 to 2 minutes | 3 laps against 3 rivals; finish place + wrecks you caused = Cred |
+| Race | about 1 to 2 minutes | 4 laps against 3 rivals; finish place + wrecks you caused = Cred |
 | Run | about 30 to 45 minutes | 9 races across 4 districts plus the final; shop, gamble, make story choices |
 
 Between races the player goes through: **hub, story event, race, results, (Bust), garage, (black market)**.
