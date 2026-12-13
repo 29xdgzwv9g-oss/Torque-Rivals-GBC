@@ -34,7 +34,6 @@ void input_update(void) {
 void frame(void) {
     wait_vbl_done();
     frame_count++;
-    music_update();
     input_update();
 }
 
@@ -259,7 +258,7 @@ uint8_t angle_to(int16_t dx, int16_t dy) {
 }
 
 uint8_t surf_at(uint16_t px, uint16_t py) {
-    uint8_t tx = px >> 4, ty = py >> 4;
-    if ((px >> 4) >= track_w || (py >> 4) >= track_h) return SURF_SOLID;
-    return mt_surface[track_map[track_row[ty] + tx]];
+    uint16_t tx = px >> 4, ty = py >> 4;
+    if (tx >= track_w || ty >= track_h) return SURF_SOLID;
+    return mt_surface[track_map[track_row[(uint8_t)ty] + (uint8_t)tx]];
 }

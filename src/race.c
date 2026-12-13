@@ -54,18 +54,29 @@ static void hud_num(uint8_t *row, uint8_t x, uint8_t n, uint8_t width) {
     hud_text(row, x, s);
 }
 
+static uint8_t hud_prev0[20], hud_prev1[20];
+
 static void hud_message(const char *s) {
     uint8_t i;
     for (i = 0; i < 20; i++) hud_row0[i] = 0;
     hud_text(hud_row0, (20 - strlen(s)) >> 1, s);
     msg_timer = 70;
+    memcpy(hud_prev0, hud_row0, 20);
     set_win_tiles(0, 0, 20, 1, hud_row0);
 }
 
-static void hud_draw(void) {
+static void hud_put(uint8_t row, uint8_t *buf, uint8_t *prev) {
+    if (!memcmp(buf, prev, 20)) return;
+    memcpy(prev, buf, 20);
+    set_win_tiles(0, row, 20, 1, buf);
+}
+
+/* Rebuilds one HUD row per frame and only uploads rows that changed. */
+static void hud_draw(uint8_t row) {
     Car *p = &cars[PLAYER];
     uint8_t i, lap, filled, w;
-    if (!msg_timer) {
+    if (!row) {
+        if (msg_timer) return;
         for (i = 0; i < 20; i++) hud_row0[i] = 0;
         lap = p->passed ? (p->passed - 1) / wp_count + 1 : 1;
         if (lap > track_laps) lap = track_laps;
@@ -85,7 +96,8 @@ static void hud_draw(void) {
             hud_row0[16] = UI_HEAT;
             hud_num(hud_row0, 17, run.heat, 1);
         }
-        set_win_tiles(0, 0, 20, 1, hud_row0);
+        hud_put(0, hud_row0, hud_prev0);
+        return;
     }
     /* armor and boost bars */
     hud_row1[0] = text_tile('A');
@@ -104,12 +116,12 @@ static void hud_draw(void) {
         else hud_row1[11 + i] = UI_BAR_EMPTY;
     }
     hud_row1[19] = 0;
-    set_win_tiles(0, 1, 20, 1, hud_row1);
+    hud_put(1, hud_row1, hud_prev1);
 }
 
 static void hud_init(void) {
     uint8_t i;
-    for (i = 0; i < 20; i++) hud_row0[i] = hud_row1[i] = 0;
+    for (i = 0; i < 20; i++) hud_row0[i] = hud_row1[i] = hud_prev0[i] = hud_prev1[i] = 0;
     VBK_REG = 1;
     fill_win_rect(0, 0, 20, 2, PAL_UI);
     VBK_REG = 0;
@@ -119,8 +131,8 @@ static void hud_init(void) {
 }
 
 uint8_t car_on_screen(uint8_t i) BANKED {
-    int16_t sx = (int16_t)(cars[i].x >> 4) - (int16_t)cam_x;
-    int16_t sy = (int16_t)(cars[i].y >> 4) - (int16_t)cam_y;
+    int16_t sx = (int16_t)cars[i].px - (int16_t)cam_x;
+    int16_t sy = (int16_t)cars[i].py - (int16_t)cam_y;
     return sx > -16 && sx < 176 && sy > -16 && sy < 144;
 }
 
@@ -223,7 +235,7 @@ static int16_t iabs(int16_t v) { return v < 0 ? -v : v; }
 
 static uint16_t wp_dist(uint8_t i) {
     Car *c = &cars[i];
-    return iabs((int16_t)(c->x >> 4) - wp_x[c->next_wp]) + iabs((int16_t)(c->y >> 4) - wp_y[c->next_wp]);
+    return iabs((int16_t)c->px - wp_x[c->next_wp]) + iabs((int16_t)c->py - wp_y[c->next_wp]);
 }
 
 static void lap_done(void) {
@@ -249,8 +261,8 @@ static void lap_done(void) {
 static void check_progress(uint8_t i) {
     Car *c = &cars[i];
     if (c->state == CS_WRECKED || c->state == CS_OFF) return;
-    if (iabs((int16_t)(c->x >> 4) - wp_x[c->next_wp]) >= WP_RADIUS) return;
-    if (iabs((int16_t)(c->y >> 4) - wp_y[c->next_wp]) >= WP_RADIUS) return;
+    if (iabs((int16_t)c->px - wp_x[c->next_wp]) >= WP_RADIUS) return;
+    if (iabs((int16_t)c->py - wp_y[c->next_wp]) >= WP_RADIUS) return;
     if (c->next_wp == 0) {
         if (!c->passed && i == PLAYER) lap_start = race_frames;
         else if (i == PLAYER && c->state == CS_RACING) lap_done();
@@ -270,6 +282,15 @@ static uint8_t ahead(uint8_t j, uint8_t i) {
     if (b->finish) return 0;
     if (a->passed != b->passed) return a->passed > b->passed;
     return wp_dist(j) < wp_dist(i);
+}
+
+static void sync_pixels(void) {
+    uint8_t i;
+    Car *c = cars;
+    for (i = 0; i < MAX_CARS; i++, c++) {
+        c->px = c->x >> 4;
+        c->py = c->y >> 4;
+    }
 }
 
 static void update_places(void) {
@@ -352,6 +373,17 @@ static uint8_t blocked(uint16_t x, uint16_t y) {
            surf_at(px - 5, py + 5) == SURF_SOLID || surf_at(px + 5, py + 5) == SURF_SOLID;
 }
 
+/* Only the two corners on the side the car is moving toward can hit a wall. */
+static uint8_t blocked_x(uint16_t x, uint16_t y, int16_t dir) {
+    uint16_t px = (x >> 4) + (dir > 0 ? 5 : -5), py = y >> 4;
+    return surf_at(px, py - 5) == SURF_SOLID || surf_at(px, py + 5) == SURF_SOLID;
+}
+
+static uint8_t blocked_y(uint16_t x, uint16_t y, int16_t dir) {
+    uint16_t px = x >> 4, py = (y >> 4) + (dir > 0 ? 5 : -5);
+    return surf_at(px - 5, py) == SURF_SOLID || surf_at(px + 5, py) == SURF_SOLID;
+}
+
 static void car_physics(uint8_t i) {
     Car *c = &cars[i];
     uint8_t in = c->input;
@@ -427,7 +459,7 @@ static void car_physics(uint8_t i) {
 
     /* move one axis at a time so cars slide along walls */
     nx = c->x + c->vx;
-    if (blocked(nx, c->y)) {
+    if (c->vx && blocked_x(nx, c->y, c->vx)) {
         if (i == PLAYER && !wall_sfx_cd && spd > 60) { sfx(SFX_WALL); wall_sfx_cd = 12; }
         c->vx = -(c->vx >> 1);
         c->speed -= c->speed >> 2;
@@ -435,7 +467,7 @@ static void car_physics(uint8_t i) {
         c->x = nx;
     }
     ny = c->y + c->vy;
-    if (blocked(c->x, ny)) {
+    if (c->vy && blocked_y(c->x, ny, c->vy)) {
         if (i == PLAYER && !wall_sfx_cd && spd > 60) { sfx(SFX_WALL); wall_sfx_cd = 12; }
         c->vy = -(c->vy >> 1);
         c->speed -= c->speed >> 2;
@@ -447,8 +479,8 @@ static void car_physics(uint8_t i) {
 
 /* ---------------------------------------------------------------- camera + drawing */
 static void update_camera(void) {
-    int16_t cx = (int16_t)(cars[PLAYER].x >> 4) - 80;
-    int16_t cy = (int16_t)(cars[PLAYER].y >> 4) - 64;
+    int16_t cx = (int16_t)cars[PLAYER].px - 80;
+    int16_t cy = (int16_t)cars[PLAYER].py - 64;
     int16_t maxx = (int16_t)track_w * 16 - 160;
     int16_t maxy = (int16_t)track_h * 16 - 128;
     if (cx < 0) cx = 0;
@@ -471,8 +503,8 @@ static void draw_car(uint8_t i) {
         move_sprite(s + 1, 0, 0);
         return;
     }
-    sx = (int16_t)(c->x >> 4) - (int16_t)cam_x;
-    sy = (int16_t)(c->y >> 4) - (int16_t)cam_y;
+    sx = (int16_t)c->px - (int16_t)cam_x;
+    sy = (int16_t)c->py - (int16_t)cam_y;
     if (sx < -8 || sx > 168 || sy < -8 || sy > 136) {
         move_sprite(s, 0, 0);
         move_sprite(s + 1, 0, 0);
@@ -532,8 +564,17 @@ static uint8_t pause_menu(void) {
     return 0;
 }
 
+#ifdef PROF
+uint16_t prof_t[8];
+static uint8_t prof_f, prof_ly;
+#define PM(k) do { uint8_t ly_ = LY_REG >= 144 ? LY_REG - 144 : LY_REG + 10, f_ = (uint8_t)sys_time; \
+    prof_t[k] += (uint8_t)(f_ - prof_f) * 154 + ly_ - prof_ly; prof_f = f_; prof_ly = ly_; } while (0)
+#else
+#define PM(k)
+#endif
+
 void race_run(uint8_t track) BANKED {
-    uint8_t i, rivals_done;
+    uint8_t i, rivals_done, tick, step, pressed;
     uint8_t district = track >> 1;
     Car *p = &cars[PLAYER];
     Car *c;
@@ -549,6 +590,7 @@ void race_run(uint8_t track) BANKED {
     for (i = 0; i < 3; i++) setup_rival(i + 1, race_rival[i]);
     if (race_enforcer) setup_enforcer();
     weapons_reset();
+    sync_pixels();
     laps_needed = track_laps * wp_count + 1;
     finish_count = 0;
     race_frames = 0;
@@ -567,16 +609,29 @@ void race_run(uint8_t track) BANKED {
     hud_init();
     hud_split = 1;
     draw_all();
-    hud_draw();
+    hud_draw(0);
+    hud_draw(1);
     screen_on();
     race_song = track == FINAL_RACE ? SONG_BOSS : SONG_RACE;
     music_play(race_song);
     countdown();
 
+    tick = (uint8_t)sys_time;
+    step = 0;
     for (;;) {
-        frame();
-        if (!(frame_count & 15)) gfx_race_anim(district, frame_count >> 4);
-        race_frames++;
+        PM(7);
+        /* fixed 30 steps per second; game logic counts steps in frame_count */
+        pressed = 0;
+        do {
+            frame();
+            pressed |= joy_pressed;
+        } while ((uint8_t)((uint8_t)sys_time - tick) < 2);
+        joy_pressed = pressed;
+        race_frames += (uint8_t)((uint8_t)sys_time - tick);
+        tick = (uint8_t)sys_time;
+        frame_count = ++step;
+        PM(0);
+        if (!(frame_count & 7)) gfx_race_anim(district, frame_count >> 3);
         if (wall_sfx_cd) wall_sfx_cd--;
 
         /* input */
@@ -607,29 +662,36 @@ void race_run(uint8_t track) BANKED {
                 else if (delta <= -2) c->top = c->base_top - 12;
                 else c->top = c->base_top;
             } else {
-                delta = (int16_t)(c->x >> 4) - (int16_t)(p->x >> 4);
+                delta = (int16_t)c->px - (int16_t)p->px;
                 if (delta < 0) delta = -delta;
-                dy = (int16_t)(c->y >> 4) - (int16_t)(p->y >> 4);
+                dy = (int16_t)c->py - (int16_t)p->py;
                 if (dy < 0) dy = -dy;
                 c->top = delta + dy > 120 ? c->base_top + 28 : c->base_top;
             }
         }
 
+        PM(1);
         /* simulate */
         for (i = 0; i < MAX_CARS; i++) {
             tick_timers(i);
             if (cars[i].state == CS_RACING || cars[i].state == CS_FINISHED) car_physics(i);
             check_progress(i);
         }
+        PM(2);
         collide_cars();
+        sync_pixels();
+        PM(3);
         weapons_update();
-        update_places();
+        PM(4);
+        if ((frame_count & 7) == 0) update_places();
+        PM(5);
 
         /* draw */
         update_camera();
+        PM(6);
         draw_all();
         if (msg_timer) msg_timer--;
-        hud_draw();
+        hud_draw(frame_count & 1);
 
         /* end of race */
         if (end_timer) {
@@ -640,7 +702,7 @@ void race_run(uint8_t track) BANKED {
             hud_message(m);
             msg_timer = 200;
             sfx(SFX_GO);
-            end_timer = 150;
+            end_timer = 90;
         } else {
             rivals_done = 0;
             for (i = 1; i < 4; i++)
@@ -648,11 +710,12 @@ void race_run(uint8_t track) BANKED {
             if (rivals_done == 3) {
                 hud_message("RIVALS FINISHED");
                 msg_timer = 200;
-                end_timer = 120;
+                end_timer = 75;
             }
         }
     }
 
+    update_places();
     for (i = 0; i < 4; i++) race_places[i] = cars[i].place;
     race_place = race_retired ? 4 : p->place;
     if (race_retired) {

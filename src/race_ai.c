@@ -20,8 +20,8 @@ static uint8_t want_fire(uint8_t i) {
         if (i == ENF && j != PLAYER) continue;
         t = &cars[j];
         if (t->state != CS_RACING) continue;
-        dx = (int16_t)(t->x >> 4) - (int16_t)(c->x >> 4);
-        dy = (int16_t)(t->y >> 4) - (int16_t)(c->y >> 4);
+        dx = (int16_t)t->px - (int16_t)c->px;
+        dy = (int16_t)t->py - (int16_t)c->py;
         dist = iabs(dx) + iabs(dy);
         if (dist > 150) continue;
         rel = angle_to(dx, dy) - c->ang;
@@ -50,8 +50,8 @@ void ai_update(uint8_t i) BANKED {
     nwp = c->next_wp;
     tx = wp_x[nwp];
     ty = wp_y[nwp];
-    dx = tx - (int16_t)(c->x >> 4);
-    dy = ty - (int16_t)(c->y >> 4);
+    dx = tx - (int16_t)c->px;
+    dy = ty - (int16_t)c->py;
     dist = iabs(dx) + iabs(dy);
 
     /* start turning for the next corner early */
@@ -63,11 +63,11 @@ void ai_update(uint8_t i) BANKED {
 
     /* enforcers hunt the player when close */
     if (i == ENF && cars[PLAYER].state == CS_RACING) {
-        dx = (int16_t)(cars[PLAYER].x >> 4) - (int16_t)(c->x >> 4);
-        dy = (int16_t)(cars[PLAYER].y >> 4) - (int16_t)(c->y >> 4);
+        dx = (int16_t)cars[PLAYER].px - (int16_t)c->px;
+        dy = (int16_t)cars[PLAYER].py - (int16_t)c->py;
         if (iabs(dx) + iabs(dy) < 150) {
-            tx = cars[PLAYER].x >> 4;
-            ty = cars[PLAYER].y >> 4;
+            tx = cars[PLAYER].px;
+            ty = cars[PLAYER].py;
         }
     }
 
@@ -75,7 +75,7 @@ void ai_update(uint8_t i) BANKED {
     tx += ((int8_t)(i * 37) & 15) - 8;
     ty += ((int8_t)(i * 53) & 15) - 8;
 
-    desired = angle_to(tx - (int16_t)(c->x >> 4), ty - (int16_t)(c->y >> 4));
+    desired = angle_to(tx - (int16_t)c->px, ty - (int16_t)c->py);
     diff = (int8_t)(desired - c->ang);
     if (diff > 5) in |= J_RIGHT;
     else if (diff < -5) in |= J_LEFT;

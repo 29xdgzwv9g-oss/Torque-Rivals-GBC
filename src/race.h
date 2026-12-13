@@ -40,6 +40,7 @@ typedef struct {
     uint8_t  surf;
     uint8_t  last_attacker;
     uint8_t  bump_cd;
+    uint16_t px, py;   /* x, y in whole pixels, refreshed once per frame */
 } Car;
 
 extern Car cars[MAX_CARS];

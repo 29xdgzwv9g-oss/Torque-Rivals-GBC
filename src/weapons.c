@@ -142,8 +142,8 @@ static uint8_t pick_target(uint8_t i) {
     int16_t dx, dy, d, bestd = 220;
     for (j = 0; j < MAX_CARS; j++) {
         if (!can_target(i, j)) continue;
-        dx = (int16_t)(cars[j].x >> 4) - (int16_t)(c->x >> 4);
-        dy = (int16_t)(cars[j].y >> 4) - (int16_t)(c->y >> 4);
+        dx = (int16_t)cars[j].px - (int16_t)c->px;
+        dy = (int16_t)cars[j].py - (int16_t)c->py;
         d = iabs(dx) + iabs(dy);
         rel = angle_to(dx, dy) - c->ang;
         if (d < bestd && (rel < 48 || rel > 208)) { bestd = d; best = j; }
@@ -195,7 +195,7 @@ static void spawn_drop(uint8_t i, uint8_t w) {
     d->owner = i;
     d->x = c->x - sin32[a] * 3;
     d->y = c->y + sin32[a + 8] * 3;
-    d->life = 600;
+    d->life = 300;
     d->uses = 3;
 }
 
@@ -206,8 +206,8 @@ static void emp_blast(uint8_t i) {
         if (j == i) continue;
         t = &cars[j];
         if (t->state != CS_RACING) continue;
-        if (iabs((int16_t)(t->x >> 4) - (int16_t)(c->x >> 4)) + iabs((int16_t)(t->y >> 4) - (int16_t)(c->y >> 4)) > 60) continue;
-        t->emp = 120;
+        if (iabs((int16_t)t->px - (int16_t)c->px) + iabs((int16_t)t->py - (int16_t)c->py) > 60) continue;
+        t->emp = 60;
         t->boost_t = 0;
         damage_car(j, damage[W_EMP], i);
     }
@@ -278,10 +278,10 @@ static void update_shots(void) {
         s = &shots[k];
         if (!s->life) { move_sprite(SPR_SHOTS + k, 0, 0); continue; }
         s->life--;
-        if (s->type == W_MISSILE && s->target != NO_CAR && (frame_count & 3) == 0) {
+        if (s->type == W_MISSILE && s->target != NO_CAR && (frame_count & 1) == 0) {
             t = &cars[s->target];
             if (t->state == CS_RACING) {
-                desired = angle_to((int16_t)(t->x >> 4) - (int16_t)(s->x >> 4), (int16_t)(t->y >> 4) - (int16_t)(s->y >> 4));
+                desired = angle_to((int16_t)t->px - (int16_t)(s->x >> 4), (int16_t)t->py - (int16_t)(s->y >> 4));
                 diff = (int8_t)(desired - s->ang);
                 if (diff > 10) s->ang += 10;
                 else if (diff < -10) s->ang -= 10;
@@ -335,7 +335,7 @@ static void update_drops(void) {
         for (j = 0; j < MAX_CARS; j++) {
             t = &cars[j];
             if (t->state != CS_RACING) continue;
-            if (j == d->owner && d->life > 540) continue;
+            if (j == d->owner && d->life > 270) continue;
             if (iabs((int16_t)(t->x - d->x)) >= 10 * 16 || iabs((int16_t)(t->y - d->y)) >= 10 * 16) continue;
             if (d->type == W_MINES) {
                 fx_spawn(d->x, d->y, 1);
@@ -349,7 +349,7 @@ static void update_drops(void) {
                 if (!--d->uses) { d->life = 0; break; }
             }
         }
-        if (!d->life || (d->life < 90 && (frame_count & 4))) { hide2(SPR_DROPS + k * 2); continue; }
+        if (!d->life || (d->life < 45 && (frame_count & 2))) { hide2(SPR_DROPS + k * 2); continue; }
         if (d->type == W_MINES) {
             spr8(SPR_DROPS + k * 2, d->x, d->y, CELL_TILE(CELL_MINE_CRATE), SPAL_DROP);
             move_sprite(SPR_DROPS + k * 2 + 1, 0, 0);
@@ -389,10 +389,10 @@ static void update_pickups(void) {
         for (j = 0; j < MAX_CARS; j++) {
             t = &cars[j];
             if (t->state != CS_RACING || j == ENF) continue;
-            if (iabs((int16_t)(t->x >> 4) - (int16_t)pickup_x[k]) >= 12) continue;
-            if (iabs((int16_t)(t->y >> 4) - (int16_t)pickup_y[k]) >= 12) continue;
+            if (iabs((int16_t)t->px - (int16_t)pickup_x[k]) >= 12) continue;
+            if (iabs((int16_t)t->py - (int16_t)pickup_y[k]) >= 12) continue;
             give_pickup(j);
-            pickup_timer[k] = 420;
+            pickup_timer[k] = 210;
             break;
         }
         if (pickup_timer[k]) { move_sprite(SPR_PICKUPS + k, 0, 0); continue; }
@@ -410,8 +410,8 @@ static void update_slipstream(void) {
     for (j = 1; j < MAX_CARS; j++) {
         t = &cars[j];
         if (t->state != CS_RACING) continue;
-        dx = (int16_t)(t->x >> 4) - (int16_t)(p->x >> 4);
-        dy = (int16_t)(t->y >> 4) - (int16_t)(p->y >> 4);
+        dx = (int16_t)t->px - (int16_t)p->px;
+        dy = (int16_t)t->py - (int16_t)p->py;
         if (iabs(dx) + iabs(dy) > 48) continue;
         rel = angle_to(dx, dy) - p->ang;
         if ((rel < 24 || rel > 232) && p->boost < p->boost_max) { p->boost++; return; }

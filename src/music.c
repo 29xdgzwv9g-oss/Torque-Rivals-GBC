@@ -149,22 +149,28 @@ static void silence(void) {
     NR32_REG = 0;
 }
 
+/* music_update runs in the vblank interrupt, so state changes here are atomic. */
 void music_stop(void) BANKED {
-    cur_song = SONG_NONE;
-    silence();
+    CRITICAL {
+        cur_song = SONG_NONE;
+        silence();
+    }
 }
 
 void music_play(uint8_t song) BANKED {
     uint8_t c;
     if (song == cur_song) return;
-    silence();
-    cur_song = song;
-    if (!song) return;
-    for (c = 0; c < 2; c++) {
-        chans[c].seq = songs[song][c];
-        chans[c].idx = 0;
-        chans[c].p = chans[c].seq[0].pat;
-        chans[c].wait = 0;
+    CRITICAL {
+        silence();
+        cur_song = song;
+        if (song) {
+            for (c = 0; c < 2; c++) {
+                chans[c].seq = songs[song][c];
+                chans[c].idx = 0;
+                chans[c].p = chans[c].seq[0].pat;
+                chans[c].wait = 0;
+            }
+        }
     }
 }
 
@@ -235,13 +241,15 @@ void sfx(uint8_t id) BANKED {
     const Sfx *s = &sfx_table[id];
     if (!save.sfx_on) return;
     if (s->ch == 2) {
-        sfx_freq = s->freq;
-        sfx_slide = s->slide;
-        sfx_timer = s->len;
-        NR21_REG = s->duty;
-        NR22_REG = s->env;
-        NR23_REG = (uint8_t)s->freq;
-        NR24_REG = 0x80 | (uint8_t)(s->freq >> 8);
+        CRITICAL {
+            sfx_freq = s->freq;
+            sfx_slide = s->slide;
+            sfx_timer = s->len;
+            NR21_REG = s->duty;
+            NR22_REG = s->env;
+            NR23_REG = (uint8_t)s->freq;
+            NR24_REG = 0x80 | (uint8_t)(s->freq >> 8);
+        }
     } else {
         NR41_REG = 0;
         NR42_REG = s->env;

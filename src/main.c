@@ -24,6 +24,7 @@ static void vbl_isr(void) {
     SCX_REG = scx_shadow;
     SCY_REG = scy_shadow;
     if (hud_split) SHOW_SPRITES;
+    music_update();
 }
 
 static void lcd_isr(void) {
