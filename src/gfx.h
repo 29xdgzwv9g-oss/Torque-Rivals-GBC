@@ -1,0 +1,76 @@
+#ifndef GFX_H
+#define GFX_H
+
+#include "common.h"
+
+/*
+ * VRAM tile layout (tiles 0-255, shared by background and sprites):
+ *   0-63    font (ASCII 32-95)
+ *   64-79   UI tiles (res/ui.png)
+ *   80-151  sprites, 18 cells of 16x16 (res/sprites.png)   -- races
+ *   80-215  title logo (res/title.png)                     -- title screen
+ *   152-215 track metatiles, 16 of 16x16 (res/tracktiles.png)
+ *   216-251 portrait, 6x6 tiles (res/portraits/NAME.png)       -- menus
+ */
+#define FONT_BASE      0
+#define UI_BASE        64
+#define SPR_BASE       80
+#define TRACK_BASE     152
+#define PORTRAIT_BASE  216
+#define TITLE_BASE     80
+
+#define UI_BAR_FULL    (UI_BASE + 0)
+#define UI_BAR_EMPTY   (UI_BASE + 1)
+#define UI_CORNER      (UI_BASE + 2)
+#define UI_HEDGE       (UI_BASE + 3)
+#define UI_VEDGE       (UI_BASE + 4)
+#define UI_CURSOR      (UI_BASE + 5)
+#define UI_HEAT        (UI_BASE + 6)
+#define UI_STRIKE      (UI_BASE + 7)
+#define UI_PIP_FULL    (UI_BASE + 8)
+#define UI_PIP_EMPTY   (UI_BASE + 9)
+#define UI_CRED        (UI_BASE + 10)
+#define UI_SOLID       (UI_BASE + 11)
+#define UI_DITHER      (UI_BASE + 12)
+#define UI_BAR_HALF    (UI_BASE + 13)
+#define UI_NEON        (UI_BASE + 14)
+
+/* Sprite sheet cells (16x16). Cells marked "pair" hold two 8x16 objects. */
+#define CELL_CAR       0   /* 0-4: N, NNE, NE, ENE, E */
+#define CELL_ENFORCER  5   /* 5-9 */
+#define CELL_BOOM1     10
+#define CELL_BOOM2     11
+#define CELL_OIL       12
+#define CELL_MINE_CRATE 13 /* pair: mine | crate */
+#define CELL_SHOTS     14  /* pair: bullet | missile */
+#define CELL_RAIL_SPARK 15 /* pair: rail | spark */
+#define CELL_EMP       16
+#define CELL_LIGHT     17
+#define CELL_TILE(c)   (SPR_BASE + (c) * 4)
+
+/* BG palette slots */
+#define PAL_UI         0
+#define PAL_ROAD       1
+#define PAL_WALL       2
+#define PAL_NEON       3
+#define PAL_HAZARD     4
+#define PAL_SLUDGE     5
+#define PAL_FINISH     6
+#define PAL_PORTRAIT   7
+#define PAL_TITLE      1
+
+/* Sprite palette slots */
+#define SPAL_PLAYER    0
+#define SPAL_ENFORCER  4
+#define SPAL_FX        5
+#define SPAL_PICKUP    6
+#define SPAL_DROP      7
+
+void gfx_load_common(void) BANKED;
+void gfx_load_race(uint8_t district) BANKED;
+void gfx_load_title(void) BANKED;
+void gfx_portrait(uint8_t id, uint8_t x, uint8_t y) BANKED;
+void gfx_menu_palettes(void) BANKED;
+void gfx_car_palette(uint8_t slot, uint8_t colors) BANKED;
+
+#endif

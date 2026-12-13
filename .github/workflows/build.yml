@@ -1,0 +1,27 @@
+name: Build ROM
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install GBDK-2020
+        run: |
+          curl -sL -o gbdk.tar.gz https://github.com/gbdk-2020/gbdk-2020/releases/download/4.3.0/gbdk-linux64.tar.gz
+          tar xzf gbdk.tar.gz
+          echo "GBDK_HOME=$PWD/gbdk/" >> "$GITHUB_ENV"
+
+      - name: Build
+        run: make
+
+      - name: Upload ROM
+        uses: actions/upload-artifact@v4
+        with:
+          name: torquerivals-gbc
+          path: build/torquerivals.gbc
