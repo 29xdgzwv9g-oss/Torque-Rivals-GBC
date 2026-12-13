@@ -225,6 +225,39 @@ void load_map_banked(uint8_t bank, const uint8_t *map, uint8_t x, uint8_t y, uin
     SWITCH_ROM(save_bank);
 }
 
+/* sin() of 32 directions scaled to 64. cos(a) = sin32[a + 8]. */
+const int8_t sin32[40] = {
+    0, 12, 24, 36, 45, 53, 59, 63, 64, 63, 59, 53, 45, 36, 24, 12,
+    0, -12, -24, -36, -45, -53, -59, -63, -64, -63, -59, -53, -45, -36, -24, -12,
+    0, 12, 24, 36, 45, 53, 59, 63
+};
+
+/* Angle (0-255, 0 = up, clockwise) from the origin toward (dx, dy). */
+uint8_t angle_to(int16_t dx, int16_t dy) {
+    uint16_t ax = dx < 0 ? -dx : dx;
+    uint16_t ay = dy < 0 ? -dy : dy;
+    uint16_t big, small, ratio;
+    uint8_t o, a;
+    if (ax == 0 && ay == 0) return 0;
+    big = ax > ay ? ax : ay;
+    small = ax > ay ? ay : ax;
+    while (big > 127) { big >>= 1; small >>= 1; }
+    ratio = (small << 8) / big;
+    if (ratio < 25) o = 0;
+    else if (ratio < 78) o = 1;
+    else if (ratio < 137) o = 2;
+    else if (ratio < 210) o = 3;
+    else o = 4;
+    if (ay >= ax) {
+        if (dy < 0) a = dx >= 0 ? o : 32 - o;
+        else a = dx >= 0 ? 16 - o : 16 + o;
+    } else {
+        if (dx >= 0) a = dy < 0 ? 8 - o : 8 + o;
+        else a = dy >= 0 ? 24 - o : 24 + o;
+    }
+    return (a & 31) << 3;
+}
+
 uint8_t surf_at(uint16_t px, uint16_t py) {
     uint8_t tx = px >> 4, ty = py >> 4;
     if ((px >> 4) >= track_w || (py >> 4) >= track_h) return SURF_SOLID;

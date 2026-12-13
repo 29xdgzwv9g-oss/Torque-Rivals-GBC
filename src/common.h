@@ -130,6 +130,8 @@ extern uint16_t track_row[64];
 extern uint8_t  track_w, track_h;
 extern uint8_t  track_laps, track_angle;
 uint8_t surf_at(uint16_t px, uint16_t py);
+extern const int8_t sin32[40];
+uint8_t angle_to(int16_t dx, int16_t dy);
 
 /* surface types */
 enum { SURF_ROAD, SURF_SOLID, SURF_BOOST, SURF_SLOW, SURF_HAZARD, SURF_ROUGH };

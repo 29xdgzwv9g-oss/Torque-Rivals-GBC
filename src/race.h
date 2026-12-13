@@ -1,0 +1,79 @@
+#ifndef RACE_H
+#define RACE_H
+
+#include "common.h"
+
+#define MAX_CARS    5
+#define PLAYER      0
+#define ENF         4      /* enforcer slot */
+#define NO_CAR      0xFF
+
+enum { CS_OFF, CS_RACING, CS_WRECKED, CS_FINISHED };
+
+#define BOOST_COST  32
+#define WP_RADIUS   44     /* pixels: half-size of the box that counts as passing a waypoint */
+
+/*
+ * Units: x, y are 1/16 pixel. vx, vy are 1/16 pixel per frame.
+ * speed is 1/64 pixel per frame along the heading. ang is 0-255 (0 = up, clockwise).
+ */
+typedef struct {
+    uint16_t x, y;
+    int16_t  vx, vy;
+    int16_t  speed;
+    uint8_t  ang;
+    uint8_t  state;
+    uint8_t  input, prev_input;
+    uint8_t  armor, armor_max;
+    uint8_t  boost, boost_max, boost_t;
+    uint8_t  weapon[2], ammo[2], wsel, ammo_max;
+    uint8_t  cooldown;
+    uint8_t  passed, next_wp;
+    uint8_t  timer;
+    uint8_t  spin, emp, invuln, ghost_used, stuck;
+    uint8_t  place, finish;
+    uint8_t  kills, wrecks;
+    uint8_t  pal;
+    uint8_t  top, base_top, accel, turn;
+    uint8_t  ram, ram_cd;
+    uint8_t  aggr;
+    uint8_t  surf;
+    uint8_t  last_attacker;
+    uint8_t  bump_cd;
+} Car;
+
+extern Car cars[MAX_CARS];
+extern uint16_t cam_x, cam_y;
+extern uint16_t player_mods;
+extern uint16_t race_frames;
+extern uint8_t  finish_count;
+extern uint8_t  race_rival[3];
+extern uint8_t  race_places[4];
+
+#define PMOD(m) (player_mods & (1u << (m)))
+
+/* race.c */
+void race_run(uint8_t track) BANKED;
+void car_respawn(uint8_t i) BANKED;
+uint8_t car_on_screen(uint8_t i) BANKED;
+
+/* race_ai.c */
+void ai_update(uint8_t i) BANKED;
+
+/* weapons.c */
+void weapons_reset(void) BANKED;
+void weapons_update(void) BANKED;
+void fire_weapon(uint8_t i) BANKED;
+void damage_car(uint8_t victim, uint8_t dmg, uint8_t attacker) BANKED;
+
+/* rivals.c */
+typedef struct {
+    uint8_t color, weapon, speed, aggr, armor;
+} RivalStats;
+void rival_stats(uint8_t id, RivalStats *out) BANKED;
+void rival_name(uint8_t id, char *out) BANKED;
+void choose_rivals(uint8_t race) BANKED;
+#define NUM_RIVALS  7
+#define RIVAL_ZERO  6
+
+#endif
