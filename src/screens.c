@@ -1,0 +1,457 @@
+/* Menus between races: title, driver select, hub, race intro, results, records, options. */
+#pragma bank 255
+
+#include <string.h>
+#include "common.h"
+#include "gfx.h"
+#include "music.h"
+#include "race.h"
+#include "track.h"
+#include "screens.h"
+#include "shop.h"
+#include "save.h"
+
+static const char * const district_names[5] = {
+    "NEON DOCKS", "KABUKI ROW", "SKYLINE ARCO", "THE UNDERSINK", "ZERO POINT"
+};
+static const char * const faction_names[NUM_FACTIONS] = { "JACKALS", "KUROGANE", "GHOSTWIRE" };
+static const char * const driver_names[NUM_DRIVERS] = { "KAITO", "RIN", "TETSU", "HEX" };
+static const char * const driver_blurb[NUM_DRIVERS] = {
+    "DOCK RAT WITH A BIG MOUTH. EARNS +10% CRED.",
+    "EX-COURIER. DRIFTING CHARGES HER BOOST.",
+    "SCRAPYARD TANK. RAMMING WRECKS RIVALS.",
+    "ESCAPED NETRUNNER. TWO WEAPONS, MORE AMMO.",
+};
+static const char * const driver_lock[NUM_DRIVERS] = {
+    "", "", "WIN A RUN TO UNLOCK.", "SMUGGLE HEX OUT OF THE ARCOLOGY TO UNLOCK."
+};
+/* speed, armor, handling, ammo */
+static const uint8_t driver_stats[NUM_DRIVERS][4] = {
+    {3, 3, 3, 3}, {5, 1, 4, 2}, {2, 5, 2, 3}, {3, 2, 3, 4}
+};
+static const uint8_t place_cred[4] = { 120, 80, 50, 10 };
+
+void driver_name(uint8_t d, char *out) BANKED {
+    str_copy(out, driver_names[d]);
+}
+
+void fmt_time(uint16_t frames, char *out) BANKED {
+    uint16_t tenths = frames / 6;
+    uint8_t m = tenths / 600;
+    uint8_t s = (tenths / 10) % 60;
+    out[0] = '0' + m;
+    out[1] = ':';
+    out[2] = '0' + s / 10;
+    out[3] = '0' + s % 10;
+    out[4] = '.';
+    out[5] = '0' + tenths % 10;
+    out[6] = 0;
+}
+
+static void begin_screen(void) {
+    screen_off();
+    cls();
+    gfx_menu_palettes();
+}
+
+static void title_bar(const char *s) {
+    fill_area(0, 0, 20, 1, UI_NEON);
+    attr_rect(0, 0, 20, 1, 3);
+    print((20 - strlen(s)) >> 1, 0, s);
+    attr_rect((20 - strlen(s)) >> 1, 0, strlen(s), 1, 2);
+}
+
+/* Moves a cursor over `count` rows. Returns the row, or 0xFF if B was pressed. */
+uint8_t menu_select(uint8_t x, uint8_t y, uint8_t count, uint8_t start) BANKED {
+    uint8_t sel = start, old = 0xFF;
+    for (;;) {
+        if (sel != old) {
+            if (old != 0xFF) {
+                put_tile(x, y + old, 0);
+                attr_rect(x + 1, y + old, 19 - x, 1, PAL_UI);
+            }
+            put_tile(x, y + sel, UI_CURSOR);
+            attr_rect(x + 1, y + sel, 19 - x, 1, 2);
+            old = sel;
+        }
+        frame();
+        if (joy_pressed & J_UP) { sel = sel ? sel - 1 : count - 1; sfx(SFX_MOVE); }
+        if (joy_pressed & J_DOWN) { sel = sel + 1 < count ? sel + 1 : 0; sfx(SFX_MOVE); }
+        if (joy_pressed & (J_A | J_START)) { sfx(SFX_OK); return sel; }
+        if (joy_pressed & J_B) { sfx(SFX_DENY); return 0xFF; }
+    }
+}
+
+/* ---------------------------------------------------------------- title */
+uint8_t title_screen(void) BANKED {
+    uint8_t sel;
+    begin_screen();
+    gfx_load_title();
+    print(3, 8, "NEO-KAIDO STREET");
+    print(4, 9, "COMBAT LEAGUE");
+    attr_rect(3, 8, 16, 2, 3);
+    print(6, 11, "NEW RUN");
+    print(6, 12, "CONTINUE");
+    if (!save.has_run) attr_rect(6, 12, 8, 1, 6);
+    print(6, 13, "RECORDS");
+    print(6, 14, "OPTIONS");
+    print(1, 17, "V1.0   GBC  2026");
+    attr_rect(1, 17, 18, 1, 6);
+    music_play(SONG_TITLE);
+    screen_on();
+    for (;;) {
+        sel = menu_select(5, 11, 4, save.has_run ? 1 : 0);
+        if (sel == 0xFF) continue;
+        if (sel == TITLE_CONTINUE && !save.has_run) { sfx(SFX_DENY); continue; }
+        rng_seed(((uint16_t)DIV_REG << 8) ^ frame_count ^ ((uint16_t)save.runs_played << 4));
+        return sel;
+    }
+}
+
+/* ---------------------------------------------------------------- driver select */
+static void draw_driver(uint8_t d) {
+    uint8_t i, locked = !(save.unlocked & (1 << d));
+    static const char * const stat_names[4] = { "SPEED", "ARMOR", "HANDLE", "AMMO" };
+    fill_area(0, 1, 20, 16, 0);
+    attr_rect(0, 1, 20, 16, PAL_UI);
+    gfx_portrait(P_KAITO + d, 1, 2);
+    print(8, 2, driver_names[d]);
+    attr_rect(8, 2, 8, 1, 3);
+    print(8, 4, "<  ");
+    print_num(10, 4, d + 1, 1);
+    print(11, 4, "/4  >");
+    if (locked) {
+        print(8, 6, "LOCKED");
+        attr_rect(8, 6, 6, 1, 5);
+        print_wrap(1, 9, 18, 4, driver_lock[d]);
+        attr_rect(1, 9, 18, 4, 6);
+        return;
+    }
+    for (i = 0; i < 4; i++) {
+        print(1, 8 + i, stat_names[i]);
+        draw_bar(8, 8 + i, driver_stats[d][i] * 2, 10);
+    }
+    weapon_name(d == DRV_KAITO ? W_BLASTER : d == DRV_RIN ? W_OIL : d == DRV_TETSU ? W_MINES : W_EMP, strbuf);
+    print(1, 13, "GUN");
+    print(5, 13, strbuf);
+    if (d == DRV_HEX) print(9, 13, "+BLASTER");
+    attr_rect(5, 13, 14, 1, 4);
+    print_wrap(1, 14, 18, 3, driver_blurb[d]);
+}
+
+uint8_t driver_select(void) BANKED {
+    uint8_t d = 0;
+    begin_screen();
+    title_bar("CHOOSE DRIVER");
+    print(0, 17, "A:GO B:BACK");
+    if (save.hard_unlocked) print(12, 17, run.hard ? "SEL:HARD" : "SEL:NORM");
+    draw_driver(d);
+    music_play(SONG_SHOP);
+    screen_on();
+    for (;;) {
+        frame();
+        if (joy_pressed & (J_LEFT | J_RIGHT)) {
+            d = (joy_pressed & J_RIGHT) ? (d + 1) & 3 : (d + 3) & 3;
+            sfx(SFX_MOVE);
+            draw_driver(d);
+        }
+        if ((joy_pressed & J_SELECT) && save.hard_unlocked) {
+            run.hard ^= 1;
+            sfx(SFX_MOVE);
+            print(12, 17, run.hard ? "SEL:HARD" : "SEL:NORM");
+        }
+        if (joy_pressed & J_B) { sfx(SFX_DENY); return 0xFF; }
+        if (joy_pressed & (J_A | J_START)) {
+            if (!(save.unlocked & (1 << d))) { sfx(SFX_DENY); continue; }
+            sfx(SFX_OK);
+            return d;
+        }
+    }
+}
+
+/* ---------------------------------------------------------------- hub */
+static void print_signed(uint8_t x, uint8_t y, int8_t v) {
+    put_tile(x, y, v < 0 ? '-' - 32 : (v > 0 ? '+' - 32 : 0));
+    print_num(x + 1, y, v < 0 ? -v : v, 1);
+}
+
+void hub_screen(void) BANKED {
+    uint8_t i, d = run.race >> 1, y;
+    if (d > 4) d = 4;
+    begin_screen();
+    title_bar(run.race == FINAL_RACE ? "THE FINAL" : "STREET HUB");
+    print(1, 2, district_names[d]);
+    attr_rect(1, 2, 18, 1, 3);
+    print(1, 3, "RACE");
+    print_num(6, 3, run.race + 1, 1);
+    print(8, 3, "OF 9");
+    print(1, 5, "CRED");
+    put_tile(9, 5, UI_CRED);
+    print_num(10, 5, run.cred, 4);
+    attr_rect(9, 5, 5, 1, 4);
+    print(1, 6, "HEAT");
+    for (i = 0; i < MAX_HEAT; i++) put_tile(9 + i, 6, i < run.heat ? UI_HEAT : UI_PIP_EMPTY);
+    attr_rect(9, 6, 5, 1, 5);
+    print(1, 7, "STRIKES");
+    for (i = 0; i < MAX_STRIKES; i++) put_tile(9 + i, 7, i < run.strikes ? UI_STRIKE : UI_PIP_EMPTY);
+    attr_rect(9, 7, 3, 1, 5);
+    for (i = 0; i < NUM_FACTIONS; i++) {
+        print(1, 9 + i, faction_names[i]);
+        print_signed(11, 9 + i, run.faction[i]);
+        attr_rect(11, 9 + i, 2, 1, run.faction[i] > 0 ? 4 : run.faction[i] < 0 ? 5 : PAL_UI);
+    }
+    weapon_name(run.weapon[0], strbuf);
+    print(1, 13, strbuf);
+    if (run.weapon[1] != NO_ITEM) {
+        weapon_name(run.weapon[1], strbuf);
+        print(11, 13, strbuf);
+    }
+    attr_rect(1, 13, 18, 1, 4);
+    y = 14;
+    for (i = 0; i < MAX_MODS; i++) {
+        if (run.mods[i] == NO_ITEM) continue;
+        mod_name(run.mods[i], strbuf);
+        print(1, y++, strbuf);
+    }
+    if (y == 14) { print(1, 14, "NO MODS"); attr_rect(1, 14, 7, 1, 6); }
+    print(12, 17, "A:RACE");
+    attr_rect(12, 17, 6, 1, 2);
+    music_play(run.race == FINAL_RACE ? SONG_BOSS : SONG_SHOP);
+    screen_on();
+    while (!(wait_button() & (J_A | J_START)));
+    sfx(SFX_OK);
+}
+
+/* ---------------------------------------------------------------- race intro */
+void race_intro_screen(uint8_t track) BANKED {
+    uint8_t i;
+    RivalStats rs;
+    begin_screen();
+    title_bar("NEXT RACE");
+    track_name(track, strbuf);
+    print((20 - strlen(strbuf)) >> 1, 2, strbuf);
+    attr_rect(0, 2, 20, 1, 3);
+    print(1, 4, "4 LAPS. TOP 3 OR");
+    print(1, 5, "TAKE A STRIKE.");
+    if (track == FINAL_RACE) { print(1, 4, "BEAT ZERO. ONLY 1ST"); print(1, 5, "PLACE WINS THE CITY."); }
+    print(1, 7, "RIVALS");
+    attr_rect(1, 7, 6, 1, 6);
+    for (i = 0; i < 3; i++) {
+        rival_name(race_rival[i], strbuf);
+        print(2, 8 + i, strbuf);
+        rival_stats(race_rival[i], &rs);
+        weapon_name(rs.weapon, strbuf);
+        print(9, 8 + i, strbuf);
+        attr_rect(9, 8 + i, 11, 1, 6);
+    }
+    if (race_enforcer) {
+        print(1, 12, race_enforcer == 2 ? "THE GAUNTLET:" : "WARNING:");
+        print_wrap(1, 13, 18, 4, race_enforcer == 2 ?
+            "AN ARMORED ENFORCER HUNTS YOU. FINISH TOP 2 TO CLEAR YOUR HEAT." :
+            "A KUROGANE ENFORCER IS ON YOUR TAIL. WRECK IT FOR A BOUNTY.");
+        attr_rect(1, 12, 18, 5, 5);
+    }
+    print(1, 17, "A:START ENGINES");
+    attr_rect(1, 17, 15, 1, 2);
+    screen_on();
+    while (!(wait_button() & (J_A | J_START)));
+    sfx(SFX_OK);
+}
+
+/* ---------------------------------------------------------------- results */
+static uint8_t line_y;
+
+static void cred_line(const char *label, int16_t amount) {
+    print(2, line_y, label);
+    put_tile(12, line_y, amount < 0 ? '-' - 32 : '+' - 32);
+    print_num(13, line_y, amount < 0 ? -amount : amount, 4);
+    attr_rect(12, line_y, 5, 1, amount < 0 ? 5 : 4);
+    line_y++;
+}
+
+uint8_t results_screen(uint8_t track) BANKED {
+    uint8_t i, j, outcome = RESULT_NEXT, strike = 0;
+    int16_t base, total, bonus;
+    int8_t top;
+    char tbuf[8];
+
+    begin_screen();
+    title_bar("RESULTS");
+    for (j = 1; j <= 4; j++) {
+        for (i = 0; i < 4; i++) {
+            if (race_places[i] != j) continue;
+            print_num(2, 1 + j, j, 1);
+            if (i == PLAYER) {
+                driver_name(run.driver, strbuf);
+                print(4, 1 + j, strbuf);
+                print(11, 1 + j, "(YOU)");
+                attr_rect(2, 1 + j, 16, 1, 2);
+            } else {
+                rival_name(race_rival[i - 1], strbuf);
+                print(4, 1 + j, strbuf);
+            }
+        }
+    }
+    if (race_best_lap) {
+        fmt_time(race_best_lap, tbuf);
+        print(2, 7, "BEST LAP");
+        print(11, 7, tbuf);
+        if (!save.best_lap[track] || race_best_lap < save.best_lap[track]) {
+            save.best_lap[track] = race_best_lap;
+            print(2, 8, "NEW TRACK RECORD!");
+            attr_rect(2, 8, 17, 1, 3);
+        }
+    }
+
+    /* Cred */
+    line_y = 9;
+    base = race_retired ? 0 : place_cred[race_place - 1];
+    if (has_mod(MOD_BLOODMONEY)) base <<= 1;
+    cred_line("PLACE", base);
+    total = base;
+    if (race_bounty) { cred_line("WRECKS", race_bounty); total += race_bounty; }
+    bonus = 0;
+    if (run.driver == DRV_KAITO) bonus += total / 10;
+    if (run.hard) bonus += total >> 1;
+    top = top_faction();
+    if (top >= 0 && run.faction[top] >= 2) bonus += 15;
+    if (bonus) { cred_line("BONUS", bonus); total += bonus; }
+    if (race_wrecked) { cred_line("REPAIRS", -(int16_t)race_wrecked * 10); total -= race_wrecked * 10; }
+
+    /* Heat changes */
+    if (race_enforcer_down && run.heat) run.heat--;
+    if (has_mod(MOD_BLOODMONEY) && run.heat < MAX_HEAT) run.heat++;
+    if (run.flags & FLAG_GAUNTLET) {
+        run.flags &= ~FLAG_GAUNTLET;
+        if (race_place <= 2 && !race_retired) {
+            run.heat = 0;
+            cred_line("GAUNTLET", 100);
+            total += 100;
+        } else {
+            run.heat = 3;
+            strike = 1;
+        }
+    }
+
+    /* Strikes and the final */
+    if (run.race == FINAL_RACE) {
+        if (race_place == 1 && !race_retired) {
+            outcome = RESULT_WON;
+            if (run.flags & FLAG_BET) { cred_line("ZERO BET", 200); total += 200; }
+        } else {
+            strike = 1;
+        }
+    } else if (race_place == 4) {
+        strike = 1;
+    }
+    if (total < 0 && (uint16_t)(-total) > run.cred) run.cred = 0;
+    else run.cred += total;
+    if (run.cred > 9999) run.cred = 9999;
+    run.total_kills += race_kills;
+
+    print(2, line_y, "CRED NOW");
+    put_tile(12, line_y, UI_CRED);
+    print_num(13, line_y, run.cred, 4);
+    attr_rect(2, line_y, 16, 1, 2);
+
+    if (strike) {
+        run.strikes++;
+        if (run.strikes >= MAX_STRIKES) {
+            outcome = RESULT_GAMEOVER;
+            print(2, 16, "STRIKE THREE...");
+        } else {
+            outcome = run.race == FINAL_RACE ? RESULT_RETRY : RESULT_NEXT;
+            print(2, 16, "STRIKE!  ");
+            print_num(11, 16, run.strikes, 1);
+            print(12, 16, "/3");
+        }
+        attr_rect(2, 16, 16, 1, 5);
+        sfx(SFX_DENY);
+    } else if (outcome == RESULT_WON) {
+        print(2, 16, "CHAMPION!");
+        attr_rect(2, 16, 16, 1, 3);
+    }
+    print(14, 17, "A:OK");
+    music_play(SONG_SHOP);
+    screen_on();
+    while (!(wait_button() & (J_A | J_START)));
+    sfx(SFX_OK);
+    return outcome;
+}
+
+/* ---------------------------------------------------------------- records */
+void records_screen(void) BANKED {
+    uint8_t i;
+    char tbuf[8];
+    static const char * const ending_names[3] = { "JACKAL", "CORP", "GHOST" };
+    static const uint8_t ending_x[3] = { 1, 8, 13 };
+    begin_screen();
+    title_bar("RECORDS");
+    print(1, 2, "RUNS");
+    print_num(7, 2, save.runs_played, 3);
+    print(11, 2, "WINS");
+    print_num(16, 2, save.runs_won, 3);
+    print(1, 3, "ENDINGS");
+    for (i = 0; i < 3; i++) {
+        print(ending_x[i], 4, ending_names[i]);
+        attr_rect(ending_x[i], 4, 6, 1, (save.endings & (1 << i)) ? 4 : 6);
+    }
+    print(1, 6, "BEST LAPS");
+    attr_rect(1, 6, 9, 1, 3);
+    for (i = 0; i < NUM_TRACKS; i++) {
+        track_name(i, strbuf);
+        strbuf[13] = 0;
+        print(0, 7 + i, strbuf);
+        if (save.best_lap[i]) {
+            fmt_time(save.best_lap[i], tbuf);
+            print(14, 7 + i, tbuf);
+        } else {
+            print(14, 7 + i, "-:--.-");
+            attr_rect(14, 7 + i, 6, 1, 6);
+        }
+    }
+    print(1, 17, "B:BACK");
+    screen_on();
+    wait_button();
+}
+
+/* ---------------------------------------------------------------- options */
+static void draw_options(void) {
+    print(3, 4, "MUSIC");
+    print(12, 4, save.music_on ? "ON " : "OFF");
+    print(3, 5, "SOUND FX");
+    print(12, 5, save.sfx_on ? "ON " : "OFF");
+    print(3, 6, "ERASE SAVE");
+    print(3, 7, "BACK");
+}
+
+void options_screen(void) BANKED {
+    uint8_t sel = 0;
+    begin_screen();
+    title_bar("OPTIONS");
+    draw_options();
+    screen_on();
+    for (;;) {
+        sel = menu_select(2, 4, 4, sel);
+        if (sel == 0xFF || sel == 3) break;
+        if (sel == 0) {
+            save.music_on ^= 1;
+            if (!save.music_on) music_stop(); else music_play(SONG_TITLE);
+        }
+        if (sel == 1) save.sfx_on ^= 1;
+        if (sel == 2) {
+            print(2, 10, "ERASE EVERYTHING?");
+            print(3, 11, "NO");
+            print(3, 12, "YES, ERASE");
+            attr_rect(2, 10, 17, 1, 5);
+            if (menu_select(2, 11, 2, 0) == 1) {
+                save_erase();
+                print(2, 14, "SAVE ERASED.");
+            }
+            fill_area(0, 10, 20, 3, 0);
+            attr_rect(0, 10, 20, 3, PAL_UI);
+        }
+        draw_options();
+    }
+    save_write();
+}
