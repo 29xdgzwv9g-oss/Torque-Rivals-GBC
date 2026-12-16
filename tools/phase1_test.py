@@ -60,12 +60,17 @@ def start(track, hunter):
     for direction in ("down", "down", "up", "up"):
         press(direction)
         assert mem[1, 0x9800 + 12 * 32 + 6] == 6
+    run = SYMBOLS["_run"]
     for _ in range(24):
+        if "STREET HUB" in text(0):
+            mem[run + 1] = min(track, 6)
         if "NEXT RACE" in text(0):
             break
         press("a")
     assert "NEXT RACE" in text(0)
-    mem[SYMBOLS["_run"] + 1] = track
+    mem[run + 21] = track
+    mem[run + 22] = 1  # guaranteed Market after the free draft
+    mem[run + 23] = 0
     mem[SYMBOLS["_race_enforcer"]] = hunter
     press("a")
     for _ in range(120):
@@ -153,7 +158,12 @@ def regression():
     put(run + 4, 500)
     press("a")
     pb.tick(20, False)
-    assert "GARAGE" in text(0) and "MODS:3/3" in text(5)
+    assert "UPGRADE DRAFT" in text(0) and "MODS:3/3" in text(6)
+    press("down")
+    press("down")
+    press("a")
+    pb.tick(20, False)
+    assert "BLACK MARKET" in text(0) and word(run + 4) == 500
     put(run + 4, 0)
     pb.button_press("a")
     pb.tick(75, False)
@@ -164,8 +174,6 @@ def regression():
     press("a")
     assert "NOT ENOUGH CRED" not in text(14)
     put(run + 4, 500)
-    for _ in range(4):
-        press("down")
     press("a")
     assert "IN:" in text(9) and "OUT[1]" in text(13)
     incoming, outgoing = text(10), text(14)
@@ -190,11 +198,21 @@ def drive(track):
         pb.tick(180, False)
         if not mem[SYMBOLS["_hud_split"]]:
             break
+        # Sample the hardware OAM, counting the full height even for
+        # partly transparent objects. The HUD hides all sprites below 128.
+        objects = mem[0xFE00:0xFEA0]
+        assert not any(objects[36 * 4::4])
+        lines = [0] * 128
+        for y in objects[::4]:
+            for line in range(max(0, y - 16), min(y, 128)):
+                lines[line] += 1
+        assert max(lines) <= 10
         steps += (mem[frame] - old) % 256
     else:
         raise AssertionError(f"track {track}: did not finish")
     best = word(SYMBOLS["_race_best_lap"])
     assert best > 0
+    assert steps / (3 * block) >= 29
     print(f"Track {track + 1}: {steps / (3 * block):.2f} updates/s, "
           f"best lap {best / 60:.1f}s, place {mem[SYMBOLS['_race_place']]}", flush=True)
 
