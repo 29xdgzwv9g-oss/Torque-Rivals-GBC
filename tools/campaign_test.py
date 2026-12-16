@@ -10,9 +10,9 @@ import phase1_test as gb
 
 RUN, SAVE = gb.SYMBOLS["_run"], gb.SYMBOLS["_save"]
 assert SAVE - RUN == 31
-DRIVER, RACE, STRIKES, HEAT, CRED = range(5)  # Cred is a word
+RACE, HEAT, CRED = 1, 3, 4
 VANCE, SABLE, QUEST = 6, 7, 8
-CHASSIS, STEP, VISITED, TRACK, STOP, MUTATOR, FEATURED = 14, 19, 20, 21, 22, 23, 24
+VISITED, TRACK, STOP, MUTATOR = 20, 21, 22, 23
 EVENT, MARKET, PIT = range(3)
 UNLOCKS = SAVE + 5
 
@@ -150,6 +150,8 @@ def campaign():
                     assert m[RUN + HEAT] == 1
                     before = gb.word(RUN + CRED)
                     buttons("a")
+                    if "IN:" in gb.text(9):
+                        buttons("a")
                     assert gb.word(RUN + CRED) == before - 83 and m[RUN + HEAT] == 2
                     buttons("a")
                 buttons("b")
@@ -237,7 +239,39 @@ def endings():
     print("PASS: solo Heat boundary, romance and dual-partner choice")
 
 
+def last_chance():
+    with boot() as m:
+        start(1)
+        m[RUN + RACE] = 6
+        m[RUN + VANCE] = 2
+        m[RUN + HEAT] = 5
+        buttons("a")
+        expect("BUSTED!")
+        buttons("a", "a")
+        expect("GAUNTLET", 12)
+        buttons("a")
+        gb.pb.tick(60, False)  # countdown
+        assert m[gb.CAR + 16] == 64  # Vance partner starting boost
+        gb.pb.tick(140, False)
+        buttons("start", "select")
+        expect("RESULTS")
+        assert m[RUN + HEAT] == 3 and m[RUN + 2] == 1
+        draft()
+        expect("THE FINAL")
+        m[RUN + 2] = 2
+        buttons("a")
+        expect("ZERO POINT", 2)
+        finish(2)
+        expect("STRIKE THREE", 16)
+        draft()
+        expect("BUSTED", 2)
+        buttons("a")
+        assert not m[SAVE + 30] and not m[SAVE + 8]
+    print("PASS: Vance boost, Gauntlet retirement, retry and third Strike")
+
+
 if __name__ == "__main__":
     campaign()
     saves()
     endings()
+    last_chance()
