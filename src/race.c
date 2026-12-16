@@ -7,6 +7,7 @@
 #include "music.h"
 #include "track.h"
 #include "race.h"
+#include "shop.h"
 
 Car cars[MAX_CARS];
 uint16_t cam_x, cam_y;
@@ -535,15 +536,38 @@ static void countdown(void) {
 }
 
 /* Returns 1 if the player chose to retire. */
-static uint8_t pause_menu(void) {
-    hud_message("PAUSED  SEL:RETIRE");
+static uint8_t pause_menu(uint8_t district) {
     music_stop();
+    screen_off();
+    cls();
+    gfx_menu_palettes();
+    print(0, 0, "PAUSED - CAR STATUS");
+    attr_rect(0, 0, 20, 1, 2);
+    print(0, 1, "ARMOR   /");
+    print_num(6, 1, cars[PLAYER].armor, 2);
+    print_num(9, 1, cars[PLAYER].armor_max, 2);
+    car_status(2, STATUS_PAUSE);
+    print(0, 16, "START:RESUME");
+    print(0, 17, "SELECT:RETIRE");
+    attr_rect(0, 17, 20, 1, 5);
+    screen_on();
     for (;;) {
         frame();
         if (joy_pressed & J_START) break;
         if (joy_pressed & J_SELECT) return 1;
     }
+    screen_off();
+    gfx_load_race(district);
+    track_draw_all(cam_x, cam_y);
+    SCX_REG = scx_shadow = (uint8_t)cam_x;
+    SCY_REG = scy_shadow = (uint8_t)cam_y;
     msg_timer = 0;
+    hud_init();
+    hud_split = 1;
+    hud_draw(0);
+    hud_draw(1);
+    draw_all();
+    screen_on();
     music_play(race_song);
     return 0;
 }
@@ -632,7 +656,9 @@ void race_run(uint8_t track) BANKED {
 #endif
         } else {
             if ((joy_pressed & J_START) && !end_timer) {
-                if (pause_menu()) { race_retired = 1; break; }
+                if (pause_menu(district)) { race_retired = 1; break; }
+                tick = (uint8_t)sys_time;
+                continue;
             }
             p->input = joy | (joy_pressed & (J_B | J_DOWN | J_UP));
         }
