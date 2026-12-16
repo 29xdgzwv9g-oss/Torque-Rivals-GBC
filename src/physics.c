@@ -81,7 +81,7 @@ void car_physics(uint8_t i) {
                 if (c->drift >= 3) {
                     shift = 3;
                     turn += overdrive ? 1 : 2;
-                    if (i == PLAYER && run.driver == DRV_RIN && c->boost < c->boost_max)
+                    if (i == PLAYER && run.driver == DRV_SABLE && c->boost < c->boost_max)
                         c->boost++;
                 }
             } else {
@@ -117,11 +117,12 @@ void car_physics(uint8_t i) {
         if (c->speed < 0) c->speed = 0;
     }
     if (c->speed > top) c->speed = top;
-    if (!(frame_count & 15) && c->boost < c->boost_max) c->boost++;
+    if (!(frame_count & (run.mutator == MUT_REDLINE ? 3 : 15)) && c->boost < c->boost_max) c->boost++;
 
     a = c->ang >> 3;
     tx = (sin32[a] * c->speed) >> 8;
     ty = -((sin32[a + 8] * c->speed) >> 8);
+    if (run.mutator == MUT_RAIN && shift == 2 && c->speed >= 120) shift = 3;
     c->vx = approach(c->vx, tx, shift);
     c->vy = approach(c->vy, ty, shift);
 

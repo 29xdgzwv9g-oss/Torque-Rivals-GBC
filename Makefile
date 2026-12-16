@@ -27,7 +27,7 @@ CFLAGS   := -Isrc -Ibuild/gen $(EXTRA_CFLAGS)
 TILEFLAGS := -map -tiles_only -keep_duplicate_tiles -noflip -keep_palette_order -no_palettes -b 255
 
 SRC_C     := $(wildcard src/*.c)
-PORTRAITS := $(wildcard res/portraits/*.png)
+PORTRAITS := $(addprefix res/portraits/,vance.png sable.png hex.png static.png zero.png)
 GEN_C     := build/gen/font.c build/gen/ui.c build/gen/sprites.c build/gen/tracktiles.c \
              build/gen/title.c $(patsubst res/portraits/%.png,build/gen/portrait_%.c,$(PORTRAITS))
 OBJS      := $(patsubst src/%.c,build/obj/%.o,$(SRC_C)) $(patsubst build/gen/%.c,build/obj/gen_%.o,$(GEN_C))
@@ -39,6 +39,11 @@ build/gen build/obj:
 
 build/gen/balance.h: data/balance.json tools/export_data.py | build/gen
 	$(PYTHON) tools/export_data.py $< $@
+
+build/gen/story_data.h: data/story.json tools/export_data.py | build/gen
+	$(PYTHON) tools/export_data.py $< $@
+
+build/obj/story.o: build/gen/story_data.h
 
 build/gen/title.c: res/title.png | build/gen
 	$(PNG2ASSET) $< -o $@ -map -noflip -keep_palette_order -no_palettes -tile_origin 80 -b 255

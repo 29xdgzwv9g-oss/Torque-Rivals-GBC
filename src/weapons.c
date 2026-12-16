@@ -74,7 +74,7 @@ static void fx_spawn(uint16_t x, uint16_t y, uint8_t big) {
 static void wreck(uint8_t v, uint8_t att) {
     Car *c = &cars[v];
     Car *p = &cars[PLAYER];
-    uint8_t bounty;
+    uint16_t bounty;
     c->state = CS_WRECKED;
     c->timer = 90;
     c->armor = 0;
@@ -95,6 +95,8 @@ static void wreck(uint8_t v, uint8_t att) {
             kill_victim = v;
             bounty = v == ENF ? 50 : 15;
             if (PMOD(MOD_BOUNTY)) bounty += (uint16_t)bounty * MODS_BOUNTY_PERCENT / 100;
+            if (PARTNER(DRV_VANCE)) bounty += bounty >> 2;
+            if (run.mutator == MUT_BOUNTY) bounty <<= 1;
             race_bounty += bounty;
             if (v == ENF) race_enforcer_down = 1;
             if (PMOD(MOD_SCRAP)) {
@@ -124,8 +126,9 @@ void damage_car(uint8_t victim, uint8_t dmg, uint8_t attacker) BANKED {
             p->armor += MODS_LEECH_REPAIR;
             if (p->armor > p->armor_max) p->armor = p->armor_max;
         }
-        if (PMOD(MOD_OVERCLOCK)) {
-            p->boost += MODS_OVERCLOCK_BOOST;
+        if (PMOD(MOD_OVERCLOCK) || run.driver == DRV_VANCE) {
+            p->boost += (PMOD(MOD_OVERCLOCK) ? MODS_OVERCLOCK_BOOST : 0) +
+                        (run.driver == DRV_VANCE ? 6 : 0);
             if (p->boost > p->boost_max) p->boost = p->boost_max;
         }
     }
