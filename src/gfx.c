@@ -33,9 +33,9 @@ static const palette_color_t menu_pals[] = {
 /* District architecture varies, but boost chevrons, electric arcs,
    sludge and the finish keep the same cues across every route. */
 #define ROAD NIGHT, RGB8(40,56,80), RGB8(88,112,136), ICE
-#define SIGNALS NIGHT, RGB8(24,88,104), RGB8(64,208,216), ICE, \\
-    NIGHT, RGB8(104,24,48), RGB8(255,72,64), RGB8(255,232,184), \\
-    NIGHT, RGB8(48,88,64), RGB8(120,176,72), RGB8(216,248,128), \\
+#define SIGNALS NIGHT, RGB8(24,88,104), RGB8(64,208,216), ICE, \
+    NIGHT, RGB8(104,24,48), RGB8(255,72,64), RGB8(255,232,184), \
+    NIGHT, RGB8(48,88,64), RGB8(120,176,72), RGB8(216,248,128), \
     NIGHT, SLATE, RGB8(160,192,208), RGB8(255,255,255)
 static const palette_color_t district_pals[5][24] = {
     { ROAD, NIGHT, RGB8(24,40,72), SLATE, RGB8(120,200,208), SIGNALS },

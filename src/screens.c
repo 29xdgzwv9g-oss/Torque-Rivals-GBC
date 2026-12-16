@@ -195,10 +195,10 @@ void hub_screen(void) BANKED {
         if (i == run.driver) continue;
         print(0, y, driver_names[i]);
         print(6, y, "BOND");
-        for (j = 0; j < 3; j++) put_tile(11 + j, y, run.bond[i] > j ? UI_BAR_FULL : UI_PIP_EMPTY);
+        for (j = 0; j < 3; j++) put_tile(11 + j, y, run.bond[i] > j ? UI_PIP_FULL : UI_PIP_EMPTY);
         print(15, y, PARTNER(i) ? "ALLY" : "2=ON");
         attr_rect(0, y, 20, 1, PARTNER(i) ? 2 : 3);
-        print(0, y + 1, i == DRV_VANCE ? "+32 BOOST +25% PAY" : "-25% COST -1 HEAT");
+        print(0, y + 1, i == DRV_VANCE ? "+32 BST +25% BOUNTY" : "MARKET -25% -1 HEAT");
         attr_rect(0, y + 1, 20, 1, PARTNER(i) ? 4 : 6);
         y += 2;
     }
@@ -207,7 +207,7 @@ void hub_screen(void) BANKED {
     print_num(17, 8, player_armor(), 2);
     attr_rect(0, 8, 20, 1, 2);
     car_status(9, STATUS_HUB);
-    print(12, 17, "A:MAP");
+    print(12, 17, run.race == FINAL_RACE ? "A:ZERO" : "A:MAP");
     attr_rect(12, 17, 6, 1, 2);
     music_play(run.race == FINAL_RACE ? SONG_BOSS : SONG_SHOP);
     screen_on();
@@ -229,6 +229,7 @@ void race_intro_screen(uint8_t track) BANKED {
     if (track == ZERO_POINT) {
         print(1, 4, "BEAT ZERO. ONLY 1ST");
         print(1, 5, "PLACE WINS THE CITY.");
+        final_challenge();
     }
     print(1, 7, "RIVALS");
     attr_rect(1, 7, 6, 1, 6);
@@ -245,7 +246,13 @@ void race_intro_screen(uint8_t track) BANKED {
         attr_rect(0, 12, 20, 1, 5);
         if (run.mutator) mutator_label(run.mutator, 13);
         if (run.quest) print(0, 14, "HEX: FINISH TOP 2");
-        if (run.mutator) print(0, 15, "FINISH: +150 & MOD");
+        if (run.mutator) {
+            driver_name(run.featured, strbuf);
+            print(0, 15, strbuf);
+            print(6, 15, "BOND  /3");
+            print_num(11, 15, run.bond[run.featured], 1);
+            if (PARTNER(run.featured)) print(15, 15, "ALLY");
+        }
         attr_rect(0, 14, 20, 2, 2);
     }
     if (!race_enforcer) {
@@ -314,7 +321,7 @@ uint8_t results_screen(uint8_t track) BANKED {
     total = base;
     if (race_bounty) { cred_line("WRECKS", race_bounty); total += race_bounty; }
     bonus = 0;
-    if (run.mutator && !race_retired) bonus += 150;
+    if (run.elite_reward) bonus += 150;
     if (run.hard) bonus += total >> 1;
     if (bonus) { cred_line("BONUS", bonus); total += bonus; }
     if (race_wrecked) { cred_line("REPAIRS", -(int16_t)race_wrecked * 10); total -= race_wrecked * 10; }
@@ -374,8 +381,6 @@ uint8_t results_screen(uint8_t track) BANKED {
     print(14, 17, "A:OK");
     music_play(SONG_SHOP);
     screen_on();
-    while (!(wait_button() & (J_A | J_START)));
-    sfx(SFX_OK);
     return outcome;
 }
 

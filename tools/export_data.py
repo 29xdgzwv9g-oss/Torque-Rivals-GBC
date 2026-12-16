@@ -128,12 +128,18 @@ def encounter(event, quest=False):
                   number("cred", choice.get("cred", 0), 255, 0), str(int(armed))]
         if quest and choice.get("bond"):
             raise ValueError("extraction cannot grant a Bond with Hex")
+        effects = [f"{choice[k]:+d} {k.upper()}" for k in ("bond", "cred", "heat") if choice.get(k)]
+        if armed:
+            effects.append("TOP 2 VS ENFORCER")
+        expected = "[" + (" ".join(effects) or "NO CHANGE") + "]"
+        if choice["preview"] != expected:
+            raise ValueError(f"{choice['label']}: preview must match effects: {expected}")
         choices.append("{" + ", ".join(fields) + "}")
     return "{" + text(event["line"]) + ", {" + ", ".join(choices) + "}}"
 
 
 def export_story(data):
-    keys(data, ["intro", "defeat", "events", "extraction", "banter", "endings"], "story")
+    keys(data, ["intro", "defeat", "finale", "events", "extraction", "banter", "endings"], "story")
     keys(data["events"], DRIVERS[:2], "events")
     quest = data["extraction"]
     keys(quest, ["after_race", "top", "line", "choices", "success", "failure"], "extraction")
@@ -143,6 +149,7 @@ def export_story(data):
              "#define HEX_SUCCESS " + text(quest["success"], 20),
              "#define HEX_FAILURE " + text(quest["failure"], 20),
              "#define INTRO " + text(data["intro"]), "#define DEFEAT " + text(data["defeat"]),
+             "#define FINALE " + text(data["finale"], 20),
              "static const Encounter extraction = " + encounter(quest, True) + ";"]
     for lead in DRIVERS[:2]:
         scenes = data["events"][lead]

@@ -51,6 +51,9 @@ void route_screen(void) BANKED {
         print(0, 1, "1--2--3--4--5--6--7");
         attr_rect(0, 1, 19, 1, 6);
         attr_rect(run.race * 3, 1, 1, 1, 2);
+        fill_area(1, 3, 1, 7, UI_VEDGE);
+        fill_area(18, 4, 1, 7, UI_VEDGE);
+        attr_rect(1, 3, 18, 8, 6);
         for (i = 0; i < 3; i++) {
             y = 3 + 3 * i;
             track_name(pool[i], strbuf);
@@ -58,6 +61,7 @@ void route_screen(void) BANKED {
             put_tile(1, y, UI_CORNER);
             print(3, y + 1, i == elite ? "ELITE >" : "RACE  >");
             print(11, y + 1, stops[i]);
+            put_tile(18, y + 1, UI_CORNER);
         }
         fill_area(0, 12, 20, 1, UI_NEON);
         print(0, 17, "A:TAKE  B:CAR STATUS");

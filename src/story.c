@@ -51,6 +51,11 @@ void story_defeat(void) BANKED {
     scene(P_STATIC, "BUSTED", DEFEAT);
 }
 
+void final_challenge(void) BANKED {
+    print(0, 6, FINALE);
+    attr_rect(0, 6, 20, 1, 2);
+}
+
 uint8_t event_speaker(void) BANKED {
     if (run.race + 1 == HEX_AFTER && !(save.unlocked & (1 << DRV_HEX))) return P_HEX;
     return run.driver == DRV_HEX ? (run.race & 1) : (run.driver ^ 1);

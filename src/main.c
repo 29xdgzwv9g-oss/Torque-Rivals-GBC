@@ -35,7 +35,7 @@ void gain_bond(uint8_t lead) {
     if (lead < NUM_LEADS && lead != run.driver && run.bond[lead] < 3) run.bond[lead]++;
 }
 
-void checkpoint(void) {
+static void checkpoint(void) {
     save.run = run;
     save.has_run = 1;
     save_write();
@@ -86,7 +86,7 @@ static void end_run(uint8_t won) {
 
 static void play_run(void) {
     for (;;) {
-        checkpoint();
+        if (run.step != STEP_DRAFT) checkpoint();
         /* Stable route, grid and reward rolls on Continue. */
         rng_seed(run.seed ^ ((uint16_t)run.race << 8) ^ run.step);
         switch (run.step) {
@@ -103,11 +103,16 @@ static void play_run(void) {
             choose_rivals(run.race);
             race_intro_screen(run.track);
             race_run(run.track);
+            run.elite_reward = run.mutator && !race_retired && cars[PLAYER].finish;
             run.result = results_screen(run.track);
-            run.elite_reward = run.mutator && !race_retired;
             run.seed = (uint16_t)rng() << 8;
             run.seed |= rng();
             run.step = STEP_DRAFT;
+            /* Persist the unlock and rewards while Results is visible,
+               even if the player powers off before pressing A. */
+            checkpoint();
+            while (!(wait_button() & (J_A | J_START)));
+            sfx(SFX_OK);
             break;
         case STEP_DRAFT:
             if (run.elite_reward) elite_reward();

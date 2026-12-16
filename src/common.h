@@ -31,7 +31,6 @@ enum {
     MOD_GLASS, MOD_OVERDRIVE, MOD_BLOODMONEY, MOD_PHANTOM,
     NUM_MODS
 };
-#define NUM_COMMON_MODS 12
 #define MAX_MODS 3
 enum { CH_ENGINE, CH_PLATING, CH_TIRES, CH_RACK, NUM_CHASSIS };
 #define MAX_CHASSIS_LEVEL 3
@@ -146,6 +145,5 @@ enum { SURF_ROAD, SURF_SOLID, SURF_BOOST, SURF_SLOW, SURF_HAZARD, SURF_ROUGH, SU
 /* run helpers in main.c */
 uint8_t has_mod(uint8_t mod);
 void gain_bond(uint8_t lead);
-void checkpoint(void);
 
 #endif

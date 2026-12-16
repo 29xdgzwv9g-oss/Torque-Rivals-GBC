@@ -130,7 +130,9 @@ static const char *offer_desc(const Offer *o) {
 static uint8_t offer_available(const Offer *o) {
     switch (o->kind) {
     case K_CHASSIS:   return run.chassis[o->id] < MAX_CHASSIS_LEVEL;
-    case K_MOD:       return !has_mod(o->id);
+    case K_MOD:
+        if (o->id == MOD_SPIKE && run.driver == DRV_VANCE) return 0;
+        return !has_mod(o->id);
     case K_WEAPON:    return !owned_weapon(o->id);
     }
     return 0;
@@ -173,7 +175,7 @@ static void show_desc(uint8_t sel) {
     uint8_t slot;
     fill_area(0, 14, 20, 3, 0);
     attr_rect(0, 14, 20, 3, PAL_UI);
-    if (sel == num_offers || o->kind == K_SOLD) return;
+    if (o->kind == K_SOLD) return;
     attr_rect(0, 14, 20, 1, 3);
     if (o->kind == K_WEAPON) {
         slot = WEAPON_SLOT(o->id);
@@ -181,9 +183,10 @@ static void show_desc(uint8_t sel) {
         print(11, 14, weapon_names[run.weapon[slot]]);
     } else if (o->kind == K_MOD) {
         print(0, 14, o->id >= MOD_GLASS ? "[MOD] [CURSE]" :
+              o->id >= MOD_LEECH ? "[MOD] [RARE]" :
               free_mod_slot() == NO_ITEM ? "[MOD] SWAP REQUIRED" : "[MOD] FREE SLOT");
         if (o->id >= MOD_GLASS) attr_rect(0, 14, 20, 1, 5);
-    } else print(0, 14, o->kind == K_CHASSIS ? "[CHASSIS]" : "[SERVICE]");
+    } else print(0, 14, "[CHASSIS]");
     print_wrap(0, 15, 20, 2, offer_desc(o));
 }
 
@@ -202,7 +205,7 @@ static void message(const char *s) {
     confirm_warning();
 }
 
-/* Use only rows 9..17 so a story portrait or the market stays intact. */
+/* Keep the status panel or Static visible during comparisons. */
 static uint8_t pick_mod_slot(uint8_t incoming) {
     uint8_t sel = 0, old = NO_ITEM;
     fill_area(0, 9, 20, 9, 0);
@@ -271,10 +274,10 @@ static uint8_t buy(Offer *o) {
     return 1;
 }
 
-/* Sample without replacement, skipping equipped gear and capped stats.
-   Each call uses a pool larger than the maximum number of exclusions. */
-static void roll(uint8_t kind, uint8_t start, uint8_t end, uint16_t price) {
+/* Sample without replacement, skipping equipped gear and capped stats. */
+static void roll(uint8_t kind, uint8_t start, uint8_t end, uint8_t market) {
     uint8_t id, i, count = 0, pool[NUM_MODS];
+    uint16_t price = 0;
     Offer *o = &offers[num_offers];
     o->kind = kind;
     for (id = start; id < end; id++) {
@@ -286,8 +289,11 @@ static void roll(uint8_t kind, uint8_t start, uint8_t end, uint16_t price) {
     }
     if (!count) return;
     o->id = pool[rng_range(count)];
-    if (price && kind == K_WEAPON) price = weapon_price[o->id];
-    if (PARTNER(DRV_SABLE)) price -= price >> 2;
+    if (market) {
+        price = kind == K_WEAPON ? weapon_price[o->id] :
+                o->id >= MOD_GLASS ? PRICES_CURSE : PRICES_RARE;
+        if (PARTNER(DRV_SABLE)) price -= price >> 2;
+    }
     o->price = price;
     num_offers++;
 }
@@ -378,8 +384,8 @@ void black_market_screen(void) BANKED {
         attr_rect(8, 6, 12, 2, 4);
     }
     num_offers = 0;
-    roll(K_MOD, MOD_LEECH, MOD_GLASS, PRICES_RARE);
-    roll(K_MOD, MOD_GLASS, NUM_MODS, PRICES_CURSE);
+    roll(K_MOD, MOD_LEECH, MOD_GLASS, 1);
+    roll(K_MOD, MOD_GLASS, NUM_MODS, 1);
     roll(K_WEAPON, 0, NUM_WEAPONS, 1);
     music_play(SONG_STORY);
     screen_on();
