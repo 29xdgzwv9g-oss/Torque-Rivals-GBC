@@ -146,7 +146,7 @@ extern const int8_t sin32[40];
 uint8_t angle_to(int16_t dx, int16_t dy);
 
 /* surface types */
-enum { SURF_ROAD, SURF_SOLID, SURF_BOOST, SURF_SLOW, SURF_HAZARD, SURF_ROUGH };
+enum { SURF_ROAD, SURF_SOLID, SURF_BOOST, SURF_SLOW, SURF_HAZARD, SURF_ROUGH, SURF_PIT };
 
 /* run helpers in main.c */
 uint8_t has_mod(uint8_t mod);

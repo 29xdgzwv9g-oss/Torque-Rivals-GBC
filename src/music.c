@@ -120,6 +120,9 @@ static const Sfx sfx_table[NUM_SFX] = {
     {2, 14, 0xD2, 0x80, 1850,   6},  /* BUY */
     {4,  6, 0x81, 0x10,    0,   0},  /* ZAP */
     {4,  4, 0x61, 0x60,    0,   0},  /* WALL */
+    {4, 15, 0xA3, 0x36,    0,   0},  /* SKID */
+    {4, 10, 0x92, 0x65,    0,   0},  /* RUMBLE */
+    {2,  8, 0x92, 0x40, 1620,  36},  /* PIT */
 };
 
 typedef struct { const Seq *seq; const uint8_t *p; uint8_t idx; uint8_t wait; } Chan;

@@ -275,6 +275,15 @@ def gen_sprites():
     # 17 countdown light / spare
     x, y = cell(17)
     d.ellipse([x + 3, y + 3, x + 12, y + 12], fill=1, outline=3)
+    # Four cells: pairs of 8x8 navigation arrows above transparent padding.
+    for i in range(8):
+        x, y = cell(18 + i // 2)
+        x += 8 * (i % 2)
+        a = math.radians(i * 45)
+        points = [(round(x + 3.5 + u * math.cos(a) - v * math.sin(a)),
+                   round(y + 3.5 + u * math.sin(a) + v * math.cos(a)))
+                  for u, v in ((0, -3.5), (3, 2.5), (0, 1.5), (-3, 2.5))]
+        d.polygon(points, fill=3, outline=1)
     save(im, "sprites.png")
 
 
@@ -329,16 +338,19 @@ def gen_tracktiles():
     x, y = cell(6)
     d.rectangle([x, y, x + 15, y + 15], fill=0)
     for _ in range(6):
-        cx, cy, rr = rnd.randrange(16), rnd.randrange(16), rnd.randrange(2, 5)
+        cx, cy, rr = rnd.randrange(4, 12), rnd.randrange(4, 12), rnd.randrange(2, 5)
         d.ellipse([x + cx - rr, y + cy - rr, x + cx + rr, y + cy + rr], fill=1)
     for _ in range(6):
         put(im, x + rnd.randrange(16), y + rnd.randrange(16), 2)
+    d.line([x + 3, y + 6, x + 6, y + 4, x + 9, y + 4], fill=3)
+    d.line([x + 10, y + 10, x + 12, y + 9], fill=2)
     # 7 electric hazard grid
     x, y = cell(7)
     d.rectangle([x, y, x + 15, y + 15], fill=0)
     for k in range(0, 16, 5):
         d.line([x + k, y, x + k, y + 15], fill=1); d.line([x, y + k, x + 15, y + k], fill=1)
-    d.line([x + 3, y + 2, x + 8, y + 7, x + 6, y + 8, x + 12, y + 14], fill=3)
+    d.polygon([(x + u, y + v) for u, v in
+               ((8, 1), (12, 1), (8, 6), (13, 6), (4, 14), (7, 9), (3, 9))], fill=2, outline=3)
     put(im, x + 11, y + 3, 2); put(im, x + 2, y + 12, 2)
     # 8 finish checker
     x, y = cell(8)
@@ -348,8 +360,11 @@ def gen_tracktiles():
     # 9 rough grating
     x, y = cell(9)
     d.rectangle([x, y, x + 15, y + 15], fill=0)
-    for k in range(-16, 16, 4):
-        d.line([x + k, y + 15, x + k + 15, y], fill=1)
+    for u in range(16):
+        for v in range(16):
+            if (u + v) % 5 == 0 or (u - v) % 5 == 0:
+                put(im, x + u, y + v, 2 if (u + v) % 5 else 1)
+    d.rectangle([x, y, x + 15, y + 15], outline=3)
     for _ in range(8):
         put(im, x + rnd.randrange(16), y + rnd.randrange(16), 2)
     # 10 crate spot
@@ -378,7 +393,13 @@ def gen_tracktiles():
     d.ellipse([x + 1, y + 1, x + 14, y + 14], fill=1)
     d.ellipse([x + 3, y + 2, x + 10, y + 9], fill=2)
     put(im, x + 5, y + 4, 3)
-    road(15, 5)
+    # Gold dashed pit strip, dark inset and a bold service cross.
+    x, y = cell(15)
+    for u in range(0, 16, 4):
+        d.rectangle([x + u, y, x + u + 3, y + 2], fill=2 if u % 8 else 3)
+        d.rectangle([x + u, y + 13, x + u + 3, y + 15], fill=3 if u % 8 else 2)
+    d.rectangle([x + 6, y + 4, x + 9, y + 11], fill=3)
+    d.rectangle([x + 4, y + 6, x + 11, y + 9], fill=3)
     save(im, "tracktiles.png")
 
 

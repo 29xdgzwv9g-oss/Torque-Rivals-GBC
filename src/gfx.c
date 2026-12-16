@@ -139,6 +139,7 @@ void gfx_race_anim(uint8_t district, uint8_t phase) BANKED {
 
 void gfx_load_race(uint8_t district) BANKED {
     load_sprite_cells(BANK(sprites), sprites_tiles, SPR_BASE, 18, 8);
+    load_sprite_cells(BANK(sprites), sprites_tiles + 64 * 16 + 4 * 16, PORTRAIT_BASE, 4, 8);
     load_sprite_cells(BANK(tracktiles), tracktiles_tiles, TRACK_BASE, 16, 8);
     set_bkg_palette(0, 1, menu_pals);
     set_bkg_palette(1, 6, district_pals[district]);

@@ -11,12 +11,12 @@
 #define MAX_DROPS 4
 #define MAX_FX    2
 
-/* hardware sprite slots; cars use 0-9 */
-#define SPR_SHOTS   10
-#define SPR_DROPS   16
-#define SPR_PICKUPS 24
-#define SPR_EMP     28
-#define SPR_FX      30
+/* Guide: 0, cars: 1-10, exhaust: 35. */
+#define SPR_SHOTS   11
+#define SPR_DROPS   17
+#define SPR_PICKUPS 25
+#define SPR_EMP     29
+#define SPR_FX      31
 
 #define SPARK_TILE  ((uint8_t)(CELL_TILE(CELL_RAIL_SPARK) + 2))
 #define CRATE_TILE  ((uint8_t)(CELL_TILE(CELL_MINE_CRATE) + 2))
@@ -76,18 +76,23 @@ static void wreck(uint8_t v, uint8_t att) {
     Car *p = &cars[PLAYER];
     uint8_t bounty;
     c->state = CS_WRECKED;
-    c->timer = 100;
+    c->timer = 90;
     c->armor = 0;
     c->speed = 0;
     c->vx = c->vy = 0;
     c->wrecks++;
     fx_spawn(c->x, c->y, 1);
     if (v == PLAYER) race_wrecked++;
-    if (car_on_screen(v)) sfx(SFX_EXPLODE);
+    if (car_on_screen(v) || att == PLAYER) {
+        sfx(SFX_EXPLODE);
+        hitstop = 2;
+        shake = 6;
+    }
     if (att < MAX_CARS && att != v) {
         cars[att].kills++;
         if (att == PLAYER) {
             race_kills++;
+            kill_victim = v;
             bounty = v == ENF ? 50 : 15;
             if (PMOD(MOD_BOUNTY)) bounty += (uint16_t)bounty * MODS_BOUNTY_PERCENT / 100;
             race_bounty += bounty;
@@ -126,7 +131,10 @@ void damage_car(uint8_t victim, uint8_t dmg, uint8_t attacker) BANKED {
     }
     c->last_attacker = attacker;
     fx_spawn(c->x, c->y, 0);
-    if (car_on_screen(victim)) sfx(SFX_HIT);
+    if (car_on_screen(victim)) {
+        sfx(SFX_HIT);
+        if (dmg >= 4) shake = 4;
+    }
     if (dmg >= c->armor) wreck(victim, attacker);
     else c->armor -= dmg;
 }
@@ -159,17 +167,17 @@ static void shot_velocity(Shot *s) {
     int16_t dx = sin32[a], dy = -sin32[a + 8];
     switch (s->type) {
     case W_BLASTER: s->vx = dx + (dx >> 2); s->vy = dy + (dy >> 2); break;
-    case W_MISSILE: s->vx = dx - (dx >> 3); s->vy = dy - (dy >> 3); break;
+    case W_MISSILE: s->vx = dx + (dx >> 1); s->vy = dy + (dy >> 1); break;
     default:        s->vx = dx + (dx >> 1) + (dx >> 2); s->vy = dy + (dy >> 1) + (dy >> 2); break;
     }
 }
 
-static void spawn_shot(uint8_t i, uint8_t w) {
+static uint8_t spawn_shot(uint8_t i, uint8_t w) {
     Car *c = &cars[i];
     Shot *s;
     uint8_t k, a = c->ang >> 3;
     for (k = 0; k < MAX_SHOTS; k++) if (!shots[k].life) break;
-    if (k == MAX_SHOTS) return;
+    if (k == MAX_SHOTS) return 0;
     s = &shots[k];
     s->type = w;
     s->owner = i;
@@ -182,6 +190,7 @@ static void spawn_shot(uint8_t i, uint8_t w) {
     s->target = w == W_MISSILE ? pick_target(i) : NO_CAR;
     s->hitmask = 0;
     s->bounces = 0;
+    return 1;
 }
 
 static void spawn_drop(uint8_t i, uint8_t w) {
@@ -219,22 +228,22 @@ static void emp_blast(uint8_t i) {
     emp_t = 24;
 }
 
-void fire_weapon(uint8_t i) BANKED {
+void fire_weapon(uint8_t i, uint8_t s) BANKED {
     Car *c = &cars[i];
-    uint8_t s = c->wsel, w = c->weapon[s];
-    if (w == NO_ITEM || c->cooldown) return;
+    uint8_t w = c->weapon[s];
+    if (w == NO_ITEM || c->cooldown[s]) return;
     if (!c->ammo[s]) {
         if (i == PLAYER) sfx(SFX_DENY);
-        c->cooldown = 20;
+        c->cooldown[s] = 20;
         return;
     }
-    c->ammo[s]--;
-    c->cooldown = cooldowns[w];
     switch (w) {
-    case W_BLASTER: case W_MISSILE: case W_RAIL: spawn_shot(i, w); break;
+    case W_BLASTER: case W_MISSILE: case W_RAIL: if (!spawn_shot(i, w)) return; break;
     case W_MINES: case W_OIL: spawn_drop(i, w); break;
     case W_EMP: emp_blast(i); break;
     }
+    c->ammo[s]--;
+    c->cooldown[s] = cooldowns[w];
     if (car_on_screen(i))
         sfx(w == W_EMP ? SFX_EMP : w == W_MISSILE ? SFX_MISSILE : SFX_SHOOT);
 }
@@ -337,7 +346,7 @@ static void update_drops(void) {
         d->life--;
         for (j = 0; j < MAX_CARS; j++) {
             t = &cars[j];
-            if (t->state != CS_RACING) continue;
+            if (t->state != CS_RACING || t->invuln) continue;
             if (j == d->owner && d->life > 270) continue;
             if (iabs((int16_t)(t->x - d->x)) >= 10 * 16 || iabs((int16_t)(t->y - d->y)) >= 10 * 16) continue;
             if (d->type == W_MINES) {
@@ -346,6 +355,7 @@ static void update_drops(void) {
                 d->life = 0;
                 break;
             } else if (!t->spin) {
+                t->boost_t = t->drift = 0;
                 t->spin = OIL_SPIN;
                 t->speed >>= 1;
                 if (j == PLAYER) sfx(SFX_WALL);

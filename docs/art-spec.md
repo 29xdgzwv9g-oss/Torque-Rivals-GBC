@@ -47,6 +47,7 @@ Cells are numbered left to right, top to bottom, 8 per row.
 | 15 | Left half: rail shot. Right half: hit spark |
 | 16 | EMP ring |
 | 17 | Spare |
+| 18–21 | Navigation arrows N, NE, E, SE, S, SW, W, NW in pairs. Each 8×8 arrow sits above 8 transparent rows in an 8×16 sprite. |
 
 Cars point **up** in cell 0. Keep cars inside the 16x16 cell with a 1px margin.
 Rival car colors come from the palette, so one set of car drawings serves every racer.
@@ -72,7 +73,7 @@ Each metatile is 16x16 (2x2 tiles). The palette slot is fixed per metatile:
 | 12 | Water / void | wall | hazard |
 | 13 | Rooftop neon sign | wall | neon |
 | 14 | Planter / tree | wall | sludge |
-| 15 | Road (spare) | road | road |
+| 15 | Service cross and checker strips | pit lane | gold (7) |
 
 Each district recolors the same metatiles with its own palettes (`district_pals` in `src/gfx.c`),
 so 16 metatiles give five different-looking districts.
