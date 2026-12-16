@@ -10,33 +10,29 @@ static int16_t iabs(int16_t v) { return v < 0 ? -v : v; }
 /* Forward weapons need a target in front, dropped weapons need one behind. */
 static uint8_t want_fire(uint8_t i) {
     Car *c = &cars[i], *t;
-    uint8_t j, w, rel;
+    uint8_t j, rel, front, rear;
     int16_t dx, dy, dist;
-    w = c->weapon[c->wsel];
-    if (w == NO_ITEM || !c->ammo[c->wsel] || c->cooldown) return 0;
-    if (rng() >= c->aggr) return 0;
-    for (j = 0; j < MAX_CARS; j++) {
-        if (j == i) continue;
-        if (i == ENF && j != PLAYER) continue;
+    /* Let the pack get rolling before the first volley. */
+    if (race_frames < 60 || (rng() >> 1) >= c->aggr || c->state != CS_RACING || c->spin) return 0;
+    front = c->ammo[FRONT] && !c->cooldown[FRONT];
+    rear = c->ammo[REAR] && !c->cooldown[REAR];
+    if (!front && !rear) return 0;
+    /* Rotate target priority through the pack instead of always
+       checking player zero first. Enforcers still hunt only you. */
+    j = i == ENF ? PLAYER : ((frame_count >> 1) & 3);
+    for (uint8_t k = 0; k < (i == ENF ? 1 : 4); k++, j = (j + 1) & 3) {
         t = &cars[j];
-        if (t->state != CS_RACING) continue;
+        if (j == i || t->state != CS_RACING || t->invuln) continue;
         dx = (int16_t)t->px - (int16_t)c->px;
         dy = (int16_t)t->py - (int16_t)c->py;
         dist = iabs(dx) + iabs(dy);
-        if (dist > 150) continue;
+        if (dist > 135) continue;
+        if (rear && c->weapon[REAR] == W_EMP && dist < 55) return J_DOWN;
         rel = angle_to(dx, dy) - c->ang;
-        switch (w) {
-        case W_BLASTER: case W_MISSILE: case W_RAIL:
-            if (dist < 130 && (rel < 14 || rel > 242)) return 1;
-            if (w == W_MISSILE && dist < 100 && (rel < 40 || rel > 216)) return 1;
-            break;
-        case W_MINES: case W_OIL:
-            if (dist < 70 && rel > 88 && rel < 168) return 1;
-            break;
-        case W_EMP:
-            if (dist < 48) return 1;
-            break;
-        }
+        if (front && (rel < 17 || rel > 239 ||
+            (c->weapon[FRONT] == W_MISSILE && (rel < 42 || rel > 214)))) return J_B;
+        if (rear && c->weapon[REAR] != W_EMP && dist < 84 && rel > 88 && rel < 168)
+            return J_DOWN;
     }
     return 0;
 }
@@ -54,11 +50,15 @@ void ai_update(uint8_t i) BANKED {
     dy = ty - (int16_t)c->py;
     dist = iabs(dx) + iabs(dy);
 
-    /* start turning for the next corner early */
-    if (dist < 64) {
-        nwp = nwp + 1 < wp_count ? nwp + 1 : 0;
-        tx = (tx + wp_x[nwp]) >> 1;
-        ty = (ty + wp_y[nwp]) >> 1;
+    /* A wide checkpoint can register well before the apex. Aim back
+       toward its center until we are close enough to turn safely. */
+    if (nwp || c->passed) {
+        uint8_t last = nwp ? nwp - 1 : wp_count - 1;
+        int16_t lx = wp_x[last] - c->px, ly = wp_y[last] - c->py;
+        if (iabs(lx) + iabs(ly) > 34 && (lx * (dx >> 3) + ly * (dy >> 3)) > 0) {
+            tx = wp_x[last];
+            ty = wp_y[last];
+        }
     }
 
     /* enforcers hunt the player when close */
@@ -79,16 +79,16 @@ void ai_update(uint8_t i) BANKED {
     diff = (int8_t)(desired - c->ang);
     if (diff > 5) in |= J_RIGHT;
     else if (diff < -5) in |= J_LEFT;
-    if ((diff > 56 || diff < -56) && c->speed > 70) in = (in & ~J_A) | J_DOWN;
+    if ((diff > 32 || diff < -32) && c->speed > 110) in &= ~J_A;
 
     if (c->boost >= BOOST_COST && diff > -8 && diff < 8 && dist > 110 && (rng() & 31) == 0)
         in |= J_UP;
 
-    if (want_fire(i)) in |= J_B;
+    in |= want_fire(i);
 
     /* stuck against a wall: put the car back on the track */
     if (c->speed < 24) {
-        if (++c->stuck > 100) {
+        if (++c->stuck > 48) {
             c->stuck = 0;
             car_respawn(i);
         }

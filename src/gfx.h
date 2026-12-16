@@ -10,6 +10,7 @@
  *   80-151  sprites, 18 cells of 16x16 (res/sprites.png)   -- races
  *   80-215  title logo (res/title.png)                     -- title screen
  *   152-215 track metatiles, 16 of 16x16 (res/tracktiles.png)
+ *   216-231 navigation arrows (races only; reuse menu portrait tiles)
  *   216-251 portrait, 6x6 tiles (res/portraits/NAME.png)       -- menus
  */
 #define FONT_BASE      0
@@ -56,6 +57,7 @@
 #define PAL_HAZARD     4
 #define PAL_SLUDGE     5
 #define PAL_FINISH     6
+#define PAL_PIT        7
 #define PAL_PORTRAIT   7
 #define PAL_TITLE      1
 

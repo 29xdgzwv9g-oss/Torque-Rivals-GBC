@@ -200,8 +200,14 @@ static int8_t clamp_fac(int8_t v) {
 }
 
 static void apply_effect(const Effect *e) {
-    uint8_t i, m;
+    uint8_t i, m, gift = NO_ITEM;
     int16_t c = (int16_t)e->cred * 10;
+    if (e->special == SP_MOD || e->special == SP_CURSE) {
+        gift = e->special == SP_MOD ? random_common_mod() : MOD_GLASS + rng_range(4);
+        if (!give_mod(gift)) gift = NO_ITEM;
+        attr_rect(0, 7, 20, 7, PAL_UI);
+        draw_box(0, 7, 20, 7);
+    }
     clear_lower();
     show_text(e->reply);
     sum_x = 1;
@@ -229,13 +235,12 @@ static void apply_effect(const Effect *e) {
     switch (e->special) {
     case SP_MOD:
     case SP_CURSE:
-        m = e->special == SP_MOD ? random_common_mod() : MOD_GLASS + rng_range(4);
-        if (give_mod(m)) {
-            mod_name(m, strbuf);
+        if (gift != NO_ITEM) {
+            mod_name(gift, strbuf);
             sum_text(strbuf, e->special == SP_MOD ? 6 : 5);
         } else {
             run.cred += 50;
-            sum_text("NO ROOM: +50 CRED", 4);
+            sum_text("SALVAGE: +50 CRED", 4);
         }
         break;
     case SP_HEX:

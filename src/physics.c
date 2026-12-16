@@ -1,0 +1,151 @@
+/* Fixed ROM: one physics pass per active car, every simulation step. */
+#include "race.h"
+#include "music.h"
+
+static int16_t approach(int16_t v, int16_t target, uint8_t shift) {
+    int16_t d = target - v;
+    if (d > 0) return v + ((d + (1 << shift) - 1) >> shift);
+    if (d < 0) return v - (((-d) + (1 << shift) - 1) >> shift);
+    return v;
+}
+
+static void pit_service(Car *c, uint8_t i) {
+    uint8_t s;
+    if (c->pit_tick) {
+        c->pit_tick--;
+        return;
+    }
+    c->pit_tick = 14;
+    c->armor += 3;
+    if (c->armor > c->armor_max) c->armor = c->armor_max;
+    for (s = 0; s < 2; s++) {
+        c->ammo[s] += 2;
+        if (c->ammo[s] > c->ammo_max) c->ammo[s] = c->ammo_max;
+    }
+    if (i == PLAYER) sfx(SFX_PIT);
+}
+
+void car_physics(uint8_t i) {
+    Car *c = &cars[i];
+    uint8_t in = c->input, steer, a, turn = c->turn, shift = 2;
+    uint8_t overdrive = i == PLAYER && PMOD(MOD_OVERDRIVE);
+    uint8_t old = c->surf, wall = 0;
+    int16_t top = c->top, tx, ty;
+    uint16_t nx, ny, edge, cross;
+
+    c->surf = surf_at(c->px, c->py);
+    if (c->surf == SURF_PIT) {
+        top >>= 1;
+        pit_service(c, i);
+    } else if (c->surf == SURF_SLOW) {
+        top = (top * 9) >> 4;
+        c->ang += (frame_count & 2) ? 3 : -3;
+        if (i == PLAYER && old != SURF_SLOW) sfx(SFX_SKID);
+    } else if (c->surf == SURF_ROUGH) {
+        top -= top / 5;
+        c->ang += (frame_count & 1) ? 2 : -2;
+        if (i == PLAYER && (old != SURF_ROUGH || !(frame_count & 15))) sfx(SFX_RUMBLE);
+    } else if (c->surf == SURF_HAZARD && old != SURF_HAZARD && !c->invuln) {
+        damage_car(i, 2, NO_CAR);
+        if (c->state == CS_WRECKED) return;
+        if (c->emp < 30) c->emp = 30;
+        if (i == PLAYER) { shake = 4; sfx(SFX_ZAP); }
+    }
+    if (c->surf != SURF_PIT) c->pit_tick = 0;
+    if (c->emp) top -= top >> 2;
+    if (c->spin) {
+        c->spin--;
+        c->ang += 18;
+        in = 0;
+        shift = 4;
+    }
+
+    steer = in & (J_LEFT | J_RIGHT);
+    if (c->emp || c->surf == SURF_PIT || c->surf == SURF_SLOW || c->spin) {
+        c->boost_t = c->drift = 0;
+        if (c->speed > top) {
+            c->speed = top;
+            c->vx = c->vy = 0;
+            shift = 0;
+        }
+        if (c->emp) c->emp--;
+    } else {
+        if (c->speed >= c->top - (c->top >> 2)) {
+            /* Less steering lock at speed. Sustained steering loosens
+               lateral grip but lets the nose rotate into the corner. */
+            turn >>= 1;
+            if (steer && steer != (J_LEFT | J_RIGHT)) {
+                if (steer != c->drift_dir) c->drift = 0;
+                c->drift_dir = steer;
+                if (c->drift < CAR_DRIFT_CHARGE) c->drift++;
+                if (c->drift >= 3) {
+                    shift = 3;
+                    turn += overdrive ? 1 : 2;
+                    if (i == PLAYER && run.driver == DRV_RIN && c->boost < c->boost_max)
+                        c->boost++;
+                }
+            } else {
+                if (c->drift == CAR_DRIFT_CHARGE && !c->boost_t) {
+                    c->boost_t = CAR_MINI_TURBO;
+                    if (i == PLAYER) sfx(SFX_BOOST);
+                }
+                c->drift = 0;
+            }
+        } else c->drift = 0;
+        if (c->surf == SURF_BOOST && old != SURF_BOOST) {
+            if (c->boost_t < 30) c->boost_t = 30;
+            c->speed = top + (top >> 1);
+            if (i == PLAYER) sfx(SFX_BOOST);
+        } else if ((in & J_UP) && !(c->prev_input & J_UP) && c->boost >= BOOST_COST && !c->boost_t) {
+            c->boost -= BOOST_COST;
+            c->boost_t = 40;
+            if (i == PLAYER) sfx(SFX_BOOST);
+        }
+    }
+    if (c->speed < 48) turn >>= 1;
+    if (in & J_LEFT) c->ang -= turn;
+    if (in & J_RIGHT) c->ang += turn;
+
+    if (c->boost_t) {
+        top += top >> 1;
+        c->boost_t--;
+        if (c->speed < top) c->speed += 10;
+    } else if (in & J_A) {
+        if (c->speed < top) c->speed += c->accel;
+    } else {
+        c->speed -= overdrive ? (CAR_COAST + 1) / 2 : CAR_COAST;
+        if (c->speed < 0) c->speed = 0;
+    }
+    if (c->speed > top) c->speed = top;
+    if (!(frame_count & 15) && c->boost < c->boost_max) c->boost++;
+
+    a = c->ang >> 3;
+    tx = (sin32[a] * c->speed) >> 8;
+    ty = -((sin32[a + 8] * c->speed) >> 8);
+    c->vx = approach(c->vx, tx, shift);
+    c->vy = approach(c->vy, ty, shift);
+
+    /* Slide along walls, testing just the two leading corners per axis. */
+    nx = c->x + c->vx;
+    edge = (nx >> 4) + (c->vx > 0 ? 5 : -5);
+    cross = c->y >> 4;
+    if (((edge ^ (c->px + (c->vx > 0 ? 5 : -5))) & 0xfff0) &&
+        (surf_at(edge, cross - 5) == SURF_SOLID || surf_at(edge, cross + 5) == SURF_SOLID)) {
+        wall = 1;
+        c->vx = -(c->vx >> 1);
+    } else c->x = nx;
+    ny = c->y + c->vy;
+    edge = (ny >> 4) + (c->vy > 0 ? 5 : -5);
+    cross = c->x >> 4;
+    if (((edge ^ (c->py + (c->vy > 0 ? 5 : -5))) & 0xfff0) &&
+        (surf_at(cross - 5, edge) == SURF_SOLID || surf_at(cross + 5, edge) == SURF_SOLID)) {
+        wall = 1;
+        c->vy = -(c->vy >> 1);
+    } else c->y = ny;
+    if (wall) {
+        if (i == PLAYER && !c->bump_cd && c->speed > 60) { sfx(SFX_WALL); c->bump_cd = 12; }
+        c->drift = c->boost_t = 0;
+        c->speed -= c->speed >> 2;
+    }
+    c->prev_input = c->input;
+}

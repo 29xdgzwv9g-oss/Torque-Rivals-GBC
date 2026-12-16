@@ -46,15 +46,34 @@ uint8_t has_mod(uint8_t mod) {
     return 0;
 }
 
-static const uint8_t start_weapon[NUM_DRIVERS] = { W_BLASTER, W_OIL, W_MINES, W_EMP };
+/* Fixed ROM: menus, saves and banked race code all read the same table. */
+const DriverStats drivers[NUM_DRIVERS] = DRIVERS_INIT;
+
+uint8_t player_armor(void) {
+    return CAR_BASE_ARMOR + drivers[run.driver].armor * CAR_ARMOR_STEP +
+        run.chassis[CH_PLATING] * CAR_PLATING_STEP -
+        (has_mod(MOD_PHANTOM) ? MODS_PHANTOM_PENALTY : 0);
+}
+
+/* Old runs have one arbitrary weapon (Hex: two). Prefer the first if
+   both belong in the same slot. Keep the battery layout and records. */
+static void restore_loadout(void) {
+    uint8_t i = 2, w;
+    run.weapon[FRONT] = drivers[run.driver].front;
+    run.weapon[REAR] = drivers[run.driver].rear;
+    while (i) {
+        w = save.run.weapon[--i];
+        if (w < NUM_WEAPONS) run.weapon[WEAPON_SLOT(w)] = w;
+    }
+}
 
 static void new_run(uint8_t driver) {
     uint8_t i, hard = run.hard;
     memset(&run, 0, sizeof(run));
     run.hard = hard;
     run.driver = driver;
-    run.weapon[0] = start_weapon[driver];
-    run.weapon[1] = driver == DRV_HEX ? W_BLASTER : NO_ITEM;
+    run.weapon[FRONT] = drivers[driver].front;
+    run.weapon[REAR] = drivers[driver].rear;
     for (i = 0; i < MAX_MODS; i++) run.mods[i] = NO_ITEM;
     run.cred = 60;
     if (save.runs_won) {
@@ -140,6 +159,7 @@ void main(void) {
             break;
         case TITLE_CONTINUE:
             run = save.run;
+            restore_loadout();
             play_run();
             break;
         case TITLE_RECORDS:

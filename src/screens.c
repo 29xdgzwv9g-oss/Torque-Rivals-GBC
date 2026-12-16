@@ -20,14 +20,10 @@ static const char * const driver_blurb[NUM_DRIVERS] = {
     "DOCK RAT WITH A BIG MOUTH. EARNS +10% CRED.",
     "EX-COURIER. DRIFTING CHARGES HER BOOST.",
     "SCRAPYARD TANK. RAMMING WRECKS RIVALS.",
-    "ESCAPED NETRUNNER. TWO WEAPONS, MORE AMMO.",
+    "ESCAPED NETRUNNER. +2 AMMO PER CRATE.",
 };
 static const char * const driver_lock[NUM_DRIVERS] = {
     "", "", "WIN A RUN TO UNLOCK.", "SMUGGLE HEX OUT OF THE ARCOLOGY TO UNLOCK."
-};
-/* speed, armor, handling, ammo */
-static const uint8_t driver_stats[NUM_DRIVERS][4] = {
-    {3, 3, 3, 3}, {5, 1, 4, 2}, {2, 5, 2, 3}, {3, 2, 3, 4}
 };
 static const uint8_t place_cred[4] = { 120, 80, 50, 10 };
 
@@ -62,24 +58,32 @@ static void title_bar(const char *s) {
 }
 
 /* Moves a cursor over `count` rows. Returns the row, or 0xFF if B was pressed. */
-uint8_t menu_select(uint8_t x, uint8_t y, uint8_t count, uint8_t start) BANKED {
+static uint8_t select_rows(uint8_t x, uint8_t y, uint8_t count, uint8_t start, uint8_t disabled) {
     uint8_t sel = start, old = 0xFF;
     for (;;) {
         if (sel != old) {
             if (old != 0xFF) {
                 put_tile(x, y + old, 0);
-                attr_rect(x + 1, y + old, 19 - x, 1, PAL_UI);
+                attr_rect(x + 1, y + old, 19 - x, 1, old == disabled ? 6 : PAL_UI);
             }
             put_tile(x, y + sel, UI_CURSOR);
-            attr_rect(x + 1, y + sel, 19 - x, 1, 2);
+            attr_rect(x + 1, y + sel, 19 - x, 1, sel == disabled ? 6 : 2);
             old = sel;
         }
         frame();
         if (joy_pressed & J_UP) { sel = sel ? sel - 1 : count - 1; sfx(SFX_MOVE); }
         if (joy_pressed & J_DOWN) { sel = sel + 1 < count ? sel + 1 : 0; sfx(SFX_MOVE); }
-        if (joy_pressed & (J_A | J_START)) { sfx(SFX_OK); return sel; }
+        if (joy_pressed & (J_A | J_START)) {
+            if (sel == disabled) { sfx(SFX_DENY); continue; }
+            sfx(SFX_OK);
+            return sel;
+        }
         if (joy_pressed & J_B) { sfx(SFX_DENY); return 0xFF; }
     }
+}
+
+uint8_t menu_select(uint8_t x, uint8_t y, uint8_t count, uint8_t start) BANKED {
+    return select_rows(x, y, count, start, NO_ITEM);
 }
 
 /* ---------------------------------------------------------------- title */
@@ -100,9 +104,8 @@ uint8_t title_screen(void) BANKED {
     music_play(SONG_TITLE);
     screen_on();
     for (;;) {
-        sel = menu_select(5, 11, 4, save.has_run ? 1 : 0);
+        sel = select_rows(5, 11, 4, save.has_run ? 1 : 0, save.has_run ? NO_ITEM : TITLE_CONTINUE);
         if (sel == 0xFF) continue;
-        if (sel == TITLE_CONTINUE && !save.has_run) { sfx(SFX_DENY); continue; }
         rng_seed(((uint16_t)DIV_REG << 8) ^ frame_count ^ ((uint16_t)save.runs_played << 4));
         return sel;
     }
@@ -111,6 +114,8 @@ uint8_t title_screen(void) BANKED {
 /* ---------------------------------------------------------------- driver select */
 static void draw_driver(uint8_t d) {
     uint8_t i, locked = !(save.unlocked & (1 << d));
+    const DriverStats *st = &drivers[d];
+    uint8_t bars[4] = { st->speed, st->armor, st->handling, st->ammo };
     static const char * const stat_names[4] = { "SPEED", "ARMOR", "HANDLE", "AMMO" };
     fill_area(0, 1, 20, 16, 0);
     attr_rect(0, 1, 20, 16, PAL_UI);
@@ -129,13 +134,15 @@ static void draw_driver(uint8_t d) {
     }
     for (i = 0; i < 4; i++) {
         print(1, 8 + i, stat_names[i]);
-        draw_bar(8, 8 + i, driver_stats[d][i] * 2, 10);
+        draw_bar(8, 8 + i, bars[i] * 2, 10);
     }
-    weapon_name(d == DRV_KAITO ? W_BLASTER : d == DRV_RIN ? W_OIL : d == DRV_TETSU ? W_MINES : W_EMP, strbuf);
-    print(1, 13, "GUN");
-    print(5, 13, strbuf);
-    if (d == DRV_HEX) print(9, 13, "+BLASTER");
-    attr_rect(5, 13, 14, 1, 4);
+    weapon_name(st->front, strbuf);
+    print(1, 12, "FRONT");
+    print(7, 12, strbuf);
+    weapon_name(st->rear, strbuf);
+    print(1, 13, "REAR");
+    print(7, 13, strbuf);
+    attr_rect(7, 12, 12, 2, 4);
     print_wrap(1, 14, 18, 3, driver_blurb[d]);
 }
 
@@ -176,44 +183,33 @@ static void print_signed(uint8_t x, uint8_t y, int8_t v) {
 }
 
 void hub_screen(void) BANKED {
-    uint8_t i, d = run.race >> 1, y;
+    uint8_t i, d = run.race >> 1;
     if (d > 4) d = 4;
     begin_screen();
     title_bar(run.race == FINAL_RACE ? "THE FINAL" : "STREET HUB");
-    print(1, 2, district_names[d]);
-    attr_rect(1, 2, 18, 1, 3);
-    print(1, 3, "RACE");
-    print_num(6, 3, run.race + 1, 1);
-    print(8, 3, "OF 9");
-    print(1, 5, "CRED");
-    put_tile(9, 5, UI_CRED);
-    print_num(10, 5, run.cred, 4);
-    attr_rect(9, 5, 5, 1, 4);
-    print(1, 6, "HEAT");
-    for (i = 0; i < MAX_HEAT; i++) put_tile(9 + i, 6, i < run.heat ? UI_HEAT : UI_PIP_EMPTY);
-    attr_rect(9, 6, 5, 1, 5);
-    print(1, 7, "STRIKES");
-    for (i = 0; i < MAX_STRIKES; i++) put_tile(9 + i, 7, i < run.strikes ? UI_STRIKE : UI_PIP_EMPTY);
-    attr_rect(9, 7, 3, 1, 5);
+    print(0, 1, district_names[d]);
+    print(15, 1, "#");
+    print_num(16, 1, run.race + 1, 1);
+    print(17, 1, "/9");
+    attr_rect(0, 1, 20, 1, 3);
+    print(0, 2, "CRED");
+    print_num(5, 2, run.cred, 4);
+    attr_rect(5, 2, 4, 1, 4);
+    print(10, 2, "HEAT");
+    for (i = 0; i < MAX_HEAT; i++) put_tile(15 + i, 2, i < run.heat ? UI_HEAT : UI_PIP_EMPTY);
+    attr_rect(15, 2, 5, 1, 5);
+    print(0, 3, "STRIKES");
+    for (i = 0; i < MAX_STRIKES; i++) put_tile(8 + i, 3, i < run.strikes ? UI_STRIKE : UI_PIP_EMPTY);
+    attr_rect(8, 3, 3, 1, 5);
     for (i = 0; i < NUM_FACTIONS; i++) {
-        print(1, 9 + i, faction_names[i]);
-        print_signed(11, 9 + i, run.faction[i]);
-        attr_rect(11, 9 + i, 2, 1, run.faction[i] > 0 ? 4 : run.faction[i] < 0 ? 5 : PAL_UI);
+        print(0, 4 + i, faction_names[i]);
+        print_signed(10, 4 + i, run.faction[i]);
+        attr_rect(10, 4 + i, 2, 1, run.faction[i] > 0 ? 4 : run.faction[i] < 0 ? 5 : PAL_UI);
     }
-    weapon_name(run.weapon[0], strbuf);
-    print(1, 13, strbuf);
-    if (run.weapon[1] != NO_ITEM) {
-        weapon_name(run.weapon[1], strbuf);
-        print(11, 13, strbuf);
-    }
-    attr_rect(1, 13, 18, 1, 4);
-    y = 14;
-    for (i = 0; i < MAX_MODS; i++) {
-        if (run.mods[i] == NO_ITEM) continue;
-        mod_name(run.mods[i], strbuf);
-        print(1, y++, strbuf);
-    }
-    if (y == 14) { print(1, 14, "NO MODS"); attr_rect(1, 14, 7, 1, 6); }
+    print(0, 8, "CAR STATUS    HP");
+    print_num(17, 8, player_armor(), 2);
+    attr_rect(0, 8, 20, 1, 2);
+    car_status(9, STATUS_HUB);
     print(12, 17, "A:RACE");
     attr_rect(12, 17, 6, 1, 2);
     music_play(run.race == FINAL_RACE ? SONG_BOSS : SONG_SHOP);
@@ -240,7 +236,7 @@ void race_intro_screen(uint8_t track) BANKED {
         rival_name(race_rival[i], strbuf);
         print(2, 8 + i, strbuf);
         rival_stats(race_rival[i], &rs);
-        weapon_name(rs.weapon, strbuf);
+        weapon_name(rs.front, strbuf);
         print(9, 8 + i, strbuf);
         attr_rect(9, 8 + i, 11, 1, 6);
     }
@@ -250,6 +246,13 @@ void race_intro_screen(uint8_t track) BANKED {
             "AN ARMORED ENFORCER HUNTS YOU. FINISH TOP 2 TO CLEAR YOUR HEAT." :
             "A KUROGANE ENFORCER IS ON YOUR TAIL. WRECK IT FOR A BOUNTY.");
         attr_rect(1, 12, 18, 5, 5);
+    }
+    if (!race_enforcer) {
+        print(1, 12, "B:FRONT  DOWN:REAR");
+        print(1, 13, "UP:TURBO  A:GAS");
+        print(1, 14, "LIFT TO SLOW DOWN");
+        print(1, 15, "GOLD + PIT: REPAIR");
+        attr_rect(1, 12, 18, 4, 4);
     }
     print(1, 17, "A:START ENGINES");
     attr_rect(1, 17, 15, 1, 2);
@@ -306,7 +309,7 @@ uint8_t results_screen(uint8_t track) BANKED {
     /* Cred */
     line_y = 9;
     base = race_retired ? 0 : place_cred[race_place - 1];
-    if (has_mod(MOD_BLOODMONEY)) base <<= 1;
+    if (has_mod(MOD_BLOODMONEY)) base *= MODS_BLOOD_MULTIPLIER;
     cred_line("PLACE", base);
     total = base;
     if (race_bounty) { cred_line("WRECKS", race_bounty); total += race_bounty; }

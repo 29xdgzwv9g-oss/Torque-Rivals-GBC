@@ -11,7 +11,7 @@
 enum { CS_OFF, CS_RACING, CS_WRECKED, CS_FINISHED };
 
 #define BOOST_COST  32
-#define WP_RADIUS   44     /* pixels: half-size of the box that counts as passing a waypoint */
+#define WP_RADIUS   64     /* full width including diagonal corners and pit bays */
 
 /*
  * Units: x, y are 1/16 pixel. vx, vy are 1/16 pixel per frame.
@@ -26,15 +26,17 @@ typedef struct {
     uint8_t  input, prev_input;
     uint8_t  armor, armor_max;
     uint8_t  boost, boost_max, boost_t;
-    uint8_t  weapon[2], ammo[2], wsel, ammo_max;
-    uint8_t  cooldown;
+    uint8_t  weapon[2], ammo[2], ammo_max;
+    uint8_t  cooldown[2], reload;
+    uint8_t  drift, drift_dir, pit_tick;
     uint8_t  passed, next_wp;
     uint8_t  timer;
     uint8_t  spin, emp, invuln, ghost_used, stuck;
     uint8_t  place, finish;
     uint8_t  kills, wrecks;
     uint8_t  pal;
-    uint8_t  top, base_top, accel, turn;
+    uint16_t top, base_top;
+    uint8_t  accel, turn;
     uint8_t  ram, ram_cd;
     uint8_t  aggr;
     uint8_t  surf;
@@ -48,6 +50,7 @@ extern uint16_t cam_x, cam_y;
 extern uint16_t player_mods;
 extern uint16_t race_frames;
 extern uint8_t  finish_count;
+extern uint8_t shake, hitstop, kill_victim;
 extern uint8_t  race_rival[3];
 extern uint8_t  race_places[4];
 
@@ -58,18 +61,20 @@ void race_run(uint8_t track) BANKED;
 void car_respawn(uint8_t i) BANKED;
 uint8_t car_on_screen(uint8_t i) BANKED;
 
+void car_physics(uint8_t i);
+
 /* race_ai.c */
 void ai_update(uint8_t i) BANKED;
 
 /* weapons.c */
 void weapons_reset(void) BANKED;
 void weapons_update(void) BANKED;
-void fire_weapon(uint8_t i) BANKED;
+void fire_weapon(uint8_t i, uint8_t slot) BANKED;
 void damage_car(uint8_t victim, uint8_t dmg, uint8_t attacker) BANKED;
 
 /* rivals.c */
 typedef struct {
-    uint8_t color, weapon, speed, aggr, armor;
+    uint8_t speed, armor, aggr, color, front, rear;
 } RivalStats;
 void rival_stats(uint8_t id, RivalStats *out) BANKED;
 void rival_name(uint8_t id, char *out) BANKED;

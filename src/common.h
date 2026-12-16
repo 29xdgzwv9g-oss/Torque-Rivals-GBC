@@ -4,6 +4,7 @@
 #include <gbdk/platform.h>
 #include <gb/cgb.h>
 #include <stdint.h>
+#include "balance.h"
 
 /* ---------------------------------------------------------------- game size */
 #define NUM_DRIVERS   4
@@ -36,6 +37,17 @@ enum {
 
 enum { END_GANG, END_CORP, END_NET };
 
+enum { FRONT, REAR };
+#define WEAPON_SLOT(w) (((w) == W_MINES || (w) == W_EMP || (w) == W_OIL) ? REAR : FRONT)
+#define STR_VALUE(x) #x
+#define STR(x) STR_VALUE(x)
+
+typedef struct {
+    uint8_t speed, armor, handling, ammo, front, rear;
+} DriverStats;
+extern const DriverStats drivers[NUM_DRIVERS];
+uint8_t player_armor(void);
+
 /* run.flags */
 #define FLAG_BET       0x01   /* bet with Zero: bonus Cred if you win the final */
 #define FLAG_GAUNTLET  0x02   /* next race: enforcer hunts you (Bust choice) */
@@ -49,7 +61,7 @@ typedef struct {
     uint8_t  heat;
     uint16_t cred;
     int8_t   faction[NUM_FACTIONS];/* -5..+5 standing */
-    uint8_t  weapon[2];            /* slot 2 only for Hex */
+    uint8_t  weapon[2];            /* front and rear, also in v1 saves after migration */
     uint8_t  mods[MAX_MODS];
     uint8_t  chassis[NUM_CHASSIS];
     uint8_t  flags;
@@ -134,7 +146,7 @@ extern const int8_t sin32[40];
 uint8_t angle_to(int16_t dx, int16_t dy);
 
 /* surface types */
-enum { SURF_ROAD, SURF_SOLID, SURF_BOOST, SURF_SLOW, SURF_HAZARD, SURF_ROUGH };
+enum { SURF_ROAD, SURF_SOLID, SURF_BOOST, SURF_SLOW, SURF_HAZARD, SURF_ROUGH, SURF_PIT };
 
 /* run helpers in main.c */
 uint8_t has_mod(uint8_t mod);
