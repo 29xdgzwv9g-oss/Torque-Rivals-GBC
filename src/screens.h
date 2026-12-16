@@ -8,6 +8,8 @@ enum { RESULT_NEXT, RESULT_RETRY, RESULT_GAMEOVER, RESULT_WON };
 
 uint8_t title_screen(void) BANKED;
 uint8_t driver_select(void) BANKED;
+void mutator_label(uint8_t id, uint8_t y) BANKED;
+void route_screen(void) BANKED;
 void hub_screen(void) BANKED;
 void race_intro_screen(uint8_t track) BANKED;
 uint8_t results_screen(uint8_t track) BANKED;

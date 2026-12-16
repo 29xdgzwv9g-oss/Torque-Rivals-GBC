@@ -1,0 +1,77 @@
+{
+  "intro": "SEVEN RACES TO ZERO POINT. PICK YOUR ROAD AND YOUR NEXT STOP. THE DRAFT IS FREE. ONLY I TAKE YOUR CRED.",
+  "defeat": "THREE STRIKES. THE CITY TAKES YOUR KEYS. GOOD THING I MADE COPIES.",
+  "finale": "ZERO: KEEP UP.",
+  "events": {
+    "vance": [
+      {
+        "line": "YOU LEFT A DENT IN MY DOOR. SIGN IT BEFORE I GET IT FIXED?",
+        "choices": [
+          {"label": "SIGN THE DENT", "preview": "[+1 BOND]", "bond": 1},
+          {"label": "SELL THE PHOTO", "preview": "[+60 CRED +1 HEAT]", "cred": 60, "heat": 1}
+        ]
+      },
+      {
+        "line": "THE PATROL WANTS MY PLATES. FEEL LIKE MAKING THEM SEE DOUBLE?",
+        "choices": [
+          {"label": "RUN HIS COLORS", "preview": "[+1 BOND +1 HEAT]", "bond": 1, "heat": 1},
+          {"label": "GO DARK", "preview": "[-1 HEAT]", "heat": -1}
+        ]
+      },
+      {
+        "line": "TWO SEATS ON THE ROOF. BEST VIEW OF THE CITY. RACE YOU UP THERE.",
+        "choices": [
+          {"label": "TAKE THE STAIRS", "preview": "[+1 BOND]", "bond": 1},
+          {"label": "WORK A SIDE JOB", "preview": "[+40 CRED]", "cred": 40}
+        ]
+      }
+    ],
+    "sable": [
+      {
+        "line": "THEY KEEP CALLING THAT LAST TURN A FLUKE. WANT TO DO IT AGAIN?",
+        "choices": [
+          {"label": "DRIFT IN TANDEM", "preview": "[+1 BOND]", "bond": 1},
+          {"label": "SELL THE REPLAY", "preview": "[+60 CRED +1 HEAT]", "cred": 60, "heat": 1}
+        ]
+      },
+      {
+        "line": "A CAMERA ON EVERY CORNER. I CAN ERASE ONE OF OUR TRAILS.",
+        "choices": [
+          {"label": "ERASE HERS", "preview": "[+1 BOND]", "bond": 1},
+          {"label": "ERASE MINE", "preview": "[-2 HEAT]", "heat": -2}
+        ]
+      },
+      {
+        "line": "I KNOW A SHORTCUT THROUGH THE OPERA HOUSE. TRY TO LOOK EXPENSIVE.",
+        "choices": [
+          {"label": "FOLLOW HER", "preview": "[+1 BOND +1 HEAT]", "bond": 1, "heat": 1},
+          {"label": "TAKE THE PAYOFF", "preview": "[+50 CRED]", "cred": 50}
+        ]
+      }
+    ]
+  },
+  "extraction": {
+    "after_race": 3,
+    "top": 2,
+    "line": "GET ME OUT. AN ENFORCER WILL FOLLOW. TOP 2 NEXT RACE AND I JOIN YOUR ROSTER.",
+    "choices": [
+      {"label": "EXTRACT HEX", "preview": "[TOP 2 VS ENFORCER]", "quest": true},
+      {"label": "LET HER WALK", "preview": "[NO CHANGE]"}
+    ],
+    "success": "HEX UNLOCKED!",
+    "failure": "EXTRACTION FAILED"
+  },
+  "banter": {
+    "vance": "VANCE: YOU OWE ME!",
+    "sable": "SABLE: LUCKY SHOT!",
+    "zero": "ZERO: NOT OVER YET!"
+  },
+  "endings": {
+    "vance": "VANCE HANDS YOU THE TROPHY. YOU PULL HIM IN BY THE COLLAR. FOR ONCE, CROSSFIRE HAS NOTHING TO SAY. THE KISS SAYS ENOUGH.",
+    "sable": "SABLE SLIPS OFF HER GOLD FRAMES. 'YOU CAN STOP CHASING ME NOW.' SHE KISSES YOU AS THE SKYLINE TURNS TO GOLD.",
+    "crew": "HEX AND SABLE ERASE THE FINISH CAMERA FOOTAGE AND PUT TWO NAMES ON THE CROWN. RIDE OR DIE, FROM HERE TO THE COAST.",
+    "wanted": "YOUR FACE LIGHTS UP EVERY BILLBOARD. THE REWARD IS BIGGER THAN THE PURSE. YOU TAKE THE LONG WAY HOME.",
+    "ash": "ZERO'S ENGINE GOES QUIET. YOU DRIVE THROUGH THE LAST OF THE ASH, ALONE AT THE TOP OF THE CITY.",
+    "outlaw": "TWO OUTLAWS. ONE GETAWAY CAR. THE CITY NEVER STOOD A CHANCE."
+  }
+}

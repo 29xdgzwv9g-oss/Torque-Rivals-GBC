@@ -1,5 +1,8 @@
 # Torque Rivals (Game Boy Color) — Game Design Document (v2.0)
 
+> Archived direction, not the shipping rules. The [driver’s manual](design.md)
+> supersedes this proposal, including its roster, progression and endings.
+
 **Platform:** Game Boy Color (GBDK-2020 C, MBC5 + 8KB Battery SRAM, 128KB–1MB ROM)  
 **Genre:** Top-Down Vehicular Combat Roguelike Racer  
 **Inspirations:** *Crash 'N Burn* (3DO), *Metropolis* (1927), 90s Cel-Shaded Anime, *F-Zero* / *Micro Machines*  

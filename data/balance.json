@@ -1,13 +1,12 @@
 {
   "drivers": {
-    "kaito": {"speed": 3, "armor": 3, "handling": 3, "ammo": 3, "front": "blaster", "rear": "oil"},
-    "rin":   {"speed": 5, "armor": 1, "handling": 4, "ammo": 2, "front": "blaster", "rear": "oil"},
-    "tetsu": {"speed": 2, "armor": 5, "handling": 2, "ammo": 3, "front": "missile", "rear": "mines"},
+    "vance": {"speed": 3, "armor": 4, "handling": 3, "ammo": 3, "front": "blaster", "rear": "mines"},
+    "sable": {"speed": 5, "armor": 2, "handling": 4, "ammo": 2, "front": "missile", "rear": "oil"},
     "hex":   {"speed": 3, "armor": 2, "handling": 3, "ammo": 4, "front": "rail", "rear": "emp"}
   },
   "rivals": {
-    "viper": {"speed": 208, "armor": 18, "aggression": 48, "front": "missile", "rear": "oil"},
-    "nova":  {"speed": 213, "armor": 16, "aggression": 34, "front": "blaster", "rear": "oil"},
+    "vance": {"speed": 208, "armor": 22, "aggression": 50, "front": "blaster", "rear": "mines"},
+    "sable": {"speed": 215, "armor": 18, "aggression": 40, "front": "missile", "rear": "oil"},
     "razor": {"speed": 202, "armor": 21, "aggression": 42, "front": "blaster", "rear": "mines"},
     "jinx":  {"speed": 208, "armor": 18, "aggression": 42, "front": "missile", "rear": "oil"},
     "kage":  {"speed": 202, "armor": 17, "aggression": 50, "front": "rail", "rear": "mines"},
@@ -40,7 +39,6 @@
     "blood_multiplier": 2, "phantom_penalty": 4
   },
   "prices": {
-    "level1": 60, "level2": 90, "level3": 130, "insurance": 150,
-    "common": 110, "curse": 120, "discount_mod": 70, "fine": 150
+    "rare": 110, "curse": 120, "fine": 150
   }
 }

@@ -30,7 +30,7 @@ No code changes are required.
 | `res/sprites.png` | 128x48 | 8x3 grid of 16x16 cells (see below) |
 | `res/tracktiles.png` | 128x32 | 8x2 grid of 16x16 track metatiles (see below) |
 | `res/title.png` | 160x48 | Title logo. Max 136 unique 8x8 tiles; repeated tiles are free |
-| `res/portraits/*.png` | 48x48 | One portrait per character: `kaito rin tetsu hex static zero mama sato echo` |
+| `res/portraits/*.png` | 48x48 | Active portraits: `vance sable hex static zero` (listed in Makefile) |
 
 ### Sprite cells (`res/sprites.png`)
 
@@ -75,8 +75,10 @@ Each metatile is 16x16 (2x2 tiles). The palette slot is fixed per metatile:
 | 14 | Planter / tree | wall | sludge |
 | 15 | Service cross and checker strips | pit lane | gold (7) |
 
-Each district recolors the same metatiles with its own palettes (`district_pals` in `src/gfx.c`),
-so 16 metatiles give five different-looking districts.
+The Dark Deco palette uses midnight grounds, slate architecture, ice type and
+aged gold highlights. Districts vary the wall palette but keep the gameplay
+signals consistent. Gold marks pit service, selections and a ready boost bar.
+In races the HUD borrows palette 7 from the pit, without allocating sprites.
 
 ### Portraits
 

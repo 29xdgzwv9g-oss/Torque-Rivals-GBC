@@ -7,35 +7,39 @@
 #include "balance.h"
 
 /* ---------------------------------------------------------------- game size */
-#define NUM_DRIVERS   4
-#define NUM_RACES     9      /* 4 districts x 2 races + the final */
+#define NUM_DRIVERS   3
+#define NUM_RACES     7
 #define NUM_TRACKS    9
-#define FINAL_RACE    8
+#define FINAL_RACE    (NUM_RACES - 1)
+#define ZERO_POINT    (NUM_TRACKS - 1)
 #define MAX_STRIKES   3
 #define MAX_HEAT      5
 #define NO_ITEM       0xFF
 
-enum { FAC_GANG, FAC_CORP, FAC_NET, NUM_FACTIONS };
-enum { DRV_KAITO, DRV_RIN, DRV_TETSU, DRV_HEX };
+/* Lead IDs also identify their Bond, portrait and AI car. */
+enum { DRV_VANCE, DRV_SABLE, DRV_HEX };
+#define NUM_LEADS 2
+#define PARTNER(id) (run.bond[id] >= 2)
+enum { STOP_EVENT, STOP_MARKET, STOP_PIT, STOP_NONE };
+enum { MUT_NONE, MUT_BOUNTY, MUT_REDLINE, MUT_RAIN };
+enum { STEP_MAP, STEP_RACE, STEP_DRAFT, STEP_STOP };
 enum { W_BLASTER, W_MISSILE, W_MINES, W_EMP, W_OIL, W_RAIL, NUM_WEAPONS };
 enum {
     MOD_SCRAP, MOD_OVERCLOCK, MOD_RICOCHET, MOD_GHOST, MOD_JAMMER, MOD_NITRO,
     MOD_MAGNET, MOD_SPIKE, MOD_LEECH, MOD_SLIPSTREAM, MOD_AUTOREPAIR, MOD_BOUNTY,
-    /* black market only, each has a downside */
+    /* Cursed rewards: Elite or Black Market. */
     MOD_GLASS, MOD_OVERDRIVE, MOD_BLOODMONEY, MOD_PHANTOM,
     NUM_MODS
 };
-#define NUM_COMMON_MODS 12
 #define MAX_MODS 3
 enum { CH_ENGINE, CH_PLATING, CH_TIRES, CH_RACK, NUM_CHASSIS };
 #define MAX_CHASSIS_LEVEL 3
 
 enum {
-    P_KAITO, P_RIN, P_TETSU, P_HEX, P_STATIC, P_ZERO, P_MAMA, P_SATO, P_ECHO,
-    NUM_PORTRAITS
+    P_VANCE, P_SABLE, P_HEX, P_STATIC, P_ZERO, NUM_PORTRAITS
 };
 
-enum { END_GANG, END_CORP, END_NET };
+enum { END_VANCE, END_SABLE, END_CREW, END_WANTED, END_ASH, NUM_ENDINGS };
 
 enum { FRONT, REAR };
 #define WEAPON_SLOT(w) (((w) == W_MINES || (w) == W_EMP || (w) == W_OIL) ? REAR : FRONT)
@@ -48,26 +52,16 @@ typedef struct {
 extern const DriverStats drivers[NUM_DRIVERS];
 uint8_t player_armor(void);
 
-/* run.flags */
-#define FLAG_BET       0x01   /* bet with Zero: bonus Cred if you win the final */
-#define FLAG_GAUNTLET  0x02   /* next race: enforcer hunts you (Bust choice) */
-#define FLAG_VETERAN   0x04
-
-/* ---------------------------------------------------------------- state */
+/* Route state is saved at each decision boundary. Track IDs are not
+   race indices: any of the first eight tracks can be in a contract. */
 typedef struct {
-    uint8_t  driver;
-    uint8_t  race;                 /* index of the next race, 0..8 */
-    uint8_t  strikes;
-    uint8_t  heat;
+    uint8_t driver, race, strikes, heat;
     uint16_t cred;
-    int8_t   faction[NUM_FACTIONS];/* -5..+5 standing */
-    uint8_t  weapon[2];            /* front and rear, also in v1 saves after migration */
-    uint8_t  mods[MAX_MODS];
-    uint8_t  chassis[NUM_CHASSIS];
-    uint8_t  flags;
-    uint16_t events_seen;
-    uint8_t  total_kills;
-    uint8_t  hard;
+    uint8_t bond[NUM_LEADS], quest;
+    uint8_t weapon[2], mods[MAX_MODS], chassis[NUM_CHASSIS];
+    uint8_t hard, step, visited, track, stop, mutator, featured;
+    uint8_t enforcer, gauntlet, result, elite_reward;
+    uint16_t seed;
 } RunState;
 
 typedef struct {
@@ -150,6 +144,6 @@ enum { SURF_ROAD, SURF_SOLID, SURF_BOOST, SURF_SLOW, SURF_HAZARD, SURF_ROUGH, SU
 
 /* run helpers in main.c */
 uint8_t has_mod(uint8_t mod);
-int8_t top_faction(void);
+void gain_bond(uint8_t lead);
 
 #endif

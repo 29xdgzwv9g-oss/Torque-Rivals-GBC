@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Validate balance.json and emit ROM constants in save-compatible enum order."""
+"""Validate tuning and story data and emit bank-local ROM constants."""
 import json
 import sys
 from pathlib import Path
 
 
-DRIVERS = "kaito rin tetsu hex".split()
-RIVALS = "viper nova razor jinx kage blitz zero".split()
+DRIVERS = "vance sable hex".split()
+RIVALS = "vance sable razor jinx kage blitz zero".split()
 WEAPONS = "blaster missile mines emp oil rail".split()
 FRONT = {"blaster", "missile", "rail"}
 LIMITS = {
@@ -27,7 +27,7 @@ LIMITS = {
         "bounty_percent": 200, "glass_multiplier": 4, "overdrive_speed": 60,
         "blood_multiplier": 5, "phantom_penalty": 20,
     },
-    "prices": dict.fromkeys("level1 level2 level3 insurance common curse discount_mod fine".split(), 999),
+    "prices": dict.fromkeys("rare curse fine".split(), 999),
 }
 
 
@@ -89,9 +89,9 @@ def export(data):
                 ai = data["ai"]
                 if row["speed"] <= ai["ease_off"]:
                     raise ValueError(f"{name}: ease_off would stall this rival")
-                if row["speed"] + 8 * ai["speed_step"] + ai["hard_speed"] + ai["catch_up"] > 341:
+                if row["speed"] + 6 * ai["speed_step"] + ai["hard_speed"] + ai["catch_up"] > 341:
                     raise ValueError(f"{name}: boosted catch-up speed would overflow")
-                values.append(str(i + 4))  # gfx.c palette after playable drivers
+                values.append(str(i if i < 2 else i + 1))  # skip Hex in the AI palette list
             values.extend("W_" + row[slot].upper() for slot in ("front", "rear"))
             rows.append("{" + ", ".join(values) + "}")
         lines.append(f"#define {group.upper()}_INIT {{" + ", ".join(rows) + "}")
@@ -102,8 +102,73 @@ def export(data):
     return "\n".join(lines + ["#endif", ""])
 
 
+def text(value, width=240):
+    if not isinstance(value, str) or not 0 < len(value) <= width:
+        raise ValueError(f"expected 1..{width} characters: {value!r}")
+    if any(not 32 <= ord(c) <= 95 for c in value):
+        raise ValueError(f"unsupported font character in {value!r} (use uppercase ASCII 32..95)")
+    return json.dumps(value)
+
+
+def encounter(event, quest=False):
+    if not quest:
+        keys(event, ["line", "choices"], "encounter")
+    if len(event["choices"]) != 2:
+        raise ValueError("an encounter needs two choices")
+    choices = []
+    for i, choice in enumerate(event["choices"]):
+        if not {"label", "preview"} <= choice.keys() <= {"label", "preview", "bond", "heat", "cred", "quest"}:
+            raise ValueError(f"invalid choice: {choice}")
+        armed = choice.get("quest", False)
+        if armed is not (quest and i == 0):
+            raise ValueError("only the first extraction choice may arm the quest")
+        fields = [text(choice["label"], 18), text(choice["preview"], 20),
+                  number("bond", choice.get("bond", 0), 1, 0),
+                  number("heat", choice.get("heat", 0), 5, -5),
+                  number("cred", choice.get("cred", 0), 255, 0), str(int(armed))]
+        if quest and choice.get("bond"):
+            raise ValueError("extraction cannot grant a Bond with Hex")
+        effects = [f"{choice[k]:+d} {k.upper()}" for k in ("bond", "cred", "heat") if choice.get(k)]
+        if armed:
+            effects.append("TOP 2 VS ENFORCER")
+        expected = "[" + (" ".join(effects) or "NO CHANGE") + "]"
+        if choice["preview"] != expected:
+            raise ValueError(f"{choice['label']}: preview must match effects: {expected}")
+        choices.append("{" + ", ".join(fields) + "}")
+    return "{" + text(event["line"]) + ", {" + ", ".join(choices) + "}}"
+
+
+def export_story(data):
+    keys(data, ["intro", "defeat", "finale", "events", "extraction", "banter", "endings"], "story")
+    keys(data["events"], DRIVERS[:2], "events")
+    quest = data["extraction"]
+    keys(quest, ["after_race", "top", "line", "choices", "success", "failure"], "extraction")
+    lines = ["/* Generated from data/story.json for story.c only. */",
+             "#define HEX_AFTER " + number("after_race", quest["after_race"], 6),
+             "#define HEX_TOP " + number("top", quest["top"], 2, 2),
+             "#define HEX_SUCCESS " + text(quest["success"], 20),
+             "#define HEX_FAILURE " + text(quest["failure"], 20),
+             "#define INTRO " + text(data["intro"]), "#define DEFEAT " + text(data["defeat"]),
+             "#define FINALE " + text(data["finale"], 20),
+             "static const Encounter extraction = " + encounter(quest, True) + ";"]
+    for lead in DRIVERS[:2]:
+        scenes = data["events"][lead]
+        if not 1 <= len(scenes) <= 32:
+            raise ValueError(f"expected 1..32 events for {lead}")
+        lines.append(f"static const Encounter {lead}_events[] = {{")
+        lines.extend("    " + encounter(scene) + "," for scene in scenes)
+        lines.append("};")
+    for group, order, width in (("banter", ("vance", "sable", "zero"), 20),
+                                ("endings", ("vance", "sable", "crew", "wanted", "ash", "outlaw"), 240)):
+        keys(data[group], order, group)
+        for name in order:
+            lines.append(f"#define {group.upper()}_{name.upper()} " + text(data[group][name], width))
+    return "\n".join(lines) + "\n"
+
+
 if __name__ == "__main__":
     try:
-        Path(sys.argv[2]).write_text(export(json.loads(Path(sys.argv[1]).read_text())))
-    except ValueError as exc:
+        generate = export_story if Path(sys.argv[1]).stem == "story" else export
+        Path(sys.argv[2]).write_text(generate(json.loads(Path(sys.argv[1]).read_text())))
+    except (ValueError, KeyError, TypeError) as exc:
         sys.exit(f"{sys.argv[1]}: {exc}")

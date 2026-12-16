@@ -8,6 +8,7 @@
 #include "track.h"
 #include "race.h"
 #include "shop.h"
+#include "story.h"
 
 Car cars[MAX_CARS];
 uint16_t cam_x, cam_y;
@@ -105,6 +106,12 @@ static void hud_draw(uint8_t row) {
         return;
     }
     if (last_armor == p->armor && last_boost == p->boost) return;
+    /* Signal the threshold once, without animation or extra OAM. */
+    if (last_armor == 255 || (last_boost >= BOOST_COST) != (p->boost >= BOOST_COST)) {
+        VBK_REG = 1;
+        fill_win_rect(10, 1, 9, 1, p->boost >= BOOST_COST ? PAL_PIT : PAL_UI);
+        VBK_REG = 0;
+    }
     last_armor = p->armor;
     last_boost = p->boost;
     /* armor and boost bars */
@@ -178,8 +185,8 @@ static void setup_player(void) {
     c->ammo[0] = c->ammo[1] = c->ammo_max;
     c->aggr = 42;
     c->boost_max = PMOD(MOD_NITRO) ? MODS_NITRO_CAPACITY : 64;
-    c->boost = 32;
-    c->ram = (run.driver == DRV_TETSU) || PMOD(MOD_SPIKE);
+    c->boost = PARTNER(DRV_VANCE) ? 64 : 32;
+    c->ram = (run.driver == DRV_VANCE) || PMOD(MOD_SPIKE);
     c->pal = SPAL_PLAYER;
     gfx_car_palette(SPAL_PLAYER, run.driver);
     place_car(PLAYER, 0);
@@ -201,7 +208,7 @@ static void setup_rival(uint8_t i, uint8_t id) {
     c->boost_max = 64;
     c->boost = 32;
     c->aggr = run.race * 2 + rs.aggr + (run.hard ? 8 : 0);
-    c->ram = (id == RIVAL_ZERO);
+    c->ram = (id == RIVAL_ZERO || id == DRV_VANCE);
     c->pal = i;
     gfx_car_palette(i, rs.color);
     place_car(i, i);
@@ -577,6 +584,10 @@ static uint8_t pause_menu(uint8_t district) {
     print_num(6, 1, cars[PLAYER].armor, 2);
     print_num(9, 1, cars[PLAYER].armor_max, 2);
     car_status(2, STATUS_PAUSE);
+    if (run.quest) {
+        print(0, 15, "HEX: TOP 2 VS LAW");
+        attr_rect(0, 15, 20, 1, 2);
+    }
     print(0, 16, "START:RESUME");
     print(0, 17, "SELECT:RETIRE");
     attr_rect(0, 17, 20, 1, 5);
@@ -652,7 +663,7 @@ void race_run(uint8_t track) BANKED {
     hud_draw(0);
     hud_draw(1);
     screen_on();
-    race_song = track == FINAL_RACE ? SONG_BOSS : SONG_RACE;
+    race_song = track == ZERO_POINT ? SONG_BOSS : SONG_RACE;
     music_play(race_song);
     countdown();
 
@@ -749,9 +760,13 @@ void race_run(uint8_t track) BANKED {
 
         /* draw */
         if (kill_victim != NO_CAR && !end_timer) {
-            char m[20] = "WRECKED ";
+            char m[21] = "WRECKED ";
             if (kill_victim == ENF) str_copy(m + 8, "ENFORCER!");
-            else rival_name(race_rival[kill_victim - 1], m + 8);
+            else {
+                uint8_t id = race_rival[kill_victim - 1];
+                if (id < NUM_LEADS || id == RIVAL_ZERO) wreck_banter(id, m);
+                else rival_name(id, m + 8);
+            }
             hud_message(m);
             msg_timer = 36;
             kill_victim = NO_CAR;

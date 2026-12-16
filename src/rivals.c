@@ -5,7 +5,7 @@
 #include "race.h"
 
 static const char * const names[NUM_RIVALS] = {
-    "VIPER", "NOVA", "RAZOR", "JINX", "KAGE", "BLITZ", "ZERO"
+    "VANCE", "SABLE", "RAZOR", "JINX", "KAGE", "BLITZ", "ZERO"
 };
 
 static const RivalStats stats[NUM_RIVALS] = RIVALS_INIT;
@@ -21,9 +21,11 @@ void rival_name(uint8_t id, char *out) BANKED {
 void choose_rivals(uint8_t race) BANKED {
     uint8_t i, j, pick, dup;
     i = 0;
+    for (j = 0; j < NUM_LEADS; j++)
+        if (j != run.driver) race_rival[i++] = j;
     if (race == FINAL_RACE) race_rival[i++] = RIVAL_ZERO;
     while (i < 3) {
-        pick = rng_range(RIVAL_ZERO);
+        pick = NUM_LEADS + rng_range(RIVAL_ZERO - NUM_LEADS);
         dup = 0;
         for (j = 0; j < i; j++)
             if (race_rival[j] == pick) dup = 1;

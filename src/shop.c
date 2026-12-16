@@ -1,4 +1,4 @@
-/* Item names, the garage, Static's black market, and getting busted. */
+/* Item names, drafts and pit stops, Static's black market, and getting busted. */
 #pragma bank 255
 
 #include <string.h>
@@ -46,26 +46,21 @@ static const char * const chassis_names[NUM_CHASSIS] = { "ENGINE", "PLATING", "T
 static const char * const chassis_desc[NUM_CHASSIS] = {
     "MORE TOP SPEED.", "+" STR(CAR_PLATING_STEP) " MAX ARMOR.", "SHARPER STEERING.", "+" STR(CAR_RACK_STEP) " MAX AMMO."
 };
-static const uint16_t chassis_price[MAX_CHASSIS_LEVEL] = { PRICES_LEVEL1, PRICES_LEVEL2, PRICES_LEVEL3 };
 static const uint16_t weapon_price[NUM_WEAPONS] = WEAPON_PRICE_INIT;
 
-enum { K_CHASSIS, K_MOD, K_WEAPON, K_INSURANCE, K_SOLD };
+enum { K_CHASSIS, K_MOD, K_WEAPON, K_SOLD };
 
 typedef struct {
     uint8_t kind, id;
     uint16_t price;
 } Offer;
 
-static Offer offers[8];
+static Offer offers[3];
 static uint8_t num_offers;
 
 void weapon_name(uint8_t id, char *out) BANKED {
     if (id >= NUM_WEAPONS) { str_copy(out, "NONE"); return; }
     str_copy(out, weapon_names[id]);
-}
-
-void mod_name(uint8_t id, char *out) BANKED {
-    str_copy(out, mod_names[id]);
 }
 
 /* Four compact rows shared by all three screens. Expanded views
@@ -89,7 +84,7 @@ void car_status(uint8_t y, uint8_t mode) BANKED {
         attr_rect(9 + 4 * i, y + 3, 3, 1, id == NO_ITEM ? 6 : id >= MOD_GLASS ? 5 : 2);
     }
     put_tile(5, y + 3, '0' - 32 + count);
-    if (mode == STATUS_GARAGE) return;
+    if (mode == STATUS_COMPACT) return;
     y += 4;
     for (i = 0; i < MAX_MODS; i++) {
         id = run.mods[i];
@@ -106,15 +101,6 @@ static uint8_t owned_weapon(uint8_t id) {
     return run.weapon[0] == id || run.weapon[1] == id;
 }
 
-uint8_t random_common_mod(void) BANKED {
-    uint8_t tries, m;
-    for (tries = 0; tries < 30; tries++) {
-        m = rng_range(NUM_COMMON_MODS);
-        if (!has_mod(m)) return m;
-    }
-    return NO_ITEM;
-}
-
 static uint8_t free_mod_slot(void) {
     uint8_t i;
     for (i = 0; i < MAX_MODS; i++)
@@ -128,7 +114,6 @@ static void offer_name(const Offer *o, char *out) {
     case K_CHASSIS:   str_copy(out, chassis_names[o->id]); break;
     case K_MOD:       str_copy(out, mod_names[o->id]); break;
     case K_WEAPON:    str_copy(out, weapon_names[o->id]); break;
-    case K_INSURANCE: str_copy(out, "PIT INSURANCE"); break;
     default:          str_copy(out, "SOLD"); break;
     }
 }
@@ -138,7 +123,6 @@ static const char *offer_desc(const Offer *o) {
     case K_CHASSIS:   return chassis_desc[o->id];
     case K_MOD:       return mod_desc[o->id];
     case K_WEAPON:    return weapon_desc[o->id];
-    case K_INSURANCE: return "REMOVE ONE STRIKE FROM YOUR RECORD.";
     }
     return "";
 }
@@ -146,9 +130,10 @@ static const char *offer_desc(const Offer *o) {
 static uint8_t offer_available(const Offer *o) {
     switch (o->kind) {
     case K_CHASSIS:   return run.chassis[o->id] < MAX_CHASSIS_LEVEL;
-    case K_MOD:       return !has_mod(o->id);
+    case K_MOD:
+        if (o->id == MOD_SPIKE && run.driver == DRV_VANCE) return 0;
+        return !has_mod(o->id);
     case K_WEAPON:    return !owned_weapon(o->id);
-    case K_INSURANCE: return run.strikes > 0;
     }
     return 0;
 }
@@ -175,18 +160,14 @@ static void draw_offers(uint8_t y) {
         fill_area(1, y + i, 19, 1, 0);
         offer_name(o, strbuf);
         print(2, y + i, strbuf);
-        if (o->kind == K_CHASSIS && run.chassis[o->id] >= MAX_CHASSIS_LEVEL) {
-            print(15, y + i, "MAX");
-        } else if (o->kind != K_SOLD) {
-            if (o->kind == K_CHASSIS) {
-                put_tile(12, y + i, '0' - 32 + run.chassis[o->id] + 1);
-            }
+        if (o->kind == K_CHASSIS) {
+            print(14, y + i, "LV");
+            print_num(17, y + i, run.chassis[o->id] + 1, 1);
+        } else if (o->kind != K_SOLD && o->price) {
             put_tile(15, y + i, UI_CRED);
             print_num(16, y + i, o->price, 3);
         }
     }
-    fill_area(1, y + num_offers, 19, 1, 0);
-    print(2, y + num_offers, "LEAVE");
 }
 
 static void show_desc(uint8_t sel) {
@@ -194,7 +175,7 @@ static void show_desc(uint8_t sel) {
     uint8_t slot;
     fill_area(0, 14, 20, 3, 0);
     attr_rect(0, 14, 20, 3, PAL_UI);
-    if (sel == num_offers || o->kind == K_SOLD) return;
+    if (o->kind == K_SOLD) return;
     attr_rect(0, 14, 20, 1, 3);
     if (o->kind == K_WEAPON) {
         slot = WEAPON_SLOT(o->id);
@@ -202,9 +183,10 @@ static void show_desc(uint8_t sel) {
         print(11, 14, weapon_names[run.weapon[slot]]);
     } else if (o->kind == K_MOD) {
         print(0, 14, o->id >= MOD_GLASS ? "[MOD] [CURSE]" :
+              o->id >= MOD_LEECH ? "[MOD] [RARE]" :
               free_mod_slot() == NO_ITEM ? "[MOD] SWAP REQUIRED" : "[MOD] FREE SLOT");
         if (o->id >= MOD_GLASS) attr_rect(0, 14, 20, 1, 5);
-    } else print(0, 14, o->kind == K_CHASSIS ? "[CHASSIS]" : "[SERVICE]");
+    } else print(0, 14, "[CHASSIS]");
     print_wrap(0, 15, 20, 2, offer_desc(o));
 }
 
@@ -223,7 +205,7 @@ static void message(const char *s) {
     confirm_warning();
 }
 
-/* Use only rows 9..17 so a story portrait or the market stays intact. */
+/* Keep the status panel or Static visible during comparisons. */
 static uint8_t pick_mod_slot(uint8_t incoming) {
     uint8_t sel = 0, old = NO_ITEM;
     fill_area(0, 9, 20, 9, 0);
@@ -253,7 +235,7 @@ static uint8_t pick_mod_slot(uint8_t incoming) {
     }
 }
 
-uint8_t give_mod(uint8_t id) BANKED {
+static uint8_t give_mod(uint8_t id) {
     uint8_t slot = free_mod_slot();
     if (id == NO_ITEM || has_mod(id)) return 0;
     if (id >= MOD_GLASS) {
@@ -270,7 +252,7 @@ uint8_t give_mod(uint8_t id) BANKED {
     return 1;
 }
 
-/* Applies a purchase. Returns 1 if it went through. */
+/* Free picks and paid deals share the same slot comparison. */
 static uint8_t buy(Offer *o) {
     if (!offer_available(o) || o->kind == K_SOLD) { sfx(SFX_DENY); return 0; }
     if (run.cred < o->price) { sfx(SFX_DENY); message("NOT ENOUGH CRED."); return 0; }
@@ -286,187 +268,169 @@ static uint8_t buy(Offer *o) {
         run.weapon[WEAPON_SLOT(o->id)] = o->id;
         o->kind = K_SOLD;
         break;
-    case K_INSURANCE:
-        run.strikes--;
-        break;
     }
     run.cred -= o->price;
     sfx(SFX_BUY);
     return 1;
 }
 
-static uint16_t discount(uint16_t price, uint8_t faction, uint8_t pct_off) {
-    if (run.faction[faction] >= 3) price -= price * pct_off / 100;
-    return price;
+/* Sample without replacement, skipping equipped gear and capped stats. */
+static void roll(uint8_t kind, uint8_t start, uint8_t end, uint8_t market) {
+    uint8_t id, i, count = 0, pool[NUM_MODS];
+    uint16_t price = 0;
+    Offer *o = &offers[num_offers];
+    o->kind = kind;
+    for (id = start; id < end; id++) {
+        o->id = id;
+        if (!offer_available(o)) continue;
+        for (i = 0; i < num_offers; i++)
+            if (offers[i].kind == kind && offers[i].id == id) break;
+        if (i == num_offers) pool[count++] = id;
+    }
+    if (!count) return;
+    o->id = pool[rng_range(count)];
+    if (market) {
+        price = kind == K_WEAPON ? weapon_price[o->id] :
+                o->id >= MOD_GLASS ? PRICES_CURSE : PRICES_RARE;
+        if (PARTNER(DRV_SABLE)) price -= price >> 2;
+    }
+    o->price = price;
+    num_offers++;
 }
 
-static void reprice_chassis(void) {
-    uint8_t i;
-    for (i = 0; i < num_offers; i++)
-        if (offers[i].kind == K_CHASSIS && run.chassis[offers[i].id] < MAX_CHASSIS_LEVEL)
-            offers[i].price = discount(chassis_price[run.chassis[offers[i].id]], FAC_CORP, 20);
-}
-
-/* Shared buy loop for the garage and the black market. */
-static void shop_loop(uint8_t y, uint8_t black_market) {
-    uint8_t sel = 0, old = 0xFF;
-
+static void choose_offer(uint8_t market) {
+    uint8_t sel = 0, old = NO_ITEM;
     for (;;) {
+        if (old == NO_ITEM) {
+            fill_area(0, 9, 20, 9, 0);
+            attr_rect(0, 9, 20, 9, PAL_UI);
+            if (!market) car_status(3, STATUS_COMPACT);
+            draw_offers(9);
+            print(0, 17, market ? "A:BUY  B:LEAVE" : "A:EQUIP");
+            attr_rect(0, 17, 20, 1, 3);
+        }
         if (sel != old) {
-            if (old == NO_ITEM) {
-                fill_area(0, 9, 20, 9, 0);
-                attr_rect(0, 9, 20, 9, PAL_UI);
-                draw_cred();
-                if (black_market) draw_heat();
-                else {
-                    fill_area(0, 2, 20, 4, 0);
-                    car_status(2, STATUS_GARAGE);
-                    print_num(3, 1, player_armor(), 2);
-                }
-                draw_offers(y);
-                print(0, 17, "A:BUY  B:LEAVE");
-                attr_rect(0, 17, 20, 1, 6);
-            } else {
-                put_tile(1, y + old, 0);
-                attr_rect(2, y + old, 18, 1, PAL_UI);
+            if (old != NO_ITEM) {
+                put_tile(1, 9 + old, 0);
+                attr_rect(2, 9 + old, 18, 1, PAL_UI);
             }
-            put_tile(1, y + sel, UI_CURSOR);
-            attr_rect(2, y + sel, 18, 1, 2);
+            put_tile(1, 9 + sel, UI_CURSOR);
+            attr_rect(2, 9 + sel, 18, 1, 2);
             show_desc(sel);
             old = sel;
         }
         frame();
-        if (joy_pressed & J_UP) { sel = sel ? sel - 1 : num_offers; sfx(SFX_MOVE); continue; }
-        if (joy_pressed & J_DOWN) { sel = sel < num_offers ? sel + 1 : 0; sfx(SFX_MOVE); continue; }
-        if (joy_pressed & J_B) { sfx(SFX_DENY); return; }
-        if (joy_pressed & (J_A | J_START)) {
-            if (sel == num_offers) { sfx(SFX_OK); return; }
+        if (joy_pressed & J_UP) { sel = sel ? sel - 1 : num_offers - 1; sfx(SFX_MOVE); }
+        else if (joy_pressed & J_DOWN) { sel = sel + 1 < num_offers ? sel + 1 : 0; sfx(SFX_MOVE); }
+        else if (market && (joy_pressed & J_B)) return;
+        else if (joy_pressed & (J_A | J_START)) {
             if (buy(&offers[sel])) {
-                if (black_market) {
-                    /* Restore the list after the comparison and show the
-                       actual balance and heat while awaiting confirmation. */
-                    fill_area(0, 9, 20, 5, 0);
-                    attr_rect(0, 9, 20, 5, PAL_UI);
-                    draw_offers(y);
-                    draw_cred();
-                    if (run.heat == MAX_HEAT) {
-                        message("HEAT MAX! EXPECT A BUST AT THE HUB.");
-                    } else if (!(run.faction[FAC_NET] >= 3 && (rng() & 1))) {
-                        run.heat++;
-                        draw_heat();
-                        message("DEAL DONE. HEAT +1. DON'T GET CAUGHT.");
-                    } else {
-                        message("GHOSTWIRE SCRUBBED THE RECORDS. NO HEAT.");
-                    }
-                } else {
-                    reprice_chassis();
-                }
+                if (!market) return;
+                if (run.heat < MAX_HEAT) run.heat++;
+                draw_cred();
+                draw_heat();
+                message(run.heat == MAX_HEAT ? "HEAT MAX! BUST AT NEXT CONTRACT." : "DEAL DONE. HEAT +1.");
             }
             old = NO_ITEM;
         }
     }
 }
 
-/* ---------------------------------------------------------------- garage */
-void garage_screen(void) BANKED {
-    uint8_t i, w;
+static void free_pick(const char *title) {
     screen_off();
     cls();
     gfx_menu_palettes();
-    fill_area(0, 0, 20, 1, UI_NEON);
-    print(7, 0, "GARAGE");
-    attr_rect(0, 0, 20, 1, 3);
-    attr_rect(7, 0, 6, 1, 2);
-    draw_cred();
-    print(0, 1, "HP");
-
-    num_offers = 0;
-    for (i = 0; i < NUM_CHASSIS; i++) {
-        offers[num_offers].kind = K_CHASSIS;
-        offers[num_offers].id = i;
-        num_offers++;
-    }
-    reprice_chassis();
-    i = random_common_mod();
-    if (i != NO_ITEM) {
-        offers[num_offers].kind = K_MOD;
-        offers[num_offers].id = i;
-        offers[num_offers].price = discount(PRICES_COMMON, FAC_CORP, 20);
-        num_offers++;
-    }
-    do { w = rng_range(W_RAIL); } while (owned_weapon(w));
-    offers[num_offers].kind = K_WEAPON;
-    offers[num_offers].id = w;
-    offers[num_offers].price = discount(weapon_price[w], FAC_CORP, 20);
-    num_offers++;
-    if (run.strikes) {
-        offers[num_offers].kind = K_INSURANCE;
-        offers[num_offers].id = 0;
-        offers[num_offers].price = discount(PRICES_INSURANCE, FAC_CORP, 20);
-        num_offers++;
-    }
-    music_play(SONG_SHOP);
+    print(0, 0, title);
+    attr_rect(0, 0, 20, 1, 2);
+    print(0, 1, "FREE / CHOOSE ONE");
+    attr_rect(0, 1, 20, 1, 4);
+    fill_area(0, 8, 20, 1, UI_NEON);
     screen_on();
-    shop_loop(6, 0);
+    choose_offer(0);
 }
 
-/* ---------------------------------------------------------------- black market */
+void draft_screen(void) BANKED {
+    num_offers = 0;
+    roll(K_MOD, 0, MOD_LEECH, 0);
+    roll(K_WEAPON, 0, NUM_WEAPONS, 0);
+    roll(K_CHASSIS, 0, NUM_CHASSIS, 0);
+    if (num_offers < 3) roll(K_MOD, 0, MOD_LEECH, 0);
+    free_pick("UPGRADE DRAFT");
+}
+
+void elite_reward(void) BANKED {
+    num_offers = 0;
+    roll(K_MOD, MOD_LEECH, MOD_GLASS, 0);
+    roll(K_MOD, MOD_GLASS, NUM_MODS, 0);
+    free_pick("ELITE: RARE OR CURSE");
+}
+
 void black_market_screen(void) BANKED {
-    uint8_t tries, k, id, dup, j;
     screen_off();
     cls();
     gfx_menu_palettes();
     gfx_portrait(P_STATIC, 1, 3);
-    fill_area(0, 0, 20, 1, UI_NEON);
     print(4, 0, "BLACK MARKET");
-    attr_rect(0, 0, 20, 1, 3);
-    attr_rect(4, 0, 12, 1, 2);
+    attr_rect(0, 0, 20, 1, 2);
+    if (PARTNER(DRV_SABLE) && run.heat) run.heat--;
     draw_heat();
     draw_cred();
-    print(8, 3, "STATIC:");
-    attr_rect(8, 3, 7, 1, 4);
-    print_wrap(8, 4, 12, 5, run.heat >= 3 ? "CORPS ARE SNIFFING AROUND. BUY QUICK." : "PSST. STUFF THE GARAGE WON'T SELL YOU.");
-
-    num_offers = 0;
-    for (tries = 0; tries < 40 && num_offers < 3; tries++) {
-        k = rng_range(10);
-        if (k < 5) { /* cursed black market mod */
-            id = MOD_GLASS + rng_range(4);
-            if (has_mod(id)) continue;
-            offers[num_offers].kind = K_MOD;
-            offers[num_offers].id = id;
-            offers[num_offers].price = PRICES_CURSE;
-        } else if (k < 7) { /* rail gun */
-            if (owned_weapon(W_RAIL)) continue;
-            offers[num_offers].kind = K_WEAPON;
-            offers[num_offers].id = W_RAIL;
-            offers[num_offers].price = weapon_price[W_RAIL];
-        } else { /* cheap common mod */
-            id = random_common_mod();
-            if (id == NO_ITEM) continue;
-            offers[num_offers].kind = K_MOD;
-            offers[num_offers].id = id;
-            offers[num_offers].price = PRICES_DISCOUNT_MOD;
-        }
-        dup = 0;
-        for (j = 0; j < num_offers; j++)
-            if (offers[j].kind == offers[num_offers].kind && offers[j].id == offers[num_offers].id) dup = 1;
-        if (dup) continue;
-        offers[num_offers].price = discount(offers[num_offers].price, FAC_GANG, 25);
-        num_offers++;
+    print(8, 3, "STATIC");
+    print(8, 4, "+1 HEAT/BUY");
+    attr_rect(8, 4, 12, 1, 5);
+    if (PARTNER(DRV_SABLE)) {
+        print(8, 6, "SABLE: -25%");
+        print(8, 7, "-1 HEAT");
+        attr_rect(8, 6, 12, 2, 4);
     }
+    num_offers = 0;
+    roll(K_MOD, MOD_LEECH, MOD_GLASS, 1);
+    roll(K_MOD, MOD_GLASS, NUM_MODS, 1);
+    roll(K_WEAPON, 0, NUM_WEAPONS, 1);
     music_play(SONG_STORY);
     screen_on();
-    shop_loop(9, 1);
+    choose_offer(1);
+}
+
+void pit_screen(void) BANKED {
+    uint8_t i, sel, stat;
+    screen_off();
+    cls();
+    gfx_menu_palettes();
+    print(0, 0, "PIT / SAFE HOUSE");
+    attr_rect(0, 0, 20, 1, 2);
+    print(0, 2, "STRIKES   HEAT");
+    print_num(8, 2, run.strikes, 1);
+    print_num(15, 2, run.heat, 1);
+    print(0, 4, "CHOOSE ONE");
+    print(2, 6, "CLEAR 1 STRIKE");
+    print(2, 7, "DROP 2 HEAT");
+    for (i = 0; i < NUM_CHASSIS; i++) {
+        print(2, 8 + i, chassis_names[i]);
+        print_num(12, 8 + i, run.chassis[i], 1);
+        print(13, 8 + i, run.chassis[i] == MAX_CHASSIS_LEVEL ? "/3 MAX" : "/3 +1");
+    }
+    print(0, 16, "A:TAKE  B:LEAVE");
+    screen_on();
+    for (;;) {
+        sel = menu_select(1, 6, 6, 2);
+        if (sel == NO_ITEM) return;
+        stat = sel - 2;
+        if (sel == 0 && run.strikes) run.strikes--;
+        else if (sel == 1 && run.heat) run.heat = run.heat > 2 ? run.heat - 2 : 0;
+        else if (sel >= 2 && run.chassis[stat] < MAX_CHASSIS_LEVEL) run.chassis[stat]++;
+        else { sfx(SFX_DENY); continue; }
+        return;
+    }
 }
 
 /* ---------------------------------------------------------------- busted */
 void bust_screen(void) BANKED {
-    uint8_t sel, n, can_fine, can_mod, sato, slot;
+    uint8_t sel, can_fine, can_mod, slot;
     screen_off();
     cls();
     gfx_menu_palettes();
-    gfx_portrait(P_SATO, 1, 2);
+    gfx_portrait(P_STATIC, 1, 2);
     fill_area(0, 0, 20, 1, UI_NEON);
     print(6, 0, "BUSTED!");
     attr_rect(0, 0, 20, 1, 5);
@@ -476,18 +440,15 @@ void bust_screen(void) BANKED {
     print_wrap(1, 9, 18, 3, "YOUR HEAT HIT 5. ENFORCERS BOX IN YOUR CAR. CHOOSE:");
     can_fine = run.cred >= PRICES_FINE;
     can_mod = run.mods[0] != NO_ITEM || run.mods[1] != NO_ITEM || run.mods[2] != NO_ITEM;
-    sato = run.faction[FAC_CORP] >= 3;
     print(2, 12, "PAY " STR(PRICES_FINE) " FINE");
     if (!can_fine) attr_rect(2, 12, 17, 1, 6);
     print(2, 13, "GIVE UP A MOD");
     if (!can_mod) attr_rect(2, 13, 17, 1, 6);
     print(2, 14, "RUN THE GAUNTLET");
-    n = 3;
-    if (sato) { print(2, 15, "CALL SATO"); n = 4; }
     music_play(SONG_BOSS);
     screen_on();
     for (;;) {
-        sel = menu_select(1, 12, n, 2);
+        sel = menu_select(1, 12, 3, 2);
         if (sel == 0 && can_fine) {
             run.cred -= PRICES_FINE;
             run.heat = 2;
@@ -500,12 +461,7 @@ void bust_screen(void) BANKED {
             break;
         }
         if (sel == 2) {
-            run.flags |= FLAG_GAUNTLET;
-            break;
-        }
-        if (sel == 3 && sato) {
-            run.heat = 1;
-            run.faction[FAC_CORP] -= 2;
+            run.gauntlet = 1;
             break;
         }
         sfx(SFX_DENY);
@@ -515,7 +471,6 @@ void bust_screen(void) BANKED {
     if (sel == 0) print_wrap(1, 10, 18, 4, "YOU PAY UP. THE ENFORCERS LAUGH AND LET YOU GO. HEAT 2.");
     else if (sel == 1) print_wrap(1, 10, 18, 4, "THEY RIP A MOD OUT OF YOUR CAR AS EVIDENCE. HEAT 2.");
     else if (sel == 2) print_wrap(1, 10, 18, 5, "YOU FLOOR IT. NEXT RACE, AN ARMORED ENFORCER HUNTS YOU. FINISH TOP 2 TO GO CLEAN.");
-    else print_wrap(1, 10, 18, 4, "SATO MAKES A CALL. 'YOU OWE ME, RACER.' HEAT 1.");
     confirm_warning();
     sfx(SFX_OK);
 }

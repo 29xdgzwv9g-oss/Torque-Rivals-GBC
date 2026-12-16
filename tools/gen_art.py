@@ -412,9 +412,8 @@ def gen_tracktiles():
 # ---------------------------------------------------------------- portraits
 PORTRAITS = {
     # name: (hair style, eye style, accessory)
-    "kaito": ("spiky", "normal", "scarf"),
-    "rin": ("twintail", "big", "none"),
-    "tetsu": ("mohawk", "narrow", "scar"),
+    "vance": ("swept", "narrow", "scar"),
+    "sable": ("waves", "shades", "earring"),
     "hex": ("bob", "visor", "none"),
     "static": ("hood", "narrow", "mask"),
     "zero": ("long", "cyber", "collar"),
@@ -458,12 +457,27 @@ def gen_portrait(name, hair, eyes, acc):
         if hair == "bun":
             E(17, 1, 31, 12, HAIR)
 
+    if hair == "waves":
+        d.polygon(P((3, 45), (8, 30), (9, 15), (17, 6), (32, 6), (39, 14),
+                    (40, 30), (46, 42), (31, 37), (24, 46), (14, 36)), fill=LINE)
+        d.line(P((10, 34), (13, 25), (13, 15)), fill=HAIR, width=S)
+
     # face (anime: wide cheeks, pointed chin)
     d.polygon(P((13, 16), (35, 16), (35, 26), (30, 34), (24, 37), (18, 34), (13, 26)), fill=SKIN)
     E(13, 10, 35, 30, SKIN)
 
     # front hair
-    if hair == "spiky":
+    if hair == "swept":
+        d.polygon(P((12, 24), (8, 13), (12, 14), (6, 7), (17, 8), (14, 2),
+                    (33, 6), (39, 11), (35, 23), (32, 13), (17, 16), (15, 13)), fill=LINE)
+        d.polygon(P((12, 9), (20, 10), (17, 4), (31, 7), (34, 11), (21, 14)), fill=HAIR)
+        d.polygon(P((7, 36), (19, 39), (23, 48), (13, 45)), fill=HAIR)
+        d.polygon(P((41, 36), (29, 39), (25, 48), (35, 45)), fill=HAIR)
+    elif hair == "waves":
+        d.polygon(P((11, 25), (11, 12), (19, 4), (30, 4), (37, 13), (35, 21),
+                    (29, 11), (20, 17), (23, 13), (15, 18)), fill=LINE)
+        d.line(P((15, 13), (21, 7), (28, 6)), fill=HAIR, width=S)
+    elif hair == "spiky":
         d.polygon(P((10, 22), (8, 12), (14, 10), (12, 3), (20, 7), (24, 1), (28, 7), (36, 3), (34, 10), (40, 12), (38, 22), (34, 15), (30, 18), (26, 13), (22, 18), (18, 13), (14, 18)), fill=HAIR)
     elif hair == "twintail" or hair == "long":
         d.polygon(P((12, 22), (12, 10), (24, 6), (36, 10), (36, 22), (32, 14), (27, 17), (24, 13), (20, 17), (16, 14)), fill=HAIR)
@@ -504,6 +518,11 @@ def gen_portrait(name, hair, eyes, acc):
             d.rectangle(P((13, ey - 3))[0] + P((22, ey + 4))[0], outline=LINE, width=S)
             d.rectangle(P((26, ey - 3))[0] + P((35, ey + 4))[0], outline=LINE, width=S)
             d.line(P((22, ey), (26, ey)), fill=LINE, width=S)
+    if eyes == "shades":
+        d.line(P((11, 20), (37, 20)), fill=HAIR, width=2*S)
+        for x in (12, 25):
+            d.polygon(P((x, 19), (x + 11, 20), (x + 9, 25), (x + 3, 25)), fill=LINE)
+            d.line(P((x + 7, 20), (x + 4, 23)), fill=HAIR, width=S)
     # mouth
     if acc == "mask":
         d.polygon(P((14, 27), (34, 27), (32, 34), (24, 37), (16, 34)), fill=LINE)
