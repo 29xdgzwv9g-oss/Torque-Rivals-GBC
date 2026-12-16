@@ -52,7 +52,7 @@ def start(driver=0):
 def route(path):
     buttons("a")
     expect("ROUTE")
-    names = [gb.text(3 + i * 3)[3:].strip() for i in range(3)]
+    names = [gb.text(3 + i * 3)[3:18].strip() for i in range(3)]
     assert len(set(names)) == 3
     elite, = [i for i in range(3) if "ELITE" in gb.text(4 + 3 * i)]
     if path is None:
