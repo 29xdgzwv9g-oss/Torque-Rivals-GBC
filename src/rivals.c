@@ -8,16 +8,7 @@ static const char * const names[NUM_RIVALS] = {
     "VIPER", "NOVA", "RAZOR", "JINX", "KAGE", "BLITZ", "ZERO"
 };
 
-/* car color, weapon, speed bonus, aggression bonus, armor bonus */
-static const RivalStats stats[NUM_RIVALS] = {
-    { 4, W_MISSILE, 4, 6, 0 },
-    { 5, W_BLASTER, 8, 2, 0 },
-    { 6, W_MINES,   2, 4, 2 },
-    { 7, W_OIL,     4, 4, 0 },
-    { 8, W_RAIL,    2, 8, 0 },
-    { 9, W_EMP,     3, 6, 2 },
-    { 10, W_RAIL,  16, 10, 6 },
-};
+static const RivalStats stats[NUM_RIVALS] = RIVALS_INIT;
 
 void rival_stats(uint8_t id, RivalStats *out) BANKED {
     *out = stats[id];

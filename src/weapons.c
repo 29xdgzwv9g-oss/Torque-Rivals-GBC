@@ -47,8 +47,8 @@ static uint16_t emp_x, emp_y;
 static uint8_t emp_t;
 static uint8_t next_fx;
 
-static const uint8_t cooldowns[NUM_WEAPONS] = { 12, 35, 30, 70, 30, 45 };
-static const uint8_t damage[NUM_WEAPONS] = { 2, 4, 4, 1, 0, 5 };
+static const uint8_t cooldowns[NUM_WEAPONS] = WEAPON_COOLDOWN_INIT;
+static const uint8_t damage[NUM_WEAPONS] = WEAPON_DAMAGE_INIT;
 
 static int16_t iabs(int16_t v) { return v < 0 ? -v : v; }
 
@@ -89,11 +89,11 @@ static void wreck(uint8_t v, uint8_t att) {
         if (att == PLAYER) {
             race_kills++;
             bounty = v == ENF ? 50 : 15;
-            if (PMOD(MOD_BOUNTY)) bounty += bounty >> 1;
+            if (PMOD(MOD_BOUNTY)) bounty += (uint16_t)bounty * MODS_BOUNTY_PERCENT / 100;
             race_bounty += bounty;
             if (v == ENF) race_enforcer_down = 1;
             if (PMOD(MOD_SCRAP)) {
-                p->armor += 4;
+                p->armor += MODS_SCRAP_REPAIR;
                 if (p->armor > p->armor_max) p->armor = p->armor_max;
             }
         }
@@ -111,13 +111,16 @@ void damage_car(uint8_t victim, uint8_t dmg, uint8_t attacker) BANKED {
             sfx(SFX_ZAP);
             return;
         }
-        if (PMOD(MOD_GLASS)) dmg <<= 1;
+        if (PMOD(MOD_GLASS)) dmg *= MODS_GLASS_MULTIPLIER;
     }
     if (attacker == PLAYER && victim != PLAYER) {
-        if (PMOD(MOD_GLASS)) dmg <<= 1;
-        if (PMOD(MOD_LEECH) && p->armor < p->armor_max) p->armor++;
+        if (PMOD(MOD_GLASS)) dmg *= MODS_GLASS_MULTIPLIER;
+        if (PMOD(MOD_LEECH) && p->armor < p->armor_max) {
+            p->armor += MODS_LEECH_REPAIR;
+            if (p->armor > p->armor_max) p->armor = p->armor_max;
+        }
         if (PMOD(MOD_OVERCLOCK)) {
-            p->boost += 20;
+            p->boost += MODS_OVERCLOCK_BOOST;
             if (p->boost > p->boost_max) p->boost = p->boost_max;
         }
     }
@@ -292,7 +295,7 @@ static void update_shots(void) {
         nx = s->x + s->vx;
         ny = s->y + s->vy;
         if (surf_at(nx >> 4, ny >> 4) == SURF_SOLID) {
-            if (s->owner == PLAYER && PMOD(MOD_RICOCHET) && s->bounces < 2) {
+            if (s->owner == PLAYER && PMOD(MOD_RICOCHET) && s->bounces < MODS_RICOCHET_BOUNCES) {
                 if (surf_at(nx >> 4, s->y >> 4) == SURF_SOLID) s->vx = -s->vx;
                 if (surf_at(s->x >> 4, ny >> 4) == SURF_SOLID) s->vy = -s->vy;
                 s->bounces++;
@@ -343,7 +346,7 @@ static void update_drops(void) {
                 d->life = 0;
                 break;
             } else if (!t->spin) {
-                t->spin = 36;
+                t->spin = OIL_SPIN;
                 t->speed >>= 1;
                 if (j == PLAYER) sfx(SFX_WALL);
                 if (!--d->uses) { d->life = 0; break; }
@@ -363,8 +366,8 @@ static void give_pickup(uint8_t j) {
     Car *c = &cars[j];
     uint8_t amt = 3;
     if (j == PLAYER) {
-        if (PMOD(MOD_MAGNET)) amt <<= 1;
-        if (run.driver == DRV_HEX) amt++;
+        if (PMOD(MOD_MAGNET)) amt *= MODS_MAGNET_MULTIPLIER;
+        if (run.driver == DRV_HEX) amt += 2;
         sfx(SFX_PICKUP);
     }
     c->ammo[0] += amt;
@@ -412,7 +415,7 @@ static void update_slipstream(void) {
         if (t->state != CS_RACING) continue;
         dx = (int16_t)t->px - (int16_t)p->px;
         dy = (int16_t)t->py - (int16_t)p->py;
-        if (iabs(dx) + iabs(dy) > 48) continue;
+        if (iabs(dx) + iabs(dy) > MODS_SLIPSTREAM_RANGE) continue;
         rel = angle_to(dx, dy) - p->ang;
         if ((rel < 24 || rel > 232) && p->boost < p->boost_max) { p->boost++; return; }
     }

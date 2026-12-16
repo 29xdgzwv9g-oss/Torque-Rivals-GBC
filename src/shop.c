@@ -12,12 +12,12 @@ static const char * const weapon_names[NUM_WEAPONS] = {
     "BLASTER", "MISSILE", "MINES", "EMP PULSE", "OIL SLICK", "RAIL GUN"
 };
 static const char * const weapon_desc[NUM_WEAPONS] = {
-    "FAST FORWARD SHOTS. 2 DAMAGE.",
-    "HOMES ON RIVALS AHEAD. 4 DAMAGE.",
-    "DROP BEHIND YOU. 4 DAMAGE.",
-    "SHOCKS CARS NEAR YOU AND KILLS THEIR BOOST.",
+    "FAST FORWARD SHOTS. " STR(BLASTER_DAMAGE) " DAMAGE.",
+    "HOMES ON CARS AHEAD. " STR(MISSILE_DAMAGE) " DAMAGE.",
+    "DROP BEHIND YOU. " STR(MINES_DAMAGE) " DAMAGE.",
+    "NEARBY CARS: -" STR(EMP_DAMAGE) " HP AND NO BOOST.",
     "DROP BEHIND. RIVALS SPIN OUT.",
-    "PIERCES THROUGH CARS. 5 DAMAGE.",
+    "PIERCES CARS. " STR(RAIL_DAMAGE) " DAMAGE.",
 };
 static const char * const mod_names[NUM_MODS] = {
     "SCRAP MAGNET", "OVERCLOCK", "RICOCHET", "GHOST PLATING", "JAMMER", "NITRO TANK",
@@ -25,28 +25,29 @@ static const char * const mod_names[NUM_MODS] = {
     "GLASS CANNON", "OVERDRIVE", "BLOOD MONEY", "PHANTOM"
 };
 static const char * const mod_desc[NUM_MODS] = {
-    "WRECKING A RIVAL REPAIRS 4 ARMOR.",
-    "HITTING RIVALS REFILLS YOUR BOOST.",
-    "YOUR SHOTS BOUNCE OFF WALLS.",
-    "IGNORE THE FIRST HIT EACH LAP.",
-    "HOMING MISSILES CAN'T LOCK ON TO YOU.",
-    "BOOST METER 50% BIGGER.",
-    "AMMO CRATES GIVE DOUBLE AMMO.",
-    "RAMMING DAMAGES RIVALS.",
-    "EVERY HIT YOU LAND REPAIRS 1 ARMOR.",
-    "TAILGATING A CAR CHARGES BOOST.",
-    "REPAIR 3 ARMOR EVERY LAP.",
-    "+50% CRED FOR EVERY WRECK.",
-    "DOUBLE DAMAGE. CURSE: YOU TAKE DOUBLE.",
-    "HUGE TOP SPEED. CURSE: NO BRAKES.",
-    "DOUBLE RACE CRED. CURSE: +1 HEAT/RACE.",
-    "DRIVE THROUGH CARS. CURSE: -3 ARMOR.",
+    "WRECKS REPAIR " STR(MODS_SCRAP_REPAIR) " ARMOR.",
+    "HITS GIVE +" STR(MODS_OVERCLOCK_BOOST) " BOOST.",
+    "SHOTS BOUNCE OFF WALLS.",
+    "IGNORE FIRST HIT EACH LAP.",
+    "MISSILES CANNOT LOCK ON.",
+    "BOOST CAPACITY: " STR(MODS_NITRO_CAPACITY) ".",
+    "CRATE AMMO X" STR(MODS_MAGNET_MULTIPLIER) ".",
+    "RAM FOR " STR(MODS_RAM_DAMAGE) " DAMAGE.",
+    "HITS REPAIR " STR(MODS_LEECH_REPAIR) " ARMOR.",
+    "TAILGATE TO CHARGE BOOST.",
+    "REPAIR " STR(MODS_LAP_REPAIR) " ARMOR PER LAP.",
+    "+" STR(MODS_BOUNTY_PERCENT) "% WRECK CRED.",
+    "DEAL AND TAKE X" STR(MODS_GLASS_MULTIPLIER) " DAMAGE.",
+    "FASTER. WIDE DRIFT, SLOW COAST.",
+    "PLACE CRED X" STR(MODS_BLOOD_MULTIPLIER) ". +1 HEAT/RACE.",
+    "PHASE. NO LOCK. -" STR(MODS_PHANTOM_PENALTY) " ARMOR.",
 };
 static const char * const chassis_names[NUM_CHASSIS] = { "ENGINE", "PLATING", "TIRES", "AMMO RACK" };
 static const char * const chassis_desc[NUM_CHASSIS] = {
-    "MORE TOP SPEED.", "+2 MAX ARMOR.", "SHARPER STEERING.", "+2 MAX AMMO."
+    "MORE TOP SPEED.", "+" STR(CAR_PLATING_STEP) " MAX ARMOR.", "SHARPER STEERING.", "+" STR(CAR_RACK_STEP) " MAX AMMO."
 };
-static const uint8_t chassis_price[MAX_CHASSIS_LEVEL] = { 60, 90, 130 };
+static const uint16_t chassis_price[MAX_CHASSIS_LEVEL] = { PRICES_LEVEL1, PRICES_LEVEL2, PRICES_LEVEL3 };
+static const uint16_t weapon_price[NUM_WEAPONS] = WEAPON_PRICE_INIT;
 
 enum { K_CHASSIS, K_MOD, K_WEAPON, K_INSURANCE, K_SOLD };
 
@@ -193,24 +194,6 @@ static uint8_t pick_mod_slot(void) {
     return sel;
 }
 
-static uint8_t pick_weapon_slot(void) {
-    uint8_t sel;
-    if (run.driver != DRV_HEX) return 0;
-    fill_area(0, 12, 20, 5, 0);
-    print(1, 12, "WHICH SLOT?");
-    attr_rect(1, 12, 18, 1, 3);
-    weapon_name(run.weapon[0], strbuf);
-    print(2, 13, strbuf);
-    weapon_name(run.weapon[1], strbuf);
-    print(2, 14, strbuf);
-    print(2, 15, "CANCEL");
-    sel = menu_select(1, 13, 3, 0);
-    fill_area(0, 12, 20, 5, 0);
-    attr_rect(0, 12, 20, 5, PAL_UI);
-    if (sel == 0xFF || sel == 2) return NO_ITEM;
-    return sel;
-}
-
 /* Applies a purchase. Returns 1 if it went through. */
 static uint8_t buy(Offer *o) {
     uint8_t slot;
@@ -228,9 +211,7 @@ static uint8_t buy(Offer *o) {
         o->kind = K_SOLD;
         break;
     case K_WEAPON:
-        slot = pick_weapon_slot();
-        if (slot == NO_ITEM) return 0;
-        run.weapon[slot] = o->id;
+        run.weapon[WEAPON_SLOT(o->id)] = o->id;
         o->kind = K_SOLD;
         break;
     case K_INSURANCE:
@@ -322,18 +303,18 @@ void garage_screen(void) BANKED {
     if (i != NO_ITEM) {
         offers[num_offers].kind = K_MOD;
         offers[num_offers].id = i;
-        offers[num_offers].price = discount(100 + rng_range(6) * 10, FAC_CORP, 20);
+        offers[num_offers].price = discount(PRICES_COMMON, FAC_CORP, 20);
         num_offers++;
     }
     do { w = rng_range(W_RAIL); } while (owned_weapon(w));
     offers[num_offers].kind = K_WEAPON;
     offers[num_offers].id = w;
-    offers[num_offers].price = discount(80 + rng_range(5) * 10, FAC_CORP, 20);
+    offers[num_offers].price = discount(weapon_price[w], FAC_CORP, 20);
     num_offers++;
     if (run.strikes) {
         offers[num_offers].kind = K_INSURANCE;
         offers[num_offers].id = 0;
-        offers[num_offers].price = discount(150, FAC_CORP, 20);
+        offers[num_offers].price = discount(PRICES_INSURANCE, FAC_CORP, 20);
         num_offers++;
     }
     print(0, 17, "A:BUY  B:LEAVE");
@@ -368,18 +349,18 @@ void black_market_screen(void) BANKED {
             if (has_mod(id)) continue;
             offers[num_offers].kind = K_MOD;
             offers[num_offers].id = id;
-            offers[num_offers].price = 120;
+            offers[num_offers].price = PRICES_CURSE;
         } else if (k < 7) { /* rail gun */
             if (owned_weapon(W_RAIL)) continue;
             offers[num_offers].kind = K_WEAPON;
             offers[num_offers].id = W_RAIL;
-            offers[num_offers].price = 140;
+            offers[num_offers].price = weapon_price[W_RAIL];
         } else { /* cheap common mod */
             id = random_common_mod();
             if (id == NO_ITEM) continue;
             offers[num_offers].kind = K_MOD;
             offers[num_offers].id = id;
-            offers[num_offers].price = 70;
+            offers[num_offers].price = PRICES_DISCOUNT_MOD;
         }
         dup = 0;
         for (j = 0; j < num_offers; j++)
@@ -409,10 +390,10 @@ void bust_screen(void) BANKED {
     print(8, 3, "ENFORCERS");
     attr_rect(8, 2, 10, 2, 5);
     print_wrap(1, 9, 18, 3, "YOUR HEAT HIT 5. ENFORCERS BOX IN YOUR CAR. CHOOSE:");
-    can_fine = run.cred >= 150;
+    can_fine = run.cred >= PRICES_FINE;
     can_mod = run.mods[0] != NO_ITEM || run.mods[1] != NO_ITEM || run.mods[2] != NO_ITEM;
     sato = run.faction[FAC_CORP] >= 3;
-    print(2, 12, "PAY 150 FINE");
+    print(2, 12, "PAY " STR(PRICES_FINE) " FINE");
     if (!can_fine) attr_rect(2, 12, 17, 1, 6);
     print(2, 13, "GIVE UP A MOD");
     if (!can_mod) attr_rect(2, 13, 17, 1, 6);
@@ -424,7 +405,7 @@ void bust_screen(void) BANKED {
     for (;;) {
         sel = menu_select(1, 12, n, 2);
         if (sel == 0 && can_fine) {
-            run.cred -= 150;
+            run.cred -= PRICES_FINE;
             run.heat = 2;
             break;
         }

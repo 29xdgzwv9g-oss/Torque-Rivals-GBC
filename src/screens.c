@@ -20,14 +20,10 @@ static const char * const driver_blurb[NUM_DRIVERS] = {
     "DOCK RAT WITH A BIG MOUTH. EARNS +10% CRED.",
     "EX-COURIER. DRIFTING CHARGES HER BOOST.",
     "SCRAPYARD TANK. RAMMING WRECKS RIVALS.",
-    "ESCAPED NETRUNNER. TWO WEAPONS, MORE AMMO.",
+    "ESCAPED NETRUNNER. +2 AMMO PER CRATE.",
 };
 static const char * const driver_lock[NUM_DRIVERS] = {
     "", "", "WIN A RUN TO UNLOCK.", "SMUGGLE HEX OUT OF THE ARCOLOGY TO UNLOCK."
-};
-/* speed, armor, handling, ammo */
-static const uint8_t driver_stats[NUM_DRIVERS][4] = {
-    {3, 3, 3, 3}, {5, 1, 4, 2}, {2, 5, 2, 3}, {3, 2, 3, 4}
 };
 static const uint8_t place_cred[4] = { 120, 80, 50, 10 };
 
@@ -111,6 +107,8 @@ uint8_t title_screen(void) BANKED {
 /* ---------------------------------------------------------------- driver select */
 static void draw_driver(uint8_t d) {
     uint8_t i, locked = !(save.unlocked & (1 << d));
+    const DriverStats *st = &drivers[d];
+    uint8_t bars[4] = { st->speed, st->armor, st->handling, st->ammo };
     static const char * const stat_names[4] = { "SPEED", "ARMOR", "HANDLE", "AMMO" };
     fill_area(0, 1, 20, 16, 0);
     attr_rect(0, 1, 20, 16, PAL_UI);
@@ -129,13 +127,15 @@ static void draw_driver(uint8_t d) {
     }
     for (i = 0; i < 4; i++) {
         print(1, 8 + i, stat_names[i]);
-        draw_bar(8, 8 + i, driver_stats[d][i] * 2, 10);
+        draw_bar(8, 8 + i, bars[i] * 2, 10);
     }
-    weapon_name(d == DRV_KAITO ? W_BLASTER : d == DRV_RIN ? W_OIL : d == DRV_TETSU ? W_MINES : W_EMP, strbuf);
-    print(1, 13, "GUN");
-    print(5, 13, strbuf);
-    if (d == DRV_HEX) print(9, 13, "+BLASTER");
-    attr_rect(5, 13, 14, 1, 4);
+    weapon_name(st->front, strbuf);
+    print(1, 12, "FRONT");
+    print(7, 12, strbuf);
+    weapon_name(st->rear, strbuf);
+    print(1, 13, "REAR");
+    print(7, 13, strbuf);
+    attr_rect(7, 12, 12, 2, 4);
     print_wrap(1, 14, 18, 3, driver_blurb[d]);
 }
 
@@ -240,7 +240,7 @@ void race_intro_screen(uint8_t track) BANKED {
         rival_name(race_rival[i], strbuf);
         print(2, 8 + i, strbuf);
         rival_stats(race_rival[i], &rs);
-        weapon_name(rs.weapon, strbuf);
+        weapon_name(rs.front, strbuf);
         print(9, 8 + i, strbuf);
         attr_rect(9, 8 + i, 11, 1, 6);
     }
@@ -306,7 +306,7 @@ uint8_t results_screen(uint8_t track) BANKED {
     /* Cred */
     line_y = 9;
     base = race_retired ? 0 : place_cred[race_place - 1];
-    if (has_mod(MOD_BLOODMONEY)) base <<= 1;
+    if (has_mod(MOD_BLOODMONEY)) base *= MODS_BLOOD_MULTIPLIER;
     cred_line("PLACE", base);
     total = base;
     if (race_bounty) { cred_line("WRECKS", race_bounty); total += race_bounty; }

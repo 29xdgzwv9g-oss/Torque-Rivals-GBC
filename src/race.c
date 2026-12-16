@@ -27,14 +27,6 @@ static uint8_t race_song;
 
 static uint8_t blocked(uint16_t x, uint16_t y);
 
-/* driver stats: speed, armor, handling, ammo */
-static const uint8_t driver_stats[NUM_DRIVERS][4] = {
-    {3, 3, 3, 3}, {5, 1, 4, 2}, {2, 5, 2, 3}, {3, 2, 3, 4}
-};
-static const uint8_t driver_color[NUM_DRIVERS] = {0, 1, 2, 3};
-static const uint8_t driver_weapon[NUM_DRIVERS][2] = {
-    {W_BLASTER, NO_ITEM}, {W_OIL, NO_ITEM}, {W_MINES, NO_ITEM}, {W_EMP, W_BLASTER}
-};
 static const char weapon_short[NUM_WEAPONS][4] = {"BLS", "MSL", "MNE", "EMP", "OIL", "RLG"};
 
 /* ---------------------------------------------------------------- helpers */
@@ -148,30 +140,29 @@ static void place_car(uint8_t i, uint8_t slot) {
 
 static void setup_player(void) {
     Car *c = &cars[PLAYER];
-    const uint8_t *st = driver_stats[run.driver];
+    const DriverStats *st = &drivers[run.driver];
     uint8_t i;
     memset(c, 0, sizeof(Car));
     player_mods = 0;
     for (i = 0; i < MAX_MODS; i++)
         if (run.mods[i] != NO_ITEM) player_mods |= 1u << run.mods[i];
     c->state = CS_RACING;
-    c->top = 118 + st[0] * 9 + run.chassis[CH_ENGINE] * 8;
-    if (PMOD(MOD_OVERDRIVE)) c->top += 30;
+    c->top = CAR_BASE_SPEED + st->speed * CAR_SPEED_STEP + run.chassis[CH_ENGINE] * CAR_ENGINE_STEP;
+    if (PMOD(MOD_OVERDRIVE)) c->top += MODS_OVERDRIVE_SPEED;
     c->base_top = c->top;
-    c->accel = st[0] >= 4 ? 4 : 3;
-    c->turn = 2 + st[2] + run.chassis[CH_TIRES];
-    c->armor_max = 4 + st[1] * 2 + run.chassis[CH_PLATING] * 2;
-    if (PMOD(MOD_PHANTOM)) c->armor_max -= 3;
+    c->accel = CAR_ACCELERATION + (st->speed >= 4);
+    c->turn = 2 + st->handling + run.chassis[CH_TIRES];
+    c->armor_max = player_armor();
     c->armor = c->armor_max;
-    c->ammo_max = 2 + st[3] * 2 + run.chassis[CH_RACK] * 2;
+    c->ammo_max = CAR_BASE_AMMO + st->ammo * CAR_AMMO_STEP + run.chassis[CH_RACK] * CAR_RACK_STEP;
     c->weapon[0] = run.weapon[0];
     c->weapon[1] = run.weapon[1];
     c->ammo[0] = c->ammo[1] = c->ammo_max >> 1;
-    c->boost_max = PMOD(MOD_NITRO) ? 96 : 64;
+    c->boost_max = PMOD(MOD_NITRO) ? MODS_NITRO_CAPACITY : 64;
     c->boost = 32;
     c->ram = (run.driver == DRV_TETSU) || PMOD(MOD_SPIKE);
     c->pal = SPAL_PLAYER;
-    gfx_car_palette(SPAL_PLAYER, driver_color[run.driver]);
+    gfx_car_palette(SPAL_PLAYER, run.driver);
     place_car(PLAYER, 0);
 }
 
@@ -180,17 +171,17 @@ static void setup_rival(uint8_t i, uint8_t id) {
     RivalStats rs;
     rival_stats(id, &rs);
     c->state = CS_RACING;
-    c->top = c->base_top = 124 + run.race * 3 + rs.speed + (run.hard ? 10 : 0);
-    c->accel = 3;
+    c->top = c->base_top = rs.speed + run.race * AI_SPEED_STEP + (run.hard ? AI_HARD_SPEED : 0);
+    c->accel = CAR_ACCELERATION;
     c->turn = 6;
-    c->armor_max = c->armor = 6 + (run.race >> 1) + rs.armor;
-    c->weapon[0] = rs.weapon;
-    c->weapon[1] = NO_ITEM;
-    c->ammo_max = 6;
-    c->ammo[0] = 3;
+    c->armor_max = c->armor = (run.race >> 1) + rs.armor;
+    c->weapon[FRONT] = rs.front;
+    c->weapon[REAR] = rs.rear;
+    c->ammo_max = 8;
+    c->ammo[0] = c->ammo[1] = 6;
     c->boost_max = 64;
     c->boost = 32;
-    c->aggr = 4 + run.race * 2 + rs.aggr + (run.hard ? 8 : 0);
+    c->aggr = run.race * 2 + rs.aggr + (run.hard ? 8 : 0);
     c->ram = (id == RIVAL_ZERO);
     c->pal = i;
     gfx_car_palette(i, rs.color);
@@ -204,11 +195,11 @@ static void setup_enforcer(void) {
     c->top = c->base_top = cars[PLAYER].base_top - (hunter ? 0 : 6);
     c->accel = 4;
     c->turn = 6;
-    c->armor_max = c->armor = hunter ? 20 : 12;
+    c->armor_max = c->armor = hunter ? AI_HUNTER_ARMOR : AI_ENFORCER_ARMOR;
     c->weapon[0] = W_BLASTER;
-    c->weapon[1] = NO_ITEM;
+    c->weapon[REAR] = W_EMP;
     c->ammo_max = 99;
-    c->ammo[0] = 99;
+    c->ammo[0] = c->ammo[1] = 99;
     c->boost_max = 64;
     c->aggr = hunter ? 40 : 24;
     c->ram = 1;
@@ -245,7 +236,7 @@ static void lap_done(void) {
     if (!race_best_lap || t < race_best_lap) race_best_lap = t;
     lap_start = race_frames;
     if (PMOD(MOD_AUTOREPAIR)) {
-        p->armor += 3;
+        p->armor += MODS_LAP_REPAIR;
         if (p->armor > p->armor_max) p->armor = p->armor_max;
     }
     p->ghost_used = 0;
@@ -308,7 +299,7 @@ static uint8_t solid_car(uint8_t i) {
 
 static void bump(Car *a, Car *b, uint8_t ia, uint8_t ib) {
     if (a->ram && !a->ram_cd && b->state == CS_RACING) {
-        damage_car(ib, 2, ia);
+        damage_car(ib, MODS_RAM_DAMAGE, ia);
         a->ram_cd = 30;
     }
 }

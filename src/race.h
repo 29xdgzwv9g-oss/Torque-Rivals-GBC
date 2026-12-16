@@ -34,7 +34,8 @@ typedef struct {
     uint8_t  place, finish;
     uint8_t  kills, wrecks;
     uint8_t  pal;
-    uint8_t  top, base_top, accel, turn;
+    uint16_t top, base_top;
+    uint8_t  accel, turn;
     uint8_t  ram, ram_cd;
     uint8_t  aggr;
     uint8_t  surf;
@@ -69,7 +70,7 @@ void damage_car(uint8_t victim, uint8_t dmg, uint8_t attacker) BANKED;
 
 /* rivals.c */
 typedef struct {
-    uint8_t color, weapon, speed, aggr, armor;
+    uint8_t speed, armor, aggr, color, front, rear;
 } RivalStats;
 void rival_stats(uint8_t id, RivalStats *out) BANKED;
 void rival_name(uint8_t id, char *out) BANKED;

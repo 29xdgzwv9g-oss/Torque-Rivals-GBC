@@ -6,6 +6,7 @@
 #
 # Set GBDK_HOME if GBDK-2020 is not installed at /opt/gbdk.
 
+PYTHON    ?= python3
 GBDK_HOME ?= /opt/gbdk/
 LCC       := $(GBDK_HOME)bin/lcc
 PNG2ASSET := $(GBDK_HOME)bin/png2asset
@@ -36,6 +37,9 @@ all: $(ROM)
 build/gen build/obj:
 	mkdir -p $@
 
+build/gen/balance.h: data/balance.json tools/export_data.py | build/gen
+	$(PYTHON) tools/export_data.py $< $@
+
 build/gen/title.c: res/title.png | build/gen
 	$(PNG2ASSET) $< -o $@ -map -noflip -keep_palette_order -no_palettes -tile_origin 80 -b 255
 
@@ -48,7 +52,7 @@ build/gen/%.c: res/%.png | build/gen
 build/obj/gen_%.o: build/gen/%.c | build/obj
 	$(LCC) $(LCCFLAGS) $(CFLAGS) -c -o $@ $<
 
-build/obj/%.o: src/%.c src/*.h $(GEN_C) | build/obj
+build/obj/%.o: src/%.c src/*.h build/gen/balance.h $(GEN_C) | build/obj
 	$(LCC) $(LCCFLAGS) $(CFLAGS) -c -o $@ $<
 
 $(ROM): $(OBJS)
