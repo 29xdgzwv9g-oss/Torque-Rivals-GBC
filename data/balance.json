@@ -29,7 +29,7 @@
     "acceleration": 5, "coast": 6, "drift_charge": 20, "mini_turbo": 17
   },
   "ai": {
-    "speed_step": 3, "hard_speed": 10, "catch_up": 46, "ease_off": 38,
+    "speed_step": 3, "hard_speed": 10, "catch_up": 58, "ease_off": 66,
     "reload_ticks": 48, "enforcer_armor": 24, "hunter_armor": 32
   },
   "mods": {

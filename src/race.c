@@ -242,7 +242,7 @@ void car_respawn(uint8_t i) BANKED {
     if (i == PLAYER) {
         wrong_ticks = 0;
         pulse = 30;
-        snap_camera = 1;
+        look_x = look_y = 0;
         msg_timer = 0;
     }
     c->armor = c->armor_max;
@@ -425,6 +425,13 @@ static void update_camera(void) {
     int16_t cy = (int16_t)cars[PLAYER].py - 64;
     int16_t maxx = (int16_t)track_w * 16 - 160;
     int16_t maxy = (int16_t)track_h * 16 - 128;
+    /* Pan back during the penalty instead of rebuilding the entire
+       tile map with the LCD on when the car reappears. */
+    if (cars[PLAYER].state == CS_WRECKED && cars[PLAYER].timer <= 32) {
+        uint8_t last = cars[PLAYER].next_wp ? cars[PLAYER].next_wp - 1 : wp_count - 1;
+        cx = (int16_t)wp_x[last] - 80;
+        cy = (int16_t)wp_y[last] - 64;
+    }
     look_x = look(look_x, cars[PLAYER].vx);
     look_y = look(look_y, cars[PLAYER].vy);
     cx += look_x;
@@ -522,6 +529,29 @@ static void draw_all(void) {
     uint8_t i;
     draw_guide();
     for (i = 0; i < MAX_CARS; i++) draw_car(i);
+}
+
+/* Cars and guide take priority. Count 8-line bands conservatively:
+   an unaligned 8x16 object can touch three bands. If a band fills,
+   hide lower-priority effects as whole objects, not torn scanlines. */
+static void limit_sprites(void) {
+    static uint8_t bands[22];
+    volatile OAM_item_t *obj = shadow_OAM;
+    uint8_t i, y, b;
+    memset(bands, 0, sizeof(bands));
+    for (i = 0; i < 36; i++, obj++) {
+        y = obj->y;
+        if (!y) continue;
+        b = y >> 3;
+        if (y >= 152 || bands[b] >= 10 || bands[b + 1] >= 10 ||
+            ((y & 7) && bands[b + 2] >= 10)) {
+            obj->y = 0;
+            continue;
+        }
+        bands[b]++;
+        bands[b + 1]++;
+        if (y & 7) bands[b + 2]++;
+    }
 }
 
 static void countdown(void) {
@@ -684,9 +714,10 @@ void race_run(uint8_t track) BANKED {
                 delta = (int16_t)p->passed - c->passed;
                 if (delta > 0) {
                     c->top = c->base_top + (delta > 1 ? AI_CATCH_UP : AI_CATCH_UP / 2);
-                    if (delta > 1 && c->top < p->base_top + 24) c->top = p->base_top + 24;
+                    if (c->top < p->base_top + 24) c->top = p->base_top + 24;
                 } else if (delta < 0) {
                     c->top = c->base_top - (delta < -1 ? AI_EASE_OFF : AI_EASE_OFF / 2);
+                    c->input &= ~J_UP;
                 } else c->top = c->base_top;
             } else {
                 delta = (int16_t)c->px - (int16_t)p->px;
@@ -710,6 +741,7 @@ void race_run(uint8_t track) BANKED {
         PM(3);
         update_camera();
         PM(6);
+        DISABLE_OAM_DMA;
         weapons_update();
         PM(4);
         if ((frame_count & 7) == 0) update_places();
@@ -725,6 +757,8 @@ void race_run(uint8_t track) BANKED {
             kill_victim = NO_CAR;
         }
         draw_all();
+        limit_sprites();
+        ENABLE_OAM_DMA;
         if (msg_timer) msg_timer--;
         hud_draw(frame_count & 1);
 

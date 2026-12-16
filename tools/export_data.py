@@ -81,11 +81,16 @@ def export(data):
                     raise ValueError(f"{name}: Phantom would leave no armor")
                 top = (car["base_speed"] + row["speed"] * car["speed_step"]
                        + 3 * car["engine_step"] + mods["overdrive_speed"])
-                if top > 320:
-                    raise ValueError(f"{name}: upgraded top speed exceeds 320")
+                # The hunter can add 28 before the 1.5x boost; sin32
+                # multiplies this by up to 64 in a signed 16-bit word.
+                if top + 28 > 341:
+                    raise ValueError(f"{name}: upgraded top speed exceeds 313")
             else:
-                if row["speed"] <= data["ai"]["ease_off"]:
+                ai = data["ai"]
+                if row["speed"] <= ai["ease_off"]:
                     raise ValueError(f"{name}: ease_off would stall this rival")
+                if row["speed"] + 8 * ai["speed_step"] + ai["hard_speed"] + ai["catch_up"] > 341:
+                    raise ValueError(f"{name}: boosted catch-up speed would overflow")
                 values.append(str(i + 4))  # gfx.c palette after playable drivers
             values.extend("W_" + row[slot].upper() for slot in ("front", "rear"))
             rows.append("{" + ", ".join(values) + "}")

@@ -276,14 +276,20 @@ def gen_sprites():
     x, y = cell(17)
     d.ellipse([x + 3, y + 3, x + 12, y + 12], fill=1, outline=3)
     # Four cells: pairs of 8x8 navigation arrows above transparent padding.
+    arrows = (
+        ("...11...", "..1331..", ".133331.", "13333331",
+         "11133111", "..1331..", "..1331..", "..1111.."),
+        (".1111111", ".1333331", "..133331", "...13331",
+         "..133131", ".1331.11", "1331...1", ".11....."),
+    )
     for i in range(8):
         x, y = cell(18 + i // 2)
-        x += 8 * (i % 2)
-        a = math.radians(i * 45)
-        points = [(round(x + 3.5 + u * math.cos(a) - v * math.sin(a)),
-                   round(y + 3.5 + u * math.sin(a) + v * math.cos(a)))
-                  for u, v in ((0, -3.5), (3, 2.5), (0, 1.5), (-3, 2.5))]
-        d.polygon(points, fill=3, outline=1)
+        arrow = new_img(8, 8)
+        for v, row in enumerate(arrows[i % 2]):
+            for u, pixel in enumerate(row):
+                if pixel != ".":
+                    put(arrow, u, v, int(pixel))
+        im.paste(arrow.rotate(-90 * (i // 2)), (x + 8 * (i % 2), y))
     save(im, "sprites.png")
 
 

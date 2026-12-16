@@ -12,7 +12,8 @@ static uint8_t want_fire(uint8_t i) {
     Car *c = &cars[i], *t;
     uint8_t j, rel, front, rear;
     int16_t dx, dy, dist;
-    if ((rng() >> 1) >= c->aggr || c->state != CS_RACING || c->spin) return 0;
+    /* Let the pack get rolling before the first volley. */
+    if (race_frames < 60 || (rng() >> 1) >= c->aggr || c->state != CS_RACING || c->spin) return 0;
     front = c->ammo[FRONT] && !c->cooldown[FRONT];
     rear = c->ammo[REAR] && !c->cooldown[REAR];
     if (!front && !rear) return 0;
