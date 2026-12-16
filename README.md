@@ -1,21 +1,14 @@
 # Torque Rivals (Game Boy Color)
 
-A top-down combat racer for the Game Boy Color, inspired by Crash 'N Burn and set in the
-anime cyberpunk city of Neo-Kaido. Each run is 9 races. You pick a driver, race and fight
-three rivals, spend Cred on upgrades, deal with a shady black market, make story choices
-for three factions, and try to beat the champion ZERO at Zero Point.
+A Game Boy Color combat racer set in Neo-Kaido. Race as Vance Rook or
+Sable Kane, or earn Hex’s seat by completing her extraction. Choose six
+contracts across eight circuits before taking on ZERO in race seven.
+Build your car with free post-race drafts, earn your rivals’ trust and
+spend Cred at Static’s Black Market.
 
-- 4 drivers with different strengths (2 unlocked from the start, 2 to unlock)
-- 6 weapons, 12 garage mods and 4 cursed black-market mods
-- Heat meter: black-market deals can get you hunted by Kurogane enforcers or busted
-- 11 story events, 3 factions, 3 endings
-- 9 tracks across 5 districts
-- Battery save: records, unlocks, settings and your current run
-
-The [original manual](docs/design.md) covers run progression and story. The controls and
-balance below supersede its v1 racing sections; the [v2 design](docs/torque_rivals_gbc_gdd_v2.md)
-also describes future work. Art specs, for replacing the
-generated placeholder art with your own, are in [docs/art-spec.md](docs/art-spec.md).
+See the [driver’s manual](docs/design.md) for routes, equipment, Bonds,
+endings, unlocks and save compatibility. See [art specs](docs/art-spec.md)
+to replace the generated graphics.
 
 ## Controls
 
@@ -36,16 +29,13 @@ The arrow points at your next checkpoint. The HUD shows lap, place, ammo for
 
 | Driver | Front | Rear | Starting armor |
 | --- | --- | --- | --- |
-| Kaito | Blaster | Oil Slick | 20 |
-| Rin | Blaster | Oil Slick | 16 |
-| Tetsu | Missile | Mines | 24 |
+| Vance Rook | Blaster | Mines | 22 |
+| Sable Kane | Missile | Oil Slick | 18 |
 | Hex | Rail Gun | EMP Pulse | 18 |
 
-Front and rear purchases replace only the matching slot. On Continue, a v1 run
-keeps its equipment where possible and fills missing slots from driver defaults.
-ENG, ARM, TIR and RCK are engine, plating, tires and ammo rack levels (0–3).
-On a fourth mod, compare the incoming and outgoing effects with Up/Down,
-then press A to replace or B to cancel (story gifts convert to salvage).
+The boost bar turns gold when Turbo is ready. A purchase replaces only
+its matching slot. On a fourth mod, compare the incoming and outgoing
+effects with Up/Down, then press A to replace or B to cancel.
 
 | Track marking | Effect |
 | --- | --- |
@@ -89,14 +79,14 @@ The ROM is attached to each run as an artifact named `torquerivals-gbc`.
 
 | Path | What it is |
 | --- | --- |
-| `src/main.c` | Boot, interrupts, and the run loop (hub, story, race, results, shops) |
+| `src/main.c`, `src/map.c` | Boot, interrupts, campaign checkpoints and branching routes |
 | `src/race.c` | The race: physics, laps, placing, HUD, countdown, pause |
 | `src/race_ai.c` | Rival and enforcer driving and aiming |
 | `src/weapons.c` | Shots, mines, oil, EMP, ammo crates, damage and wrecks |
 | `src/rivals.c` | Rival roster and stats |
 | `src/track.c`, `src/tracks_a.c`, `src/tracks_b.c` | Track loading, scrolling, and the track maps |
 | `src/screens.c` | Title, driver select, hub, race intro, results, records, options |
-| `src/shop.c` | Garage, black market, and bust screens; mod and weapon names |
+| `src/shop.c` | Draft, safe house, Black Market and bust screens; mod and weapon names |
 | `src/story.c` | Story intro, events, finale, and endings |
 | `src/save.c` | Battery save |
 | `src/music.c` | Music and sound effects |
@@ -120,8 +110,13 @@ The ROM is attached to each run as an artifact named `torquerivals-gbc`.
   Armor and ammo use the same base + rating × step + upgrade model. Rival armor
   and speed are starting values before race scaling; aggression is the chance
   out of 128 to look for a shot on alternating steps. Cooldowns, spin, drift
-  and reload use 30 steps/second. Prices are Cred before faction discounts.
+  and reload use 30 steps/second. Prices are Cred before Sable’s discount.
   Rerun `make` after any edit; no art or map regeneration is needed.
+- **Story:** edit [data/story.json](data/story.json) and run `make`. Each
+  encounter has two choices. Keep labels within 18 characters, previews and
+  banter within 20, and use uppercase ASCII 32–95. Preview tags must match
+  effects in Bond, Cred, Heat order (e.g. `[+60 CRED +1 HEAT]`). Only the
+  extraction choice arms Hex’s job. `after_race` can be 1–6; `top` stays 2.
 - **Music:** the songs are note tables in `src/music.c`. See `docs/art-spec.md` for how to
   switch to hUGEDriver if you want to compose in hUGETracker.
 
@@ -132,6 +127,7 @@ The test scripts use [PyBoy](https://github.com/Baekalfen/PyBoy) (`pip install p
 ```bash
 # Normal ROM: check controls, progression, pit, pause and mod replacement
 python3 tools/phase1_test.py
+python3 tools/campaign_test.py  # accelerated campaign, unlock, endings, saves
 
 # Scripted input with screenshots in build/shots/
 python3 tools/play_test.py "wait 150;press a;wait 40;shot title"
