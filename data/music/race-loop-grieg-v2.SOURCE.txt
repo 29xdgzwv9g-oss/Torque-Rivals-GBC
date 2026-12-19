@@ -1,0 +1,21 @@
+Piece: In the Hall of the Mountain King, Op. 46, No. 4
+Composer: Edvard Grieg (1843-1907)
+Grieg died more than 70 years ago; the composition is public domain.
+
+MIDI file: race-loop-grieg-v2.mid
+Original Mutopia MIDI: Dans_l_antre_du_roi_de_la_montagne.mid
+Source page: https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1888
+Direct MIDI: https://www.mutopiaproject.org/ftp/GriegE/O46/Dans_l_antre_du_roi_de_la_montagne/Dans_l_antre_du_roi_de_la_montagne.mid
+Mutopia ID: Mutopia-2013/12/07-1888
+Edition source named by Mutopia: The University Society, 1918
+
+Excerpt: high-register statement of the theme, 53.913-71.304 s of the
+Mutopia MIDI, at the printed quarter note = 138. The cut stops on the
+C-sharp 6 cadence, before the theme drops an octave. Converted with
+tools/midi_to_music.py into the two-voice music.c tables used as race
+track 3. The sequence loops at the end of that one pattern. No restart
+tail is stored.
+
+Public-domain basis:
+- Mutopia piece page and RDF metadata list Copyright / licence: Public Domain.
+- Mutopia legal notes: https://www.mutopiaproject.org/legal.html

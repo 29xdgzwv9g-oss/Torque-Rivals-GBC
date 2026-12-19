@@ -28,31 +28,100 @@ static const uint16_t note_freq[72] = {
 
 typedef struct { const uint8_t *pat; int8_t tr; } Seq;
 
-/* ---------------------------------------------------------------- race */
-static const uint8_t r_arp_min[] = {
-    N(nA,4),6, N(nC,5),6, N(nE,5),6, N(nA,5),6, N(nE,5),6, N(nC,5),6, N(nA,4),6, N(nE,5),6, END };
-static const uint8_t r_arp_maj[] = {
-    N(nA,4),6, N(nCs,5),6, N(nE,5),6, N(nA,5),6, N(nE,5),6, N(nCs,5),6, N(nA,4),6, N(nE,5),6, END };
-static const uint8_t r_mel1[] = {
-    N(nA,5),12, R,6, N(nA,5),6, N(nG,5),12, N(nE,5),12,
-    N(nD,5),12, N(nE,5),6, N(nG,5),6, N(nA,5),24,
-    N(nC,6),12, N(nB,5),12, N(nA,5),12, N(nG,5),12,
-    N(nE,5),24, N(nD,5),12, N(nE,5),12, END };
-static const uint8_t r_mel2[] = {
-    N(nF,5),12, R,6, N(nF,5),6, N(nE,5),12, N(nC,5),12,
-    N(nD,5),12, N(nE,5),12, N(nG,5),24,
-    N(nA,5),12, N(nG,5),12, N(nE,5),12, N(nD,5),12,
-    N(nE,5),48, END };
-static const uint8_t r_bass[] = {
-    N(nA,2),6, N(nA,2),6, N(nA,3),6, N(nA,2),6, N(nA,2),6, N(nA,2),6, N(nA,3),6, N(nA,2),6,
-    N(nA,2),6, N(nA,2),6, N(nA,3),6, N(nA,2),6, N(nA,2),6, N(nG,2),6, N(nA,3),6, N(nA,2),6, END };
-static const Seq race_lead[] = {
-    {r_arp_min,0},{r_arp_min,0},{r_arp_maj,-4},{r_arp_maj,-4},
-    {r_arp_maj,3},{r_arp_maj,3},{r_arp_maj,-2},{r_arp_maj,-2},
-    {r_mel1,0},{r_mel2,0},{0,0} };
-static const Seq race_bass[] = {
-    {r_bass,0},{r_bass,-4},{r_bass,3},{r_bass,-2},
-    {r_bass,0},{r_bass,-4},{r_bass,3},{r_bass,-2},{0,0} };
+/* ---------------------------------------------------------------- race
+ * Three skip-fixed two-voice loops. Each sequence is one pattern that
+ * restarts at {0,0}. Ordinary races pick one from Options; Zero Point
+ * still uses the boss song.
+ */
+static const uint8_t bach_lead_pat[] = {
+    R,60, N(nA,4),30, N(nAs,4),44, N(nA,4),15, N(nG,4),8, N(nAs,4),7, N(nA,4),15, R,60,
+    N(nF,5),45, N(nE,5),15, N(nAs,4),15, N(nA,4),15, N(nE,5),14, N(nF,5),8, N(nG,5),7, N(nE,5),15,
+    N(nD,5),15, R,30, N(nA,5),30, N(nAs,5),45, N(nA,5),15, N(nG,5),7, N(nAs,5),8, N(nA,5),15,
+    N(nF,5),29, N(nE,5),15, N(nD,5),15, N(nA,5),30, N(nB,5),45, N(nC,6),7, N(nD,6),8, N(nC,6),7,
+    N(nB,5),8, N(nC,6),15, N(nGs,5),30, N(nFs,5),15, N(nE,5),14, N(nC,6),45, N(nB,5),15, N(nF,5),15,
+    N(nE,5),15, N(nB,5),15, N(nC,6),7, N(nD,6),8, N(nB,5),15, N(nA,5),15, N(nD,5),15, N(nC,5),15,
+    N(nA,5),44, N(nGs,5),15, N(nF,5),15, N(nE,5),15, N(nGs,5),45, N(nA,5),15, N(nB,4),15, N(nA,4),15,
+    N(nA,5),74, N(nB,5),15, N(nE,5),8, N(nA,5),7, N(nGs,5),15, N(nA,5),30, N(nB,4),15, N(nA,4),15,
+    N(nC,6),45, N(nAs,5),15, N(nD,5),15, N(nE,5),7, N(nF,5),8, N(nAs,5),15, N(nC,6),7, N(nD,6),7,
+    END };
+static const uint8_t bach_bass_pat[] = {
+    N(nD,3),15, N(nA,3),15, N(nF,3),15, N(nA,3),15, N(nD,3),15, N(nA,3),15, N(nG,3),15, N(nAs,3),14,
+    N(nE,3),15, N(nG,3),15, N(nCs,3),15, N(nE,3),15, N(nD,3),15, N(nA,3),15, N(nF,3),15, N(nA,3),15,
+    N(nD,3),15, N(nF,3),15, N(nG,3),15, N(nE,3),15, N(nCs,3),15, N(nE,3),15, N(nA,2),14, N(nCs,3),15,
+    N(nD,3),15, N(nA,2),15, N(nF,2),15, N(nA,2),15, N(nD,2),15, N(nF,2),15, N(nG,2),15, N(nAs,2),15,
+    N(nE,2),15, N(nG,2),15, N(nA,2),15, N(nA,3),15, N(nD,3),14, N(nA,3),15, N(nF,3),15, N(nA,3),15,
+    N(nD,3),15, N(nG,3),15, N(nGs,2),15, N(nB,2),15, N(nE,2),15, N(nGs,2),15, N(nA,2),15, N(nD,3),15,
+    N(nE,3),15, N(nB,3),15, N(nGs,3),15, N(nB,3),14, N(nA,3),15, N(nC,4),15, N(nD,4),15, N(nF,4),15,
+    N(nB,3),15, N(nD,4),15, N(nG,3),15, N(nB,3),15, N(nC,4),15, N(nE,4),15, N(nA,3),15, N(nC,4),15,
+    N(nF,3),15, N(nA,3),15, N(nB,3),14, N(nD,4),15, N(nGs,3),15, N(nB,3),15, N(nE,3),15, N(nE,4),15,
+    N(nA,3),15, N(nC,4),15, N(nF,3),15, N(nA,3),15, N(nD,3),15, N(nB,2),15, N(nE,3),15, N(nD,3),15,
+    N(nE,3),29, N(nE,2),30, N(nA,2),15, N(nE,3),15, N(nC,3),15, N(nE,3),15, N(nA,2),15, N(nC,3),15,
+    N(nAs,2),15, N(nD,3),15, N(nG,2),15, N(nAs,2),15, N(nC,2),15, N(nC,3),14, END };
+static const Seq race_lead[] = { {bach_lead_pat, 0}, {0, 0} };
+static const Seq race_bass[] = { {bach_bass_pat, 0}, {0, 0} };
+
+static const uint8_t mozart_lead_pat[] = {
+    N(nC,5),15, R,15, N(nD,5),7, N(nC,5),8, N(nB,4),7, N(nC,5),8, N(nE,5),15, R,15,
+    N(nF,5),7, N(nE,5),8, N(nDs,5),7, N(nE,5),7, N(nB,5),8, N(nA,5),7, N(nGs,5),8, N(nA,5),7,
+    N(nB,5),8, N(nA,5),7, N(nGs,5),8, N(nA,5),7, N(nC,6),30, N(nA,5),15, N(nC,6),15, N(nB,5),15,
+    N(nA,5),15, N(nG,5),15, N(nA,5),15, N(nB,5),15, N(nA,5),15, N(nG,5),14, N(nA,5),15, N(nB,5),15,
+    N(nA,5),15, N(nG,5),15, N(nFs,5),15, N(nE,5),45, N(nF,5),15, N(nG,5),30, N(nA,5),7, N(nG,5),8,
+    N(nF,5),7, N(nE,5),8, N(nD,5),29, N(nE,5),15, N(nF,5),15, N(nG,5),30, N(nA,5),8, N(nG,5),7,
+    N(nF,5),8, N(nE,5),7, N(nD,5),30, N(nC,5),15, N(nD,5),15, N(nE,5),30, N(nF,5),7, N(nE,5),8,
+    N(nD,5),7, N(nC,5),7, N(nB,4),30, N(nC,5),15, N(nD,5),15, N(nE,5),30, N(nF,5),8, N(nE,5),7,
+    N(nD,5),7, N(nC,5),8, N(nB,4),37, N(nA,4),8, N(nGs,4),7, N(nA,4),8, END };
+static const uint8_t mozart_bass_pat[] = {
+    N(nA,3),15, N(nC,4),45, N(nA,3),15, N(nC,4),44, N(nA,3),15, N(nC,4),15, N(nA,3),15, N(nC,4),15,
+    N(nA,3),15, N(nC,4),45, N(nE,3),15, N(nB,3),45, N(nE,3),15, N(nB,3),44, N(nE,3),15, N(nB,3),15,
+    N(nB,2),15, N(nB,3),15, N(nE,3),30, R,30, N(nC,3),15, N(nC,4),15, N(nE,3),15, N(nE,4),15,
+    N(nG,3),29, R,30, N(nC,3),15, N(nC,4),15, N(nE,3),15, N(nE,4),15, N(nG,3),30, R,30,
+    N(nA,2),15, N(nA,3),15, N(nC,3),15, N(nC,4),14, N(nE,3),30, R,30, N(nA,2),15, N(nA,3),15,
+    N(nC,3),15, N(nC,4),15, N(nE,3),60, END };
+static const Seq mozart_lead[] = { {mozart_lead_pat, 0}, {0, 0} };
+static const Seq mozart_bass[] = { {mozart_bass_pat, 0}, {0, 0} };
+
+static const uint8_t grieg_lead_pat[] = {
+    N(nB,4),6, R,7, N(nCs,5),6, R,7, N(nD,5),6, N(nFs,4),7, N(nE,5),6, N(nFs,4),4,
+    R,3, N(nFs,5),6, R,7, N(nD,5),6, R,7, N(nFs,5),6, R,7, N(nB,5),6,
+    R,7, N(nA,5),6, R,7, N(nFs,5),6, R,7, N(nD,5),6, N(nA,4),7, N(nFs,5),6,
+    N(nA,4),4, R,3, N(nA,5),45, N(nD,5),4, R,3, N(nFs,4),6, R,7, N(nGs,4),6,
+    R,7, N(nAs,4),6, N(nFs,4),7, N(nB,4),6, N(nFs,4),3, R,4, N(nCs,5),6, R,7,
+    N(nAs,4),6, R,7, N(nCs,5),22, R,4, N(nD,5),6, R,7, N(nAs,4),6, R,7,
+    N(nD,5),22, R,4, N(nCs,5),6, R,7, N(nAs,4),6, R,7, N(nCs,5),22, R,3,
+    N(nFs,4),7, R,6, N(nGs,4),7, R,6, N(nAs,4),7, N(nFs,4),6, N(nB,4),7, N(nFs,4),3,
+    R,3, N(nCs,5),7, R,6, N(nAs,4),7, R,6, N(nCs,5),23, R,3, N(nD,5),7,
+    R,6, N(nAs,4),7, R,6, N(nD,5),23, R,3, N(nCs,5),46, N(nAs,4),3, R,3,
+    N(nFs,5),7, R,6, N(nGs,5),7, R,6, N(nAs,5),7, R,6, N(nB,5),7, R,6,
+    N(nCs,6),7, R,6, N(nAs,5),7, R,6, N(nCs,6),13, R,13, N(nD,6),7, R,6,
+    N(nAs,5),7, R,6, N(nD,6),13, R,13, N(nCs,6),7, R,6, N(nAs,5),7, R,6,
+    N(nCs,6),13, R,13, N(nFs,5),6, R,7, N(nGs,5),6, R,7, N(nAs,5),6, R,7,
+    N(nB,5),6, R,7, N(nCs,6),6, R,7, N(nAs,5),6, R,7, N(nCs,6),13, R,13,
+    N(nD,6),6, R,7, N(nAs,5),6, R,7, N(nD,6),13, R,13, N(nCs,6),45, N(nAs,5),3,
+    R,2, END };
+static const uint8_t grieg_bass_pat[] = {
+    N(nB,2),13, R,13, N(nFs,2),6, N(nF,2),7, N(nFs,2),11, R,2, N(nB,2),13, R,13,
+    N(nFs,2),6, N(nF,2),7, N(nFs,2),11, R,2, N(nD,2),13, R,13, N(nA,2),6, N(nGs,2),7,
+    N(nA,2),11, R,2, N(nD,2),13, R,13, N(nA,2),6, N(nGs,2),7, N(nA,2),11, R,2,
+    N(nFs,2),13, R,13, N(nCs,3),6, N(nC,3),7, N(nCs,3),11, R,2, N(nFs,2),13, R,13,
+    N(nCs,3),6, N(nC,3),7, N(nCs,3),11, R,2, N(nD,2),13, R,13, N(nD,3),6, N(nCs,3),7,
+    N(nD,3),11, R,2, N(nFs,2),13, R,13, N(nCs,3),6, N(nC,3),7, N(nCs,3),11, R,1,
+    N(nFs,2),13, R,13, N(nCs,3),7, N(nC,3),6, N(nCs,3),12, R,1, N(nFs,2),13, R,13,
+    N(nCs,3),7, N(nC,3),6, N(nCs,3),12, R,1, N(nD,2),13, R,13, N(nD,3),7, N(nCs,3),6,
+    N(nD,3),12, R,1, N(nFs,2),13, R,13, N(nCs,3),7, N(nC,3),6, N(nCs,3),12, R,1,
+    N(nFs,2),13, R,13, N(nCs,3),7, N(nC,3),6, N(nCs,3),12, R,1, N(nFs,2),13, R,13,
+    N(nCs,3),7, N(nC,3),6, N(nCs,3),11, R,2, N(nD,2),13, R,13, N(nD,3),7, N(nCs,3),6,
+    N(nD,3),11, R,2, N(nFs,2),13, R,13, N(nCs,3),7, N(nC,3),6, N(nCs,3),11, R,2,
+    N(nFs,2),13, R,13, N(nCs,3),6, N(nC,3),7, N(nCs,3),11, R,2, N(nFs,2),13, R,13,
+    N(nCs,3),6, N(nC,3),7, N(nCs,3),11, R,2, N(nD,2),13, R,13, N(nD,3),6, N(nCs,3),7,
+    N(nD,3),11, R,2, N(nFs,2),13, R,13, N(nCs,3),6, N(nC,3),7, N(nCs,3),11, END };
+static const Seq grieg_lead[] = { {grieg_lead_pat, 0}, {0, 0} };
+static const Seq grieg_bass[] = { {grieg_bass_pat, 0}, {0, 0} };
+
+static const Seq * const race_tracks[3][2] = {
+    {race_lead, race_bass},
+    {mozart_lead, mozart_bass},
+    {grieg_lead, grieg_bass},
+};
 
 /* ---------------------------------------------------------------- title */
 static const uint8_t t_arp[] = {
@@ -161,14 +230,21 @@ void music_stop(void) BANKED {
 }
 
 void music_play(uint8_t song) BANKED {
-    uint8_t c;
+    uint8_t c, track;
+    const Seq * const *seq;
     if (song == cur_song) return;
     CRITICAL {
         silence();
         cur_song = song;
         if (song) {
+            seq = songs[song];
+            if (song == SONG_RACE) {
+                track = save.race_track;
+                if (track > 2) track = 0;
+                seq = race_tracks[track];
+            }
             for (c = 0; c < 2; c++) {
-                chans[c].seq = songs[song][c];
+                chans[c].seq = seq[c];
                 chans[c].idx = 0;
                 chans[c].p = chans[c].seq[0].pat;
                 chans[c].wait = 0;

@@ -193,8 +193,9 @@ def saves():
     ram[30] = 1
     ram[54] = checksum(ram[:54])
     with boot(ram) as m:
-        assert m[SAVE + 4:SAVE + 12] == [2, 3, 0, 10, 5, 0, 1, 1]
+        assert m[SAVE + 4:SAVE + 12] == [3, 3, 0, 10, 5, 0, 1, 1]
         assert gb.word(SAVE + 12) == 1295 and not m[SAVE + 30]
+        assert m[SAVE + 62] == 0
         start(1)
         route(None)
         assert m[RUN + VANCE] == 1
@@ -202,7 +203,7 @@ def saves():
         buttons("a")
         expect("ELITE:")
         offers = [gb.text(i) for i in (9, 10)]
-        ram[256:256 + 63] = bytes(m[0, 0xA100:0xA100 + 63])
+        ram[256:256 + 64] = bytes(m[0, 0xA100:0xA100 + 64])
     with boot(ram) as m:
         buttons("a")
         expect("ELITE:")

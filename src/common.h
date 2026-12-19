@@ -77,6 +77,7 @@ typedef struct {
     uint16_t best_lap[NUM_TRACKS]; /* frames, 0 = none */
     uint8_t  has_run;
     RunState run;
+    uint8_t  race_track;           /* 0..2 = race music 1..3 */
     uint8_t  checksum;
 } SaveData;
 

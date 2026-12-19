@@ -127,7 +127,9 @@ The ROM is attached to each run as an artifact named `torquerivals-gbc`.
   `python3 tools/midi_to_music.py path/to/song.mid -o data/music/song.c`
   The sample conversion is `data/music/bwv-anh-115-menuet.c`, from the
   public-domain Mutopia MIDI recorded in `data/music/bwv-anh-115-menuet.SOURCE.txt`.
-  The current game songs are unchanged; the generated file is not linked into the ROM.
+  Ordinary races use one of three looping tables in `src/music.c`:
+  Brandenburg (Bach), Rondo alla Turca (Mozart) or Mountain King (Grieg).
+  Choose Race Track 1, 2 or 3 on the Options screen. Zero Point keeps the boss song.
   For a four-channel title arrangement (two squares, wave, and noise):
   `python3 tools/midi_to_title4.py path/to/song.mid -o data/music/song.4voice.json --mp3 preview.mp3`
   That tool does not replace the two-voice race converter or the player in `src/music.c`.
