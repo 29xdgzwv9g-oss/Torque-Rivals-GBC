@@ -1,0 +1,22 @@
+Piece: Piano Sonata No. 11 in A major, K. 331, 3rd movement, Rondo alla Turca
+Composer: Wolfgang Amadeus Mozart (1756-1791)
+Mozart died more than 70 years ago; the composition is public domain.
+
+MIDI file: race-loop-mozart-v2.mid
+Original Mutopia MIDI: KV331_3_RondoAllaTurca.mid
+Source page: https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=108
+Direct MIDI: https://www.mutopiaproject.org/ftp/MozartWA/KV331/KV331_3_RondoAllaTurca/KV331_3_RondoAllaTurca.mid
+Mutopia ID: Mutopia-2015/08/13-108
+
+Excerpt: first A strain from the downbeat through the next pickup,
+1.00-33.00 s of the Mutopia MIDI, played at 2x (120 BPM). Right-hand
+chords are reduced to a top line. The cadence bass is held through the
+pickup so the loop restart has bass present. Converted with
+tools/midi_to_music.py into the two-voice music.c tables used as race
+track 2. The sequence loops at the end of that one pattern. No restart
+tail is stored.
+
+Public-domain basis:
+- Mutopia piece page and RDF metadata list Copyright / licence: Public Domain.
+- The typesetters placed the edition in the public domain.
+- Mutopia legal notes: https://www.mutopiaproject.org/legal.html

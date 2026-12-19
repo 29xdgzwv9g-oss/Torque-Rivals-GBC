@@ -200,7 +200,10 @@ five endings as VAN, SAB, DUO, LAW and ASH.
 | Hard mode and veteran starting Cred | Win a run |
 
 Continue restores your last decision point. A reset during a race restarts
-that contract. Results saves the outcome before you dismiss it. On a Phase 1
-save, the game imports best laps, play and win counts, Hard mode and sound
-settings. Old in-progress runs, ending flags and dialogue unlocks do not carry
-over. Back up your battery save before changing ROMs.
+that contract. Results saves the outcome before you dismiss it. Options has
+Music, Sound FX and Race Track. Race Track chooses one of three ordinary-race
+loops; Zero Point still uses the boss song. The choice is saved with the other
+audio settings. On a Phase 1 save, the game imports best laps, play and win
+counts, Hard mode and sound settings. Old in-progress runs, ending flags and
+dialogue unlocks do not carry over. A current save keeps its progress and
+defaults Race Track to 1. Back up your battery save before changing ROMs.

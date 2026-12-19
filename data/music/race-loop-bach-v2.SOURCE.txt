@@ -1,0 +1,21 @@
+Piece: Brandenburg Concerto No. 2 in F major, BWV 1047, 1st movement
+Composer: Johann Sebastian Bach (1685-1750)
+Bach died more than 70 years ago; the composition is public domain.
+
+MIDI file: race-loop-bach-v2.mid
+Original Mutopia MIDI: score-1.mid from brandenburg_2-mids.zip
+Source page: https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1680
+Direct MIDI: https://www.mutopiaproject.org/ftp/BachJS/BWV1047/brandenburg_2/brandenburg_2-mids.zip
+Mutopia ID: Mutopia-2009/06/13-1680
+Edition source named by Mutopia: Rust, 1871, Bach-Gesellschaft Volume 19
+
+Excerpt: opening of the first movement, 0.00-48.00 s of the Mutopia MIDI,
+played at 2x (120 BPM). Converted with tools/midi_to_music.py into the
+two-voice music.c tables used as race track 1. The sequence loops at the
+end of that one pattern. No restart tail is stored.
+
+Public-domain basis:
+- Mutopia piece page and RDF metadata list Copyright / licence: Public Domain.
+- Mutopia legal notes: a Public Domain dedication means the contributor's
+  contribution may be copied, changed, distributed, recorded, and performed.
+  https://www.mutopiaproject.org/legal.html

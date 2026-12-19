@@ -426,8 +426,10 @@ static void draw_options(void) {
     print(12, 4, save.music_on ? "ON " : "OFF");
     print(3, 5, "SOUND FX");
     print(12, 5, save.sfx_on ? "ON " : "OFF");
-    print(3, 6, "ERASE SAVE");
-    print(3, 7, "BACK");
+    print(3, 6, "RACE TRACK");
+    print_num(14, 6, (uint16_t)(save.race_track + 1), 1);
+    print(3, 7, "ERASE SAVE");
+    print(3, 8, "BACK");
 }
 
 void options_screen(void) BANKED {
@@ -437,14 +439,18 @@ void options_screen(void) BANKED {
     draw_options();
     screen_on();
     for (;;) {
-        sel = menu_select(2, 4, 4, sel);
-        if (sel == 0xFF || sel == 3) break;
+        sel = menu_select(2, 4, 5, sel);
+        if (sel == 0xFF || sel == 4) break;
         if (sel == 0) {
             save.music_on ^= 1;
             if (!save.music_on) music_stop(); else music_play(SONG_TITLE);
         }
         if (sel == 1) save.sfx_on ^= 1;
         if (sel == 2) {
+            save.race_track++;
+            if (save.race_track > 2) save.race_track = 0;
+        }
+        if (sel == 3) {
             print(2, 10, "ERASE EVERYTHING?");
             print(3, 11, "NO");
             print(3, 12, "YES, ERASE");
