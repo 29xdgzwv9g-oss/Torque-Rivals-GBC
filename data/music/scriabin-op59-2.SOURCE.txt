@@ -1,0 +1,22 @@
+Piece: Prelude, Op. 59, No. 2
+Composer: Alexander Scriabin (1872-1915)
+Scriabin died more than 70 years ago; the composition is public domain.
+
+MIDI file: scriabin-op59-2.mid
+Original filename: prelude.mid
+Source page: https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=445
+Direct MIDI: https://www.mutopiaproject.org/ftp/ScriabinA/O59/prelude/prelude.mid
+Mutopia ID: Mutopia-2014/02/24-445
+Maintainer: Federico Bruni
+Original typesetting: Tak-Shing Chan
+Edition source named by Mutopia: Dover reproduction
+
+Public-domain basis:
+- Mutopia piece page and RDF metadata list Copyright / licence: Public Domain.
+- The Mutopia PDF states that the typesetter placed the edition in the public domain.
+- Mutopia legal notes: a Public Domain dedication means the contributor's
+  contribution may be copied, changed, distributed, recorded, and performed.
+  https://www.mutopiaproject.org/legal.html
+
+This is the Mutopia typeset MIDI of the public-domain score, not a modern
+copyrighted arrangement.
