@@ -95,6 +95,7 @@ Anime style reads best with big eyes (index 1 with an index 3 highlight) and bol
 ## Music
 
 Songs are note lists in `src/music.c` (lead on channel 1, bass on channel 3).
+The ending minuet in `src/ending_minuet.h` also uses channel 2 harmony and channel 4 noise.
 Each pattern is pairs of `note, length-in-frames`, for example `N(nA,4),6` is A4 for 6 frames.
 If you compose in hUGETracker later, the player can be swapped for hUGEDriver
 (add `hUGEDriver` to `src/`, export songs as GBDK C, and call `hUGE_dosound()` in the vblank interrupt in `src/main.c`, where `music_update()` is called now).

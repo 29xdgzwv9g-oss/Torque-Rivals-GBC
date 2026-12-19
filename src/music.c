@@ -2,6 +2,8 @@
  * Small music and sound-effect player.
  *   Music: channel 1 (lead, square) + channel 3 (bass, wave)
  *   Sound effects: channel 2 (tones) + channel 4 (noise), so they never cut the music.
+ *   Ending song: all four channels (lead, harmony, bass, noise). Race and menu
+ *   songs restore the two-voice setup so effects keep channels 2 and 4.
  *
  * A song is two sequences (lead, bass). A sequence is a list of
  * { pattern, transpose } entries that loops when it reaches { 0, 0 }.
@@ -93,6 +95,8 @@ static const Seq * const songs[][2] = {
     {title_lead, title_bass},
 };
 
+#include "ending_minuet.h"
+
 /* ---------------------------------------------------------------- sfx */
 typedef struct {
     uint8_t ch;      /* 2 = tone, 4 = noise */
@@ -125,10 +129,11 @@ static const Sfx sfx_table[NUM_SFX] = {
     {2,  8, 0x92, 0x40, 1620,  36},  /* PIT */
 };
 
-typedef struct { const Seq *seq; const uint8_t *p; uint8_t idx; uint8_t wait; } Chan;
+typedef struct { const Seq *seq; const uint8_t *p; uint8_t idx; uint8_t wait; uint8_t note; } Chan;
 
-static Chan chans[2];
+static Chan chans[4];
 static uint8_t cur_song;
+static uint8_t four_voice;
 static uint8_t sfx_timer;
 static int16_t sfx_freq;
 static int8_t sfx_slide;
@@ -145,11 +150,24 @@ void sound_init(void) BANKED {
     for (i = 0; i < 16; i++) (&AUD3WAVE[0])[i] = wave[i];
     NR30_REG = 0x80;
     cur_song = SONG_NONE;
+    four_voice = 0;
 }
 
 static void silence(void) {
     NR12_REG = 0; NR14_REG = 0x80;
     NR32_REG = 0;
+    if (four_voice) {
+        NR22_REG = 0;
+        NR42_REG = 0;
+    }
+}
+
+static void start_chan(uint8_t c, const Seq *seq) {
+    chans[c].seq = seq;
+    chans[c].idx = 0;
+    chans[c].p = seq[0].pat;
+    chans[c].wait = 0;
+    chans[c].note = 0;
 }
 
 /* music_update runs in the vblank interrupt, so state changes here are atomic. */
@@ -157,44 +175,84 @@ void music_stop(void) BANKED {
     CRITICAL {
         cur_song = SONG_NONE;
         silence();
+        four_voice = 0;
     }
 }
 
 void music_play(uint8_t song) BANKED {
-    uint8_t c;
     if (song == cur_song) return;
     CRITICAL {
         silence();
+        if (four_voice && song != SONG_ENDING) {
+            NR22_REG = 0;
+            NR42_REG = 0;
+        }
+        four_voice = (song == SONG_ENDING);
         cur_song = song;
-        if (song) {
-            for (c = 0; c < 2; c++) {
-                chans[c].seq = songs[song][c];
-                chans[c].idx = 0;
-                chans[c].p = chans[c].seq[0].pat;
-                chans[c].wait = 0;
-            }
+        if (song == SONG_ENDING) {
+            start_chan(0, ending_lead);
+            start_chan(1, ending_harm);
+            start_chan(2, ending_bass);
+            start_chan(3, ending_noise);
+        } else if (song) {
+            start_chan(0, songs[song][0]);
+            start_chan(1, songs[song][1]);
         }
     }
+}
+
+static void play_wave(uint8_t note) {
+    uint16_t f;
+    if (!note) { NR32_REG = 0; return; }
+    f = note_freq[note - 1];
+    NR30_REG = 0x80;
+    NR32_REG = 0x20;
+    NR33_REG = (uint8_t)f;
+    NR34_REG = 0x80 | (uint8_t)(f >> 8);
 }
 
 static void play_note(uint8_t c, uint8_t note) {
     uint16_t f;
     if (!save.music_on) note = 0;
+    if (!four_voice) {
+        if (c == 0) {
+            if (!note) { NR12_REG = 0; NR14_REG = 0x80; return; }
+            f = note_freq[note - 1];
+            NR10_REG = 0;
+            NR11_REG = 0x80;
+            NR12_REG = (cur_song == SONG_RACE || cur_song == SONG_BOSS) ? 0x72 : 0x84;
+            NR13_REG = (uint8_t)f;
+            NR14_REG = 0x80 | (uint8_t)(f >> 8);
+        } else {
+            play_wave(note);
+        }
+        return;
+    }
     if (c == 0) {
         if (!note) { NR12_REG = 0; NR14_REG = 0x80; return; }
         f = note_freq[note - 1];
         NR10_REG = 0;
         NR11_REG = 0x80;
-        NR12_REG = (cur_song == SONG_RACE || cur_song == SONG_BOSS) ? 0x72 : 0x84;
+        NR12_REG = 0x84;
         NR13_REG = (uint8_t)f;
         NR14_REG = 0x80 | (uint8_t)(f >> 8);
-    } else {
-        if (!note) { NR32_REG = 0; return; }
+    } else if (c == 1) {
+        if (sfx_timer) return;
+        if (!note) { NR22_REG = 0; NR24_REG = 0x80; return; }
         f = note_freq[note - 1];
-        NR30_REG = 0x80;
-        NR32_REG = 0x20;
-        NR33_REG = (uint8_t)f;
-        NR34_REG = 0x80 | (uint8_t)(f >> 8);
+        NR21_REG = 0x40;
+        NR22_REG = 0x84;
+        NR23_REG = (uint8_t)f;
+        NR24_REG = 0x80 | (uint8_t)(f >> 8);
+    } else if (c == 2) {
+        play_wave(note);
+    } else {
+        if (!note) { NR42_REG = 0; return; }
+        NR41_REG = 0;
+        if (note == 1) { NR42_REG = 0x51; NR43_REG = 0x10; }
+        else if (note == 2) { NR42_REG = 0x71; NR43_REG = 0x3A; }
+        else { NR42_REG = 0x91; NR43_REG = 0x50; }
+        NR44_REG = 0x80;
     }
 }
 
@@ -208,15 +266,19 @@ static void sfx_update(void) {
         NR23_REG = (uint8_t)sfx_freq;
         NR24_REG = (uint8_t)(sfx_freq >> 8);
     }
-    if (!sfx_timer && sfx_slide) NR22_REG = 0;
+    if (!sfx_timer) {
+        if (sfx_slide) NR22_REG = 0;
+        if (four_voice && cur_song) play_note(1, chans[1].note);
+    }
 }
 
 void music_update(void) BANKED {
-    uint8_t c, note, dur;
+    uint8_t c, note, dur, voices;
     int8_t n;
     Chan *ch;
     if (cur_song) {
-        for (c = 0; c < 2; c++) {
+        voices = four_voice ? 4 : 2;
+        for (c = 0; c < voices; c++) {
             ch = &chans[c];
             if (ch->wait) ch->wait--;
             if (ch->wait) continue;
@@ -228,12 +290,13 @@ void music_update(void) BANKED {
             note = *ch->p++;
             dur = *ch->p++;
             ch->wait = dur;
-            if (note) {
+            if (note && !(four_voice && c == 3)) {
                 n = (int8_t)note + ch->seq[ch->idx].tr;
                 if (n < 1) n = 1;
                 if (n > 72) n = 72;
                 note = (uint8_t)n;
             }
+            ch->note = note;
             play_note(c, note);
         }
     }
