@@ -20,7 +20,7 @@ typedef struct {
 
 #include "story_data.h"
 
-static void scene(uint8_t face, const char *title, const char *line) {
+static void scene(uint8_t face, const char *title, const char *line, uint8_t song) {
     screen_off();
     cls();
     gfx_menu_palettes();
@@ -33,7 +33,7 @@ static void scene(uint8_t face, const char *title, const char *line) {
     }
     fill_area(0, 7, 20, 1, UI_NEON);
     attr_rect(0, 7, 20, 1, 3);
-    music_play(SONG_STORY);
+    music_play(song);
     do {
         fill_area(0, 8, 20, 10, 0);
         line = print_wrap(0, 8, 20, 9, line);
@@ -44,11 +44,11 @@ static void scene(uint8_t face, const char *title, const char *line) {
 }
 
 void story_intro(void) BANKED {
-    scene(P_STATIC, "STATIC", INTRO);
+    scene(P_STATIC, "STATIC", INTRO, SONG_STORY);
 }
 
 void story_defeat(void) BANKED {
-    scene(P_STATIC, "BUSTED", DEFEAT);
+    scene(P_STATIC, "BUSTED", DEFEAT, SONG_STORY);
 }
 
 void final_challenge(void) BANKED {
@@ -70,7 +70,7 @@ void story_event(void) BANKED {
     else if (speaker == DRV_VANCE) e = &vance_events[run.race % (sizeof(vance_events) / sizeof(Encounter))];
     else e = &sable_events[run.race % (sizeof(sable_events) / sizeof(Encounter))];
     driver_name(speaker, strbuf);
-    scene(speaker, strbuf, e->line);
+    scene(speaker, strbuf, e->line, SONG_STORY);
     fill_area(0, 8, 20, 10, 0);
     print(0, 8, "HEAT");
     print_num(5, 8, run.heat, 1);
@@ -123,6 +123,7 @@ void wreck_banter(uint8_t id, char *out) BANKED {
 
 void story_ending(void) BANKED {
     uint8_t ending, lead = NO_ITEM;
+    music_play(SONG_ENDING);
     if (PARTNER(DRV_VANCE) && PARTNER(DRV_SABLE)) {
         screen_off();
         cls();
@@ -137,20 +138,20 @@ void story_ending(void) BANKED {
 
     if (lead == DRV_VANCE) {
         ending = END_VANCE;
-        scene(P_VANCE, "CROSSFIRE", ENDINGS_VANCE);
+        scene(P_VANCE, "CROSSFIRE", ENDINGS_VANCE, SONG_ENDING);
     } else if (lead == DRV_SABLE && run.driver == DRV_HEX) {
         ending = END_CREW;
-        scene(P_SABLE, "RIDE OR DIE", ENDINGS_CREW);
+        scene(P_SABLE, "RIDE OR DIE", ENDINGS_CREW, SONG_ENDING);
     } else if (lead == DRV_SABLE) {
         ending = END_SABLE;
-        scene(P_SABLE, "NIGHTFALL", ENDINGS_SABLE);
+        scene(P_SABLE, "NIGHTFALL", ENDINGS_SABLE, SONG_ENDING);
     } else if (run.heat >= 4) {
         ending = END_WANTED;
-        scene(P_STATIC, "MOST WANTED", ENDINGS_WANTED);
+        scene(P_STATIC, "MOST WANTED", ENDINGS_WANTED, SONG_ENDING);
     } else {
         ending = END_ASH;
-        scene(P_ZERO, "CROWN OF ASH", ENDINGS_ASH);
+        scene(P_ZERO, "CROWN OF ASH", ENDINGS_ASH, SONG_ENDING);
     }
-    if (lead != NO_ITEM && run.heat >= 4) scene(lead, "OUTLAW DUO", ENDINGS_OUTLAW);
+    if (lead != NO_ITEM && run.heat >= 4) scene(lead, "OUTLAW DUO", ENDINGS_OUTLAW, SONG_ENDING);
     save.endings |= 1 << ending;
 }
