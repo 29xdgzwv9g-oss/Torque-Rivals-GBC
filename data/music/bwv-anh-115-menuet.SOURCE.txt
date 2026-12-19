@@ -1,0 +1,24 @@
+Piece: Menuet, BWV Anh. 115 (Notebook for Anna Magdalena Bach)
+Listed composer: Johann Sebastian Bach (1685-1750)
+Also attributed to: Christian Petzold (1677-1733)
+Both composers died more than 70 years ago; the composition is public domain.
+
+MIDI file: bwv-anh-115-menuet.mid
+Original filename: anna-magdalena-05.mid
+Source page: https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=76
+Direct MIDI: https://www.mutopiaproject.org/ftp/BachJS/BWVAnh115/anna-magdalena-05/anna-magdalena-05.mid
+Mutopia ID: Mutopia-2015/08/21-76
+Maintainer / typesetter: Allen Garvin
+Edition source named by Mutopia: Bach-Gesellschaft
+
+Public-domain basis:
+- Mutopia piece page and RDF metadata list Copyright / licence: Public Domain.
+- The LilyPond source header sets license = "Public Domain" and states that the
+  typesetter placed the edition in the public domain, free to distribute, modify,
+  and perform.
+- Mutopia legal notes: a Public Domain dedication means the contributor's
+  contribution may be copied, changed, distributed, recorded, and performed.
+  https://www.mutopiaproject.org/legal.html
+
+This is the Mutopia typeset MIDI of the public-domain score, not a modern
+copyrighted arrangement.
