@@ -1,0 +1,25 @@
+Piece: Etude in C minor, Op. 10, No. 12, "Revolutionary"
+Composer: Frederic Chopin (1810-1849)
+Chopin died more than 70 years ago; the composition is public domain.
+
+MIDI file: chopin-op10-12-title.mid
+Cropped from: chopin-op10-12.mid (see chopin-op10-12.SOURCE.txt)
+Crop: 0.00-62.00 s of the Mutopia MIDI, written with tools/crop_midi.py
+so the four-voice hUGEDriver song fits in one 16KB ROM bank.
+
+Role in Torque Rivals: four-voice title, Records, and Options loop.
+
+Original MIDI:
+Original filename: op-10-12-wfi.mid
+Source page: https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=743
+Direct MIDI: https://www.mutopiaproject.org/ftp/ChopinFF/O10/op-10-12-wfi/op-10-12-wfi.mid
+Mutopia ID: Mutopia-2018/05/15-743
+
+Public-domain basis:
+- Mutopia piece page and RDF metadata list Copyright / licence: Public Domain.
+- Mutopia legal notes: a Public Domain dedication means the contributor's
+  contribution may be copied, changed, distributed, recorded, and performed.
+  https://www.mutopiaproject.org/legal.html
+
+This is a cropped Mutopia typeset MIDI of the public-domain score, not a
+modern copyrighted arrangement.

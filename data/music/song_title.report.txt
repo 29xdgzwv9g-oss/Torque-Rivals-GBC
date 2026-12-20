@@ -1,0 +1,13 @@
+Source: chopin-op10-12-title.mid
+Voices: 4
+Loop: on
+Length: 3703 vblank frames (62.00 s at 59.73 Hz)
+Tracker length: 1236 rows, 3 ticks/row (about 62.08 s)
+Input notes: 1035
+Notes folded into C2-B7: 30
+Notes dropped by voice reduction: 113
+Percussion notes dropped: 0
+Orders: 20
+Unique patterns: 77
+Harmony frames filled from bass: 6
+WAV preview is an approximation of Game Boy sound.

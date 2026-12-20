@@ -1,0 +1,14 @@
+Source: race-loop-grieg-v2.mid
+Voices: 2
+Loop: on
+Length: 1039 vblank frames (17.40 s at 59.73 Hz)
+Tracker length: 347 rows, 3 ticks/row (about 17.43 s)
+Input notes: 152
+Notes folded into C2-B7: 2
+Notes dropped by voice reduction: 0
+Percussion notes dropped: 0
+Orders: 6
+Unique patterns: 13
+Silent voices: pulse2, noise
+Two-voice mode leaves pulse 2 and noise silent for sound effects.
+WAV preview is an approximation of Game Boy sound.

@@ -209,7 +209,7 @@ void hub_screen(void) BANKED {
     car_status(9, STATUS_HUB);
     print(12, 17, run.race == FINAL_RACE ? "A:ZERO" : "A:MAP");
     attr_rect(12, 17, 6, 1, 2);
-    music_play(run.race == FINAL_RACE ? SONG_BOSS : SONG_SHOP);
+    music_play(run.race == FINAL_RACE ? SONG_RIVAL : SONG_SHOP);
     screen_on();
     while (!(wait_button() & (J_A | J_START)));
     sfx(SFX_OK);
@@ -265,6 +265,7 @@ void race_intro_screen(uint8_t track) BANKED {
     }
     print(1, 17, "A:START ENGINES");
     attr_rect(1, 17, 15, 1, 2);
+    music_play(track == ZERO_POINT ? SONG_RIVAL : SONG_SHOP);
     screen_on();
     while (!(wait_button() & (J_A | J_START)));
     sfx(SFX_OK);
@@ -416,6 +417,7 @@ void records_screen(void) BANKED {
         }
     }
     print(1, 17, "B:BACK");
+    music_play(SONG_TITLE);
     screen_on();
     wait_button();
 }
@@ -437,6 +439,7 @@ void options_screen(void) BANKED {
     begin_screen();
     title_bar("OPTIONS");
     draw_options();
+    music_play(SONG_TITLE);
     screen_on();
     for (;;) {
         sel = menu_select(2, 4, 5, sel);

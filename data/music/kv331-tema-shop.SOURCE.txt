@@ -1,0 +1,23 @@
+Piece: Piano Sonata No. 11 in A major, K. 331, 1st movement, Tema: Andante grazioso
+Composer: Wolfgang Amadeus Mozart (1756-1791)
+Mozart died more than 70 years ago; the composition is public domain.
+
+MIDI file: kv331-tema-shop.mid
+Original filename: KV331_1_1_tema.mid
+Source page: https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=614
+Direct MIDI: https://www.mutopiaproject.org/ftp/MozartWA/KV331/KV331_1_1_tema/KV331_1_1_tema.mid
+Mutopia ID: Mutopia-2005/10/29-614
+Maintainer / typesetter: Stelios Samelis
+Edition source named by Mutopia: Breitkopf & Hartel, Leipzig
+
+Role in Torque Rivals: four-voice between-race / shop / menu loop.
+
+Public-domain basis:
+- Mutopia piece page and RDF metadata list Copyright / licence: Public Domain.
+- The Mutopia PDF states that the typesetter placed the edition in the public domain.
+- Mutopia legal notes: a Public Domain dedication means the contributor's
+  contribution may be copied, changed, distributed, recorded, and performed.
+  https://www.mutopiaproject.org/legal.html
+
+This is the Mutopia typeset MIDI of the public-domain score, not a modern
+copyrighted arrangement.

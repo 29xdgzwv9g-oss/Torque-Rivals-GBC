@@ -45,6 +45,7 @@ void route_screen(void) BANKED {
         screen_off();
         cls();
         gfx_menu_palettes();
+        music_play(SONG_SHOP);
         print(0, 0, "ROUTE   /7 > ZERO");
         print_num(7, 0, run.race + 1, 1);
         attr_rect(0, 0, 20, 1, 2);

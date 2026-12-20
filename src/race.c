@@ -663,7 +663,7 @@ void race_run(uint8_t track) BANKED {
     hud_draw(0);
     hud_draw(1);
     screen_on();
-    race_song = track == ZERO_POINT ? SONG_BOSS : SONG_RACE;
+    race_song = track == ZERO_POINT ? SONG_ZERO : SONG_RACE;
     music_play(race_song);
     countdown();
 

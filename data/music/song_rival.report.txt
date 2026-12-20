@@ -1,0 +1,13 @@
+Source: scriabin-op59-2-rival.mid
+Voices: 4
+Loop: on
+Length: 4181 vblank frames (70.00 s at 59.73 Hz)
+Tracker length: 1047 rows, 4 ticks/row (about 70.12 s)
+Input notes: 736
+Notes folded into C2-B7: 40
+Notes dropped by voice reduction: 160
+Percussion notes dropped: 0
+Orders: 17
+Unique patterns: 67
+Harmony frames filled from bass: 155
+WAV preview is an approximation of Game Boy sound.

@@ -44,11 +44,11 @@ static void scene(uint8_t face, const char *title, const char *line, uint8_t son
 }
 
 void story_intro(void) BANKED {
-    scene(P_STATIC, "STATIC", INTRO, SONG_STORY);
+    scene(P_STATIC, "STATIC", INTRO, SONG_SHOP);
 }
 
 void story_defeat(void) BANKED {
-    scene(P_STATIC, "BUSTED", DEFEAT, SONG_STORY);
+    scene(P_STATIC, "BUSTED", DEFEAT, SONG_RIVAL);
 }
 
 void final_challenge(void) BANKED {
@@ -70,7 +70,7 @@ void story_event(void) BANKED {
     else if (speaker == DRV_VANCE) e = &vance_events[run.race % (sizeof(vance_events) / sizeof(Encounter))];
     else e = &sable_events[run.race % (sizeof(sable_events) / sizeof(Encounter))];
     driver_name(speaker, strbuf);
-    scene(speaker, strbuf, e->line, SONG_STORY);
+    scene(speaker, strbuf, e->line, SONG_RIVAL);
     fill_area(0, 8, 20, 10, 0);
     print(0, 8, "HEAT");
     print_num(5, 8, run.heat, 1);
