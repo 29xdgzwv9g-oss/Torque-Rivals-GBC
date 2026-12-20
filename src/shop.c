@@ -350,6 +350,7 @@ static void free_pick(const char *title) {
 }
 
 void draft_screen(void) BANKED {
+    music_play(SONG_SHOP);
     num_offers = 0;
     roll(K_MOD, 0, MOD_LEECH, 0);
     roll(K_WEAPON, 0, NUM_WEAPONS, 0);
@@ -359,6 +360,7 @@ void draft_screen(void) BANKED {
 }
 
 void elite_reward(void) BANKED {
+    music_play(SONG_SHOP);
     num_offers = 0;
     roll(K_MOD, MOD_LEECH, MOD_GLASS, 0);
     roll(K_MOD, MOD_GLASS, NUM_MODS, 0);
@@ -387,7 +389,7 @@ void black_market_screen(void) BANKED {
     roll(K_MOD, MOD_LEECH, MOD_GLASS, 1);
     roll(K_MOD, MOD_GLASS, NUM_MODS, 1);
     roll(K_WEAPON, 0, NUM_WEAPONS, 1);
-    music_play(SONG_STORY);
+    music_play(SONG_SHOP);
     screen_on();
     choose_offer(1);
 }
@@ -397,6 +399,7 @@ void pit_screen(void) BANKED {
     screen_off();
     cls();
     gfx_menu_palettes();
+    music_play(SONG_SHOP);
     print(0, 0, "PIT / SAFE HOUSE");
     attr_rect(0, 0, 20, 1, 2);
     print(0, 2, "STRIKES   HEAT");
@@ -445,7 +448,7 @@ void bust_screen(void) BANKED {
     print(2, 13, "GIVE UP A MOD");
     if (!can_mod) attr_rect(2, 13, 17, 1, 6);
     print(2, 14, "RUN THE GAUNTLET");
-    music_play(SONG_BOSS);
+    music_play(SONG_RIVAL);
     screen_on();
     for (;;) {
         sel = menu_select(1, 12, 3, 2);

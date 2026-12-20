@@ -1,0 +1,14 @@
+Source: race-loop-bach-v2.mid
+Voices: 2
+Loop: on
+Length: 1433 vblank frames (23.99 s at 59.73 Hz)
+Tracker length: 360 rows, 4 ticks/row (about 24.11 s)
+Input notes: 243
+Notes folded into C2-B7: 0
+Notes dropped by voice reduction: 73
+Percussion notes dropped: 0
+Orders: 6
+Unique patterns: 13
+Silent voices: pulse2, noise
+Two-voice mode leaves pulse 2 and noise silent for sound effects.
+WAV preview is an approximation of Game Boy sound.

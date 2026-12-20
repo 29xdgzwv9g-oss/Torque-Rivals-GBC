@@ -27,10 +27,14 @@ CFLAGS   := -Isrc -Ibuild/gen $(EXTRA_CFLAGS)
 TILEFLAGS := -map -tiles_only -keep_duplicate_tiles -noflip -keep_palette_order -no_palettes -b 255
 
 SRC_C     := $(wildcard src/*.c)
+SONG_C    := $(wildcard src/songs/*.c)
 PORTRAITS := $(addprefix res/portraits/,vance.png sable.png hex.png static.png zero.png)
 GEN_C     := build/gen/font.c build/gen/ui.c build/gen/sprites.c build/gen/tracktiles.c \
              build/gen/title.c $(patsubst res/portraits/%.png,build/gen/portrait_%.c,$(PORTRAITS))
-OBJS      := $(patsubst src/%.c,build/obj/%.o,$(SRC_C)) $(patsubst build/gen/%.c,build/obj/gen_%.o,$(GEN_C))
+OBJS      := $(patsubst src/%.c,build/obj/%.o,$(SRC_C)) \
+             $(patsubst src/songs/%.c,build/obj/songs_%.o,$(SONG_C)) \
+             $(patsubst build/gen/%.c,build/obj/gen_%.o,$(GEN_C)) \
+             lib/hUGEDriver.o
 
 all: $(ROM)
 
@@ -57,7 +61,10 @@ build/gen/%.c: res/%.png | build/gen
 build/obj/gen_%.o: build/gen/%.c | build/obj
 	$(LCC) $(LCCFLAGS) $(CFLAGS) -c -o $@ $<
 
-build/obj/%.o: src/%.c src/*.h build/gen/balance.h $(GEN_C) | build/obj
+build/obj/%.o: src/%.c src/*.h src/songs/*.h build/gen/balance.h $(GEN_C) | build/obj
+	$(LCC) $(LCCFLAGS) $(CFLAGS) -c -o $@ $<
+
+build/obj/songs_%.o: src/songs/%.c src/songs/%.h src/hUGEDriver.h | build/obj
 	$(LCC) $(LCCFLAGS) $(CFLAGS) -c -o $@ $<
 
 $(ROM): $(OBJS)

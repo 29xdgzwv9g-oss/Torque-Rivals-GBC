@@ -1,0 +1,13 @@
+Source: kv331-tema-shop.mid
+Voices: 4
+Loop: on
+Length: 6879 vblank frames (115.17 s at 59.73 Hz)
+Tracker length: 861 rows, 8 ticks/row (about 115.32 s)
+Input notes: 478
+Notes folded into C2-B7: 0
+Notes dropped by voice reduction: 38
+Percussion notes dropped: 0
+Orders: 14
+Unique patterns: 43
+Harmony frames filled from bass: 487
+WAV preview is an approximation of Game Boy sound.

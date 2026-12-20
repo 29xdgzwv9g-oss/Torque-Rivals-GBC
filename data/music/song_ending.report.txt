@@ -1,0 +1,13 @@
+Source: bwv-anh-115-menuet.mid
+Voices: 4
+Loop: on
+Length: 2457 vblank frames (41.14 s at 59.73 Hz)
+Tracker length: 820 rows, 3 ticks/row (about 41.19 s)
+Input notes: 199
+Notes folded into C2-B7: 0
+Notes dropped by voice reduction: 2
+Percussion notes dropped: 0
+Orders: 13
+Unique patterns: 48
+Harmony frames filled from bass: 1932
+WAV preview is an approximation of Game Boy sound.

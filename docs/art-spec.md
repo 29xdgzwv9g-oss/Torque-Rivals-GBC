@@ -94,8 +94,11 @@ Anime style reads best with big eyes (index 1 with an index 3 highlight) and bol
 
 ## Music
 
-Songs are note lists in `src/music.c` (lead on channel 1, bass on channel 3).
-The ending minuet in `src/ending_minuet.h` also uses channel 2 harmony and channel 4 noise.
-Each pattern is pairs of `note, length-in-frames`, for example `N(nA,4),6` is A4 for 6 frames.
-If you compose in hUGETracker later, the player can be swapped for hUGEDriver
-(add `hUGEDriver` to `src/`, export songs as GBDK C, and call `hUGE_dosound()` in the vblank interrupt in `src/main.c`, where `music_update()` is called now).
+The game plays hUGEDriver songs. `src/music.c` starts a song and calls
+`hUGE_dosound()` from the vblank interrupt through `music_update()`.
+Races use two voices (pulse 1 and wave) so channels 2 and 4 stay free for
+sound effects. Title, menus, shop, rival/story scenes, and the ending use
+all four voices. MIDI sources and SOURCE notes live in `data/music/`.
+Convert a MIDI with the standalone tool
+https://github.com/29xdgzwv9g-oss/gbc-midi-converter (`--voices 2` or `4`,
+`--loop`), then place the generated `.c` in `src/songs/`.

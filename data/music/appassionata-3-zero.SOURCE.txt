@@ -1,0 +1,26 @@
+Piece: Piano Sonata No. 23 in F minor, Op. 57, "Appassionata," 3rd movement
+Composer: Ludwig van Beethoven (1770-1827)
+Beethoven died more than 70 years ago; the composition is public domain.
+
+MIDI file: appassionata-3-zero.mid
+Cropped from: appassionata-3.mid (see appassionata-3.SOURCE.txt)
+Crop: 0.00-48.00 s of the Mutopia MIDI, written with tools/crop_midi.py.
+Converted as a two-voice race loop so channels 2 and 4 stay free for effects.
+
+Role in Torque Rivals: darker two-voice Zero Point / final-race loop.
+
+Original MIDI:
+Original filename: LVB_Sonate_57_3.mid
+Source page: https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=937
+Direct MIDI: https://www.mutopiaproject.org/ftp/BeethovenLv/O57/LVB_Sonate_57_3/LVB_Sonate_57_3.mid
+Mutopia ID: Mutopia-2007/03/12-937
+
+Public-domain basis:
+- Mutopia piece page and RDF metadata list Copyright / licence: Public Domain.
+- The Mutopia PDF states that the typesetter placed the edition in the public domain.
+- Mutopia legal notes: a Public Domain dedication means the contributor's
+  contribution may be copied, changed, distributed, recorded, and performed.
+  https://www.mutopiaproject.org/legal.html
+
+This is a cropped Mutopia typeset MIDI of the public-domain score, not a
+modern copyrighted arrangement.

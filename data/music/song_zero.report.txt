@@ -1,0 +1,14 @@
+Source: appassionata-3-zero.mid
+Voices: 2
+Loop: on
+Length: 2867 vblank frames (48.00 s at 59.73 Hz)
+Tracker length: 957 rows, 3 ticks/row (about 48.07 s)
+Input notes: 585
+Notes folded into C2-B7: 39
+Notes dropped by voice reduction: 108
+Percussion notes dropped: 0
+Orders: 15
+Unique patterns: 30
+Silent voices: pulse2, noise
+Two-voice mode leaves pulse 2 and noise silent for sound effects.
+WAV preview is an approximation of Game Boy sound.

@@ -1,0 +1,14 @@
+Source: race-loop-mozart-v2.mid
+Voices: 2
+Loop: on
+Length: 956 vblank frames (16.01 s at 59.73 Hz)
+Tracker length: 240 rows, 4 ticks/row (about 16.07 s)
+Input notes: 107
+Notes folded into C2-B7: 0
+Notes dropped by voice reduction: 0
+Percussion notes dropped: 0
+Orders: 4
+Unique patterns: 9
+Silent voices: pulse2, noise
+Two-voice mode leaves pulse 2 and noise silent for sound effects.
+WAV preview is an approximation of Game Boy sound.
