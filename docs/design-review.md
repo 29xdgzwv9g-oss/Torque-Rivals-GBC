@@ -13,16 +13,16 @@ that doesn't serve that line was cut.
 | Lens | What was wrong | What it is now |
 | --- | --- | --- |
 | **Essential Experience** | You could finish a race without meeting anyone. The game is about combat, so an empty road is a failed race | Leave the pack behind and one of them lands on your tail in seconds |
-| **Meaningful Choices** | Three race cards that looked different and played alike | No map. One choice per race: which of three parts makes *this* car better |
+| **Meaningful Choices** | Three race cards that looked different and played alike | No map. One shop per race, and not enough Cred for all of it: a mod now, a tune-up, or save for the rare one? |
 | **Skill** | The slide boost was the best thing in the game, and it stopped at one | Slides chain to X4. Speed raises Lucky Strike odds, so good driving becomes good shooting |
 | **Fairness** | The Enforcer turned around and sat on you. Slicks piled up behind the leader | He chases from behind, warns, bursts, rests, leaves. One trap per rival, and you have two answers to it: turbo or a bullet |
 | **Chance** | Shots only ever hit or missed | Lucky Strike: a surprise that is always *good* for the player, with a limit on bad luck |
-| **Feedback** | Heat, Strikes and Bonds were three numbers with unclear effects | Flames bring the Enforcer. Strikes end the season. Hearts change the ending. One symbol, one meaning each |
-| **Simplicity / Complexity** | Map nodes, elites, markets, busts, curses, chassis | All gone. Race, pick, story, race |
-| **Challenge** | Rivals fell behind as your car improved | They keep up a little better each race and forgive a little less |
+| **Feedback** | Heat, Strikes and Bonds were three numbers with unclear effects | Flames bring the Enforcer. Hearts change the ending. Cred buys parts. One symbol, one meaning each. Strikes are gone |
+| **Simplicity / Complexity** | Map nodes, elites, markets, busts, curses, chassis | All gone. Race, story, shop, race |
+| **Challenge** | Rivals quietly matched your car's speed, so upgrades felt like nothing | Rivals level up on their own fixed schedule. What you buy is a real lead over it |
 | **Story Machine** | Events were odd one-liners with a stat change | One story with a beginning, a turn (Zero takes her) and a choice. Four endings |
 | **Character** | Two leads split the story, so neither had one | You are Vance. Sable is the rival, the reason and, if you earned it, the ally |
-| **Endogenous Value** | Cred bought things you were often forced to take | Parts are free. Cred buys a *second look*, and saying no pays |
+| **Endogenous Value** | Cred bought almost nothing, so it only piled up | Everything costs Cred: parts, tune-ups, and being good to Sable. Zero can buy you with it |
 | **The Hero's Journey** | None | New guy, rivals, loss, showdown. Zero is Bowser. That's fine |
 
 One caution from the **Character** lens: "rescue the girl" is a cliché because it
@@ -61,7 +61,7 @@ In the order I'd fix them.
 ## For the Unreal version
 
 Worth carrying over: the slide chain, Lucky Strike on speed, the Enforcer's
-chase-warn-burst-rest rhythm, and one part per race. If you
+chase-warn-burst-rest rhythm, and one shop per race. If you
 want the *Crash 'N Burn* feel of drivers with faces and attitude, the heart
 system gives you somewhere to put them. Leave the 20-character text and the ten-race season here: both exist
 because of the cartridge.

@@ -12,7 +12,7 @@
 #define NUM_TRACKS    9
 #define FINAL_RACE    (NUM_RACES - 1)
 #define ZERO_POINT    (NUM_TRACKS - 1)
-#define MAX_STRIKES   3
+#define MAX_PLUS      3      /* New Game + gets harder this many times */
 #define MAX_HEARTS    6
 #define HEARTS_ALLY   3      /* Sable stops shooting at you, and turns on Zero */
 #define HEARTS_LOVE   5      /* the best ending */
@@ -22,7 +22,7 @@
 /* You are always Vance. The car is the play style. */
 enum { RIDE_CROSSFIRE, RIDE_BRUTE, RIDE_STILETTO, RIDE_VOLT };
 
-/* One race, one choice, sometimes a scene. */
+/* Race, sometimes a scene, then the garage. */
 enum { STEP_RACE, STEP_GARAGE, STEP_STORY, STEP_END };
 
 /* A twist changes one rule, so nine circuits can fill a longer season. */
@@ -37,7 +37,7 @@ enum { PRIZE_NONE, PRIZE_SABLE, PRIZE_THRONE };
 
 enum { W_BLASTER, W_MISSILE, W_MINES, W_EMP, W_OIL, W_RAIL, NUM_WEAPONS };
 
-/* Common, then rare, then risky: the garage rolls each range separately. */
+/* Common, then rare, then risky: each range has its own price. */
 enum {
     MOD_RICOCHET, MOD_DICE, MOD_OVERCLOCK, MOD_NITRO, MOD_SLIPSTREAM, MOD_LONGBURN,
     MOD_SPIKE, MOD_SCRAP, MOD_GHOST,
@@ -53,7 +53,7 @@ enum { CLASS_ATTACK, CLASS_SPEED, CLASS_ARMOR, NUM_CLASSES };
 
 /* Tune-ups never use a slot. */
 enum { CH_ENGINE, CH_PLATING, CH_TIRES, CH_RACK, NUM_TUNES };
-#define MAX_TUNE_LEVEL 3
+#define MAX_TUNE_LEVEL 6
 
 enum { P_VANCE, P_SABLE, P_HEX, P_STATIC, P_ZERO, NUM_PORTRAITS };
 
@@ -72,7 +72,7 @@ uint8_t player_armor(void);
 
 /* The whole season is rolled when it starts, then saved at every step. */
 typedef struct {
-    uint8_t ride, race, strikes, hearts;
+    uint8_t ride, race, retries, hearts;
     uint16_t cred, score;
     uint8_t bet, prize;
     uint8_t weapon[2], mods[MAX_MODS], tune[NUM_TUNES];
@@ -97,6 +97,7 @@ typedef struct {
     uint8_t  race_song;            /* 0 = changes every act, 1..3 = fixed */
     uint8_t  has_run;
     RunState run;
+    RunState champ;                /* the car that beat Zero, for New Game + */
     uint8_t  checksum;
 } SaveData;
 
@@ -138,6 +139,7 @@ void print(uint8_t x, uint8_t y, const char *s);
 void print_num(uint8_t x, uint8_t y, uint16_t n, uint8_t width);
 const char *print_wrap(uint8_t x, uint8_t y, uint8_t w, uint8_t h, const char *s);
 void put_tile(uint8_t x, uint8_t y, uint8_t tile);
+void put_icon(uint8_t x, uint8_t y, uint8_t icon, uint8_t pal);
 void fill_area(uint8_t x, uint8_t y, uint8_t w, uint8_t h, uint8_t tile);
 void attr_rect(uint8_t x, uint8_t y, uint8_t w, uint8_t h, uint8_t attr);
 void draw_box(uint8_t x, uint8_t y, uint8_t w, uint8_t h);

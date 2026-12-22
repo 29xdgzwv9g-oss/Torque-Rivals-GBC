@@ -5,7 +5,16 @@
 """
 import io
 
+import json
+from pathlib import Path
+
 from gbtest import *
+
+BALANCE = json.loads((Path(__file__).parents[1] / "data/balance.json").read_text())
+PRICE, PAY, AI, CAR_DATA = (BALANCE[k] for k in ("price", "pay", "ai", "car"))
+
+CURSOR = 69             # UI_CURSOR
+W_RAIL = 5
 
 
 def new_game():
@@ -34,98 +43,111 @@ def new_game():
         assert twists[0] == twists[9] == CLEAR and all(1 <= t <= 5 for t in twists[1:9])
         assert all(x != y for x, y in zip(twists, twists[1:])) and PATROL not in twists[:3]
         g.press("b")
-        g.expect("MISSILE", 2)
+        g.expect("MISSILE", 1)
         g.press("b")
-        g.expect("GOAL: FINISH TOP 3", 6)
+        g.expect("FINISH TOP 3", 6)
 
 
-def one_choice():
-    """Race > Results > Garage > (story) > next race, nothing else in between."""
-    with resume(race=1) as g:                   # race 2 has no scene after it
+def loop():
+    """Race > Results > (story) > Garage > next race; a lost race is run again."""
+    with resume(race=1, cred=[10, 0]) as g:     # race 2 has no scene after it
         g.start_race()
-        g.finish(2)
+        g.finish(2, 0)
         g.press("a")
-        g.expect("PICK 1 PART", 0)
-        g.press("a")
-        g.tick(60)
-        g.expect("GOAL:")
-        assert g.run("race") == 2 and not g.run("strikes")
+        g.expect("GARAGE", 0)
+        assert g.run("cred") == 10 + PAY["second"] and g.run("race") == 2
+        g.expect("NEXT RACE", 13)
+        leave(g)
+        assert g.run("race") == 2 and not g.run("retries")
     with resume(race=0) as g:                   # race 1 has one
         g.start_race()
         g.finish(3)
         g.press("a")
-        g.expect("PICK 1 PART", 0)
-        g.press("b")
         g.expect("SABLE", 1)
+        choose(g, 2)
+        g.press("a")
+        g.expect("GARAGE", 0)
+        assert g.run("race") == 1
+    with resume(race=6, cred=[0, 0]) as g:      # act three wants the top two
+        g.expect("FINISH TOP 2", 6)
+        g.start_race()
+        g.mem[SYM["_race_bounty"]] = 40
+        g.finish(3, 2)
+        g.expect("TRY AGAIN", 13)
+        assert g.run("cred") == PAY["third"] + 40  # you keep what you earned
+        g.press("a")
+        g.expect("RACE AGAIN", 13)
+        leave(g)
+        assert g.run("race") == 6 and g.run("retries") == 1
+        assert not any("STRIKE" in g.text(y) for y in range(18))
+
+
+def leave(g):
+    """Go up from the first shelf row to the last one, and out."""
+    while g.mem[0, 0x9800 + 13 * 32] != CURSOR:
+        g.press("up")
+    g.press("a")
+    g.expect("A:RACE!", 17)
+
+
+def tunes(g):
+    a = SYM["_run"] + RUN["tune"]
+    return list(g.mem[a:a + 4])
 
 
 def garage():
-    """You can always say no: skip, back out of a swap, restock."""
+    """Cred buys parts; prices climb; you can swap, back out, or buy nothing."""
     full = [RICOCHET, NITRO, SPIKE]
-    with resume(step=GARAGE, race=1, place=1, mods=full, cred=[120, 0]) as g:
-        g.expect("RARE PART", 1)
-        g.expect("SLOTS FULL", 10)
+    with resume(step=GARAGE, race=1, mods=full, cred=[244, 1]) as g:
+        price = int(g.text(2)[17:])
+        assert price == PRICE["common"]                     # the top row is always a common mod
         g.press("a")
         g.expect("TAKE OFF:", 6)
-        g.press("down", "b")
-        assert g.mods() == full
-        g.expect("SKIP", 17)
-        shelf = [g.text(y) for y in (2, 3, 4)]
-        g.press("select")
-        assert g.run("cred") == 70 and [g.text(y) for y in (2, 3, 4)] != shelf
-        g.press("select")                       # the second restock costs 100
-        assert g.run("cred") == 70
-        state = io.BytesIO()
-        g.pb.save_state(state)
         g.press("b")
-        assert g.mods() == full and g.run("cred") == 110
-        g.expect("GOAL:")
-        state.seek(0)
-        g.pb.load_state(state)
+        assert g.mods() == full and g.run("cred") == 500
         g.press("a", "down", "a")
-        g.tick(60)
         mods = g.mods()
-        assert mods[0] == RICOCHET and mods[2] == SPIKE and mods[1] >= TWIN
-    with resume(step=GARAGE, race=1, place=3) as g:
-        for _ in range(3):
-            if "TUNE" in next(g.text(y) for y in (2, 3, 4) if "^" in g.text(y)[0]):
-                break
-            g.press("down")
-        g.expect("NEVER USES A SLOT", 10)
+        left = 500 - price
+        assert g.run("cred") == left and mods[0] == RICOCHET and mods[1] != NITRO
+        g.expect("SOLD", 2)
         g.press("a")
-        g.tick(60)
-        a = SYM["_run"] + RUN["tune"]
-        assert sum(g.mem[a:a + 4]) == 1 and g.mods() == [255] * 3
+        assert g.run("cred") == left            # sold means sold
+        g.press("down", "down", "down")
+        name = g.text(5)[3:14].strip()
+        g.expect("REPLACES", 16)
+        g.press("a", "b")
+        g.expect("MY CAR", 0)
+        assert name in g.text(1)
+        g.press("b")
+        cred = g.run("cred")
+        tune, step = PRICE["tune"], PRICE["tune_step"]
+        assert cred >= 2 * tune + step + PRICE["restock"]
+        g.press("down", "a", "a")               # the second level costs more
+        cred -= 2 * tune + step
+        assert tunes(g) == [2, 0, 0, 0] and g.run("cred") == cred
+        assert int(g.text(7)[17:]) == tune + 2 * step
+        shelf = g.text(3)
+        g.press("down", "down", "down", "down", "a")
+        assert g.text(3) != shelf and "SOLD" not in g.screen() and g.run("cred") == cred - PRICE["restock"]
+        leave(g)
+    with resume(step=GARAGE, race=1, cred=[30, 0], tune=[6, 0, 0, 0]) as g:
+        g.expect("MAX", 7)
+        g.press("a", *["down"] * 4, "a", "down", "a")
+        assert g.run("cred") == 30 and g.mods() == [255] * 3 and tunes(g) == [6, 0, 0, 0]
 
 
-def strikes():
-    """A lost race costs a strike and is run again; an act clears one."""
-    with resume(race=2, strikes=1) as g:
-        g.start_race()
-        g.finish(4)
-        g.expect("RUN THIS RACE AGAIN", 15)
-        g.press("a")
-        g.expect("GOAL:")
-        assert g.run("race") == 2 and g.run("strikes") == 2
-        g.start_race()
-        g.finish(3)
-        g.expect("-1 STRIKE", 15)
-        assert g.run("strikes") == 1
-    with resume(race=8, strikes=2) as g:
-        g.start_race()
-        g.finish(2)
-        g.expect("STRIKES WIPED", 15)
-        assert g.run("strikes") == 0            # three real tries at Zero
-    with resume(race=6, strikes=2) as g:        # act three wants the top two
-        g.expect("FINISH TOP 2", 6)
-        g.start_race()
-        g.finish(3)
-        g.expect("STRIKE THREE", 14)
-        g.press("a")
-        g.expect("STATIC", 1)
-        g.press("a")
-        g.expect("NEW GAME", 11)
-        assert not g.mem[SYM["_save"] + SAVE["has_run"]]
+def levels():
+    """Tune-ups change the car, and rivals level up race by race."""
+    def stats(car, **kw):
+        with resume(**kw) as g:
+            g.start_race()
+            return g.car(car, "base_top"), g.car(car, "hp_max"), g.car(car, "ammo_max")
+    base, tuned = stats(0, race=0), stats(0, race=0, tune=[6, 6, 6, 6])
+    assert [b - a for a, b in zip(base, tuned)] == [
+        6 * CAR_DATA[k] for k in ("engine_step", "plating_step", "rack_step")]
+    order = [stats(1, race=r) for r in (0, 3, 6)]   # car 1 is Sable until race 7
+    assert order[0][0] < order[1][0] < order[2][0] and order[0][1] < order[1][1] < order[2][1]
+    assert stats(1, race=0, plus=2)[0] == order[0][0] + 2 * AI["plus_speed"]
 
 
 def choose(g, n):
@@ -136,32 +158,35 @@ def choose(g, n):
 
 def story():
     """Every scene, its effects, and a grayed-out choice you cannot afford."""
-    for race, hearts, n, after in ((0, 0, 0, 1), (2, 1, 0, 2), (5, 4, 0, 5), (5, 4, 2, 3),
-                                   (5, 1, 0, 2), (6, 3, 2, 1), (8, 4, 0, 4)):
-        with resume(step=STORY, race=race, hearts=hearts) as g:
+    for race, hearts, n, after, cred in (
+            (0, 0, 0, 1, 450), (2, 1, 0, 3, 380), (2, 1, 1, 2, 500), (5, 4, 0, 6, 200),
+            (5, 4, 2, 3, 700), (5, 1, 0, 2, 500), (6, 3, 2, 1, 750),
+            (8, 4, 0, 4, 500), (8, 4, 1, 4, 1000)):
+        with resume(step=STORY, race=race, hearts=hearts, cred=[244, 1]) as g:
             choose(g, n)
-            assert g.run("hearts") == after, (race, n, g.run("hearts"))
-    with resume(step=STORY, race=2, hearts=1) as g:
-        choose(g, 1)                            # no mod to give
-        g.expect("A:CHOOSE", 17)
-    with resume(step=STORY, race=2, hearts=1, mods=[NITRO, DICE, 255]) as g:
-        choose(g, 1)
-        assert g.run("hearts") == 3 and g.mods() == [NITRO, 255, 255]
+            assert (g.run("hearts"), g.run("cred")) == (after, cred), (race, n)
+            for _ in range(8):
+                if "GARAGE" in g.text(0):
+                    break
+                told = "WON'T SHOOT" in g.screen().replace("\n", " ") or "SHOOT AT YOU" in g.screen()
+                g.press("a")
+            g.expect("GARAGE", 0)               # there is always time to spend it
+            if hearts == 1 and after == 3:
+                assert told                     # she says so when she becomes an ally
     with resume(step=STORY, race=0, cred=[20, 0]) as g:
         choose(g, 0)
         g.expect("A:CHOOSE", 17)
         assert g.run("cred") == 20
-    with resume(step=STORY, race=8, hearts=2) as g:
-        choose(g, 0)
-        g.press("a")
-        g.expect("MY DEBT")
-    with resume(step=STORY, race=8, hearts=3) as g:
-        choose(g, 0)
-        g.press("a")
-        g.expect("I'M ON YOUR")
-        g.press("a")
+    for hearts, line in ((2, "CLEAR MY"), (3, "HOTWIRED")):
+        with resume(step=STORY, race=8, hearts=hearts) as g:
+            choose(g, 0)
+            g.press("a")
+            g.expect(line)
+    with resume(race=9, hearts=3) as g:
         g.expect("FINAL: ZERO", 0)
-        g.expect("ON YOUR SIDE")
+        g.expect("WON'T SHOOT")
+    with resume(race=1, hearts=2) as g:
+        g.expect("MISSILE+OIL")
 
 
 def bets():
@@ -179,7 +204,6 @@ def bets():
         assert g.run("hearts") == 1
     for kills, hearts in ((1, 2), (2, 4)):
         with resume(race=7, hearts=2, bet=2) as g:
-            g.expect("SABLE IS AT ZERO", 11)
             assert 0 not in g.mem[SYM["_race_rival"]:SYM["_race_rival"] + 3]
             g.start_race()
             g.finish(1, kills)
@@ -190,7 +214,7 @@ def bets():
             g.start_race()
             assert g.car(ENF, "state") == RACING
             g.finish(place)
-            assert g.mem[0, 0xA200 + 5] == cars  # saved before you press A
+            assert g.mem[0, 0xA300 + 5] == cars  # saved before you press A
 
 
 def endings():
@@ -211,7 +235,8 @@ def endings():
                     break
                 g.press("a")
             g.expect("CHAMPION", 4)
-            g.expect("NEW GAME + OPEN", 14)
+            g.expect("NEW GAME + OPEN", 15)
+            g.expect("RETRIES", 13)
             g.press("a")
             assert ("STATIC" in g.text(1)) == (bit != 0)
             while "NEW GAME" not in g.text(11):
@@ -222,18 +247,38 @@ def endings():
 
 
 def plus():
-    """New Game + reverses every circuit."""
-    ram = battery(won=1, plus=1)
-    with Game(ram) as g:
-        g.press("up", "a")
-        g.expect("PICK YOUR CAR", 0)
-        g.press("a")
-        while "GOAL:" not in g.text(6):
+    """New Game + keeps the winning car, reverses the tracks and gets harder."""
+    champ = dict(ride=BRUTE, front=W_RAIL, rear=2, mods=[TWIN, LEECH, 255], tune=[4, 3, 2, 1],
+                 cred=[44, 1], race=9, hearts=6, retries=5, prize=1)
+    for level, after in ((0, 1), (1, 2), (3, 3)):
+        with Game(battery(won=1, plus_unlocked=1, champ=dict(champ, plus=level))) as g:
+            g.mem[SYM["_save"] + SAVE["has_run"]] = 0
+            g.press(*["up"] * 1, "a")
+            g.expect("KEEP YOUR CAR", 3)
+            g.expect(f"LEVEL {after} OF 3", 13)
             g.press("a")
-        a = SYM["_run"] + RUN["track"]
-        flags = [t >> 7 for t in g.mem[a:a + 10]]
-        assert g.run("plus") == 1 and flags == [1] * 8 + [0, 1]
-        g.expect("REVERSE", 3)
+            g.expect("HARBOR LOOP REVERSE", 3)
+            assert (g.run("plus"), g.run("ride"), g.run("front"), g.run("cred")) == (after, BRUTE, W_RAIL, 300)
+            assert g.mods() == [TWIN, LEECH, 255] and tunes(g) == [4, 3, 2, 1]
+            assert not (g.run("race") or g.run("hearts") or g.run("retries") or g.run("prize"))
+            a = SYM["_run"] + RUN["track"]
+            assert [t >> 7 for t in g.mem[a:a + 10]] == [1] * 8 + [0, 1]
+    with Game(battery(won=1, plus_unlocked=1)) as g:    # won before cars were kept
+        g.press("up", "a")
+        g.expect("START WITH 500", 3)
+        g.press("a")
+        g.expect("PICK YOUR CAR", 0)
+    with resume(race=9, prize=1, tune=[1, 2, 3, 4], mods=[NITRO, 255, 255]) as g:
+        g.start_race()
+        g.finish(1)
+        for _ in range(12):
+            g.press("a")
+            if "NEW GAME" in g.text(11):
+                break
+        g.press("down", "a")
+        g.expect("KEEP YOUR CAR", 3)
+        g.press("a")
+        assert tunes(g) == [1, 2, 3, 4] and g.mods() == [NITRO, 255, 255]
 
 
 def saves():
@@ -246,16 +291,26 @@ def saves():
     old[0x100:0x140] = v3
     with Game(old) as g:
         s = SYM["_save"]
-        assert g.mem[s + 4:s + 12] == [4, 15, 0, 10, 5, 0, 1, 1]
+        assert g.mem[s + 4:s + 12] == [5, 15, 0, 10, 5, 0, 1, 1]
         assert g.word(s + 12) == 1295 and not g.mem[s + SAVE["has_run"]]
         assert bytes(g.mem[0, 0xA100:0xA140]) == bytes(v3)      # untouched
+    v4 = bytearray(98)                          # the first public version
+    v4[:12] = b"TRQ1" + bytes([4, 15, 5, 7, 2, 1, 1, 1])
+    v4[12:14] = bytes([15, 5])
+    v4[50:52] = bytes([2, 1])
+    v4[-1] = checksum(v4[:-1])
+    old[0x200:0x200 + 98] = v4
+    with Game(old) as g:
+        s = SYM["_save"]
+        assert g.mem[s + 4:s + 12] == [5, 15, 5, 7, 2, 1, 1, 1] and g.word(s + 12) == 1295
+        assert g.mem[s + 50] == 2 and not g.mem[s + SAVE["has_run"]]
     v1 = bytearray(55)
     v1[:12] = b"TRQ1" + bytes([1, 15, 7, 9, 2, 1, 1, 0])
     v1[-1] = checksum(v1[:-1])
     old = bytearray(8192)
     old[:55] = v1
     with Game(old) as g:
-        assert g.mem[SYM["_save"] + 4:SYM["_save"] + 12] == [4, 7, 0, 9, 2, 1, 1, 0]
+        assert g.mem[SYM["_save"] + 4:SYM["_save"] + 12] == [5, 7, 0, 9, 2, 1, 1, 0]
     shelves = []
     for _ in range(2):
         with resume(step=GARAGE, race=3, place=1) as g:
@@ -272,13 +327,13 @@ def text_fits():
     for race in range(10):
         twist = [CLEAR] * 10
         twist[race] = race % 6
-        with resume(race=race, hearts=3, bet=1 + race % 3, twist=twist, strikes=2,
-                    mods=[race, race + 3, race + 6], tune=[3, 3, 3, 3]) as g:
+        with resume(race=race, hearts=3, bet=1 + race % 3, twist=twist, retries=2,
+                    mods=[race, race + 3, race + 6], tune=[6, 6, 6, 6]) as g:
             clean(g)
             g.press("b")
             clean(g)
     for race, place, bet in ((2, 1, 1), (2, 4, 0), (7, 1, 2), (4, 1, 3), (9, 1, 0)):
-        with resume(race=race, bet=bet, strikes=1, twist=[CLEAR, RAIN, BOUNTY, RAIN, BOUNTY] * 2) as g:
+        with resume(race=race, bet=bet, twist=[CLEAR, RAIN, BOUNTY, RAIN, BOUNTY] * 2) as g:
             g.start_race()
             g.mem[SYM["_race_bounty"]] = 200
             g.sym("race_lucky", 9)
@@ -287,7 +342,7 @@ def text_fits():
     for seed in range(12):
         with resume(step=GARAGE, race=3, place=1 + seed % 2, seed=[seed * 9 + 1, seed],
                     mods=[[255] * 3, [seed % 16, 255, 255]][seed & 1]) as g:
-            for _ in range(3):
+            for _ in range(10):
                 clean(g)
                 g.press("down")
     with Game() as g:
@@ -301,4 +356,4 @@ def text_fits():
 
 
 if __name__ == "__main__":
-    main([new_game, one_choice, garage, strikes, story, bets, endings, plus, saves, text_fits])
+    main([new_game, loop, garage, levels, story, bets, endings, plus, saves, text_fits])

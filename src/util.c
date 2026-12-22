@@ -125,6 +125,12 @@ void put_tile(uint8_t x, uint8_t y, uint8_t tile) {
     set_bkg_tile_xy(x, y, tile);
 }
 
+/* Icons live in VRAM bank 1, so no other screen can overwrite them. */
+void put_icon(uint8_t x, uint8_t y, uint8_t icon, uint8_t pal) {
+    set_bkg_tile_xy(x, y, icon);
+    attr_rect(x, y, 1, 1, pal | 0x08);
+}
+
 const char *print_wrap(uint8_t x, uint8_t y, uint8_t w, uint8_t h, const char *s) {
     uint8_t line = 0, col = 0, len, i;
     while (*s) {

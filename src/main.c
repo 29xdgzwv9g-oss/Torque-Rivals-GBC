@@ -88,33 +88,42 @@ uint8_t goal_place(void) {
     return run.race == FINAL_RACE ? 1 : run.race >= 6 ? 2 : 3;
 }
 
-static void new_run(uint8_t ride, uint8_t plus) {
-    uint8_t i;
+static void new_run(uint8_t ride) {
     memset(&run, 0, sizeof(run));
-    run.plus = plus;
     run.ride = ride;
     run.weapon[FRONT] = rides[ride].front;
     run.weapon[REAR] = rides[ride].rear;
-    for (i = 0; i < MAX_MODS; i++) run.mods[i] = NO_ITEM;
+    memset(run.mods, NO_ITEM, MAX_MODS);
     run.cred = 60;
+}
+
+/* New Game + keeps the winning car and its Cred, and raises the level. */
+static void plus_run(void) {
+    uint8_t level = save.champ.plus < MAX_PLUS ? save.champ.plus + 1 : MAX_PLUS;
+    run = save.champ;
+    run.race = run.retries = run.hearts = run.bet = run.prize = run.step = 0;
+    run.score = 0;
+    run.plus = level;
+}
+
+static void begin_run(void) {
     season_start();
     run.seed = (uint16_t)rng() << 8;
     run.seed |= rng();
     if (save.runs_played < 255) save.runs_played++;
 }
 
-static void end_run(uint8_t won) {
+static void end_run(void) {
     save.has_run = 0;
     if (run.score > save.best_score) save.best_score = run.score;
-    if (won) {
-        if (save.runs_won < 255) save.runs_won++;
-        save.plus_unlocked = 1;
-    }
+    if (save.runs_won < 255) save.runs_won++;
+    save.plus_unlocked = 1;
+    save.champ = run;
     save_write();
 }
 
-/* Race, one garage choice, sometimes a scene, next race. A failed race goes
-   straight back to its own start line. */
+/* Race, sometimes a scene, garage, next race. A failed race goes through
+   the garage and back to its own start line. */
 static void play_run(void) {
     for (;;) {
         checkpoint();
@@ -129,8 +138,8 @@ static void play_run(void) {
             run.result = results_screen();
             run.seed = (uint16_t)rng() << 8;
             run.seed |= rng();
-            run.step = run.result == RESULT_RETRY ? STEP_RACE :
-                       run.result == RESULT_NEXT ? STEP_GARAGE : STEP_END;
+            run.step = run.result == RESULT_RETRY ? STEP_GARAGE :
+                       run.result == RESULT_NEXT ? STEP_STORY : STEP_END;
             /* Persist the outcome while Results is visible, even if the
                player powers off before pressing A. */
             checkpoint();
@@ -138,18 +147,17 @@ static void play_run(void) {
             sfx(SFX_OK);
             break;
         case STEP_GARAGE:
-            garage_screen();
-            run.step = STEP_STORY;
+            garage_screen(run.result == RESULT_RETRY);
+            run.step = STEP_RACE;
             break;
         case STEP_STORY:
             story_event();
             run.race++;
-            run.step = STEP_RACE;
+            run.step = STEP_GARAGE;
             break;
         default:
-            if (run.result == RESULT_WON) story_ending();
-            else story_defeat();
-            end_run(run.result == RESULT_WON);
+            story_ending();
+            end_run();
             return;
         }
     }
@@ -181,11 +189,25 @@ void main(void) {
     while (1) {
         uint8_t pick = title_screen();
         switch (pick) {
-        case TITLE_NEW:
         case TITLE_PLUS:
+            if (!plus_screen()) break;
+            /* A win from an older version has no saved car: pick one. */
+            if (save.champ.step == STEP_END) {
+                plus_run();
+                begin_run();
+                play_run();
+                break;
+            }
+            /* fall through */
+        case TITLE_NEW:
             i = ride_select();
             if (i == NO_ITEM) break;
-            new_run(i, pick == TITLE_PLUS);
+            new_run(i);
+            if (pick == TITLE_PLUS) {
+                run.plus = 1;
+                run.cred = 500;
+            }
+            begin_run();
             story_intro();
             play_run();
             break;

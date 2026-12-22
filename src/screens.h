@@ -4,10 +4,11 @@
 #include "common.h"
 
 enum { TITLE_NEW, TITLE_PLUS, TITLE_CONTINUE, TITLE_HELP, TITLE_RECORDS, TITLE_OPTIONS };
-enum { RESULT_NEXT, RESULT_RETRY, RESULT_GAMEOVER, RESULT_WON };
+enum { RESULT_NEXT, RESULT_RETRY, RESULT_WON };
 
 uint8_t title_screen(void) BANKED;
 uint8_t ride_select(void) BANKED;
+uint8_t plus_screen(void) BANKED;
 void help_screen(void) BANKED;
 void season_start(void) BANKED;
 void race_intro_screen(void) BANKED;

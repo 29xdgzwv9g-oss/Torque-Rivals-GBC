@@ -7,11 +7,6 @@
 static const char * const names[NUM_RIVALS] = {
     "SABLE", "RAZOR", "JINX", "KAGE", "BLITZ", "ZERO"
 };
-/* One plain warning each, shown before the race. Max 13 characters. */
-static const char * const traits[NUM_RIVALS] = {
-    "MISSILES, OIL", "RAMS YOU", "DROPS OIL", "LONG SHOTS", "EMP BLASTS", "ALL OF IT"
-};
-
 static const RivalStats stats[NUM_RIVALS] = RIVALS_INIT;
 
 void rival_stats(uint8_t id, RivalStats *out) BANKED {
@@ -20,10 +15,6 @@ void rival_stats(uint8_t id, RivalStats *out) BANKED {
 
 void rival_name(uint8_t id, char *out) BANKED {
     str_copy(out, names[id]);
-}
-
-void rival_trait(uint8_t id, char *out) BANKED {
-    str_copy(out, id == RIVAL_SABLE && run.hearts >= HEARTS_ALLY ? "ON YOUR SIDE" : traits[id]);
 }
 
 /* Sable races you all season, except while Zero holds her (races 8 and 9). */

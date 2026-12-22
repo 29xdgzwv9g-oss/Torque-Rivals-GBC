@@ -86,10 +86,10 @@ uint8_t title_screen(void) BANKED {
 static const char * const ride_names[NUM_RIDES] = { "CROSSFIRE", "BRUTE", "STILETTO", "VOLT" };
 static const char * const ride_class[NUM_RIDES] = { "ALL-ROUNDER", "ARMY TANK", "SPEED FREAK", "HACKER" };
 static const char * const ride_perk[NUM_RIDES] = {
-    "EVERY HIT YOU LAND FILLS YOUR TURBO.",
-    "RAM CARS TO WRECK THEM. NOTHING SLOWS YOU.",
-    "SLIDE BOOSTS CHARGE ALMOST TWICE AS FAST.",
-    "LUCKY STRIKES HIT FAR MORE OFTEN.",
+    "HITS FILL YOUR TURBO.",
+    "RAM CARS TO WRECK THEM.",
+    "QUICKER SLIDE BOOSTS.",
+    "MORE LUCKY STRIKES.",
 };
 
 static void draw_ride(uint8_t d) {
@@ -106,7 +106,7 @@ static void draw_ride(uint8_t d) {
     attr_rect(8, 2, 11, 1, 2);
     attr_rect(8, 3, 11, 1, locked ? 5 : 3);
     if (locked) {
-        print_wrap(1, 6, 18, 4, "AFTER RACE 4, TAKE HEX'S JOB AND FINISH TOP 2.");
+        print_wrap(1, 6, 18, 4, "TAKE HEX'S JOB AFTER RACE 4.");
         return;
     }
     for (i = 0; i < 4; i++) {
@@ -154,19 +154,40 @@ uint8_t ride_select(void) BANKED {
     }
 }
 
+/* ---------------------------------------------------------------- new game + */
+uint8_t plus_screen(void) BANKED {
+    begin_screen();
+    title_bar("NEW GAME +");
+    print_wrap(1, 3, 18, 3, save.champ.step == STEP_END ?
+               "KEEP YOUR CAR, PARTS AND CRED." : "START WITH 500 CRED.");
+    print_wrap(1, 6, 18, 2, "EVERY TRACK RUNS BACKWARD.");
+    print_wrap(1, 9, 18, 2, "RIVALS ARE FASTER AND TOUGHER.");
+    attr_rect(1, 3, 18, 2, 4);
+    attr_rect(1, 9, 18, 2, 5);
+    print(1, 13, "LEVEL");
+    print_num(7, 13, save.champ.step != STEP_END ? 1 :
+              save.champ.plus < MAX_PLUS ? save.champ.plus + 1 : MAX_PLUS, 1);
+    print(8, 13, " OF " STR(MAX_PLUS));
+    attr_rect(1, 13, 18, 1, 2);
+    print(0, 17, "A:START       B:BACK");
+    screen_on();
+    if (wait_button() & J_B) { sfx(SFX_MOVE); return 0; }
+    sfx(SFX_OK);
+    return 1;
+}
+
 /* ---------------------------------------------------------------- how to play */
 static const char * const help_titles[] = { "CONTROLS", "GO FASTER", "HIT HARDER", "THE SEASON" };
 static const char * const help_pages[] = {
-    "A      GAS\n\nPAD    STEER\n\nB      FIRE GUN\n\n"
-    "DOWN   DROP A TRAP\n\nUP     TURBO\n\nTURBO IS READY WHEN THE T BAR IS GOLD.",
-    "SLIDE BOOST: AT SPEED, HOLD A TURN. WHEN SPARKS TURN GOLD, LET GO.\n\n"
-    "LINK SLIDES FOR BIGGER BOOSTS. WALLS BREAK THE LINK.\n\n"
-    "TURBO CUTS THROUGH OIL.",
-    "LUCKY STRIKE: A SHOT CAN CURVE IN FOR X2 DAMAGE. SPEED MAKES LUCK.\n\n"
-    "A WRECK FILLS TURBO AND ADDS A FLAME. AT 3 FLAMES THE ENFORCER HUNTS YOU.",
-    "HIT THE GOAL OR TAKE A STRIKE AND RERUN IT. 3 STRIKES AND YOU'RE OUT.\n\n"
-    "AFTER EACH RACE, PICK ONE PART.\n\n"
-    "WIN SABLE'S HEARTS TO CHANGE THE ENDING.",
+    "A      GAS\n\nPAD    STEER\n\nB      SHOOT\n\nDOWN   DROP TRAP\n\nUP     TURBO\n\nTURBO IS READY WHEN T IS GOLD.",
+    "SLIDE BOOST\nHOLD A TURN. LET GO ON GOLD SPARKS.\n\n"
+    "CHAIN\nSLIDE AGAIN SOON FOR A BIGGER BOOST.\n\n"
+    "TURBO\nCUTS THROUGH OIL.",
+    "LUCKY STRIKE\nA NEAR MISS CAN HIT FOR DOUBLE. GO FAST FOR MORE LUCK.\n\n"
+    "WRECKS\nFILL YOUR TURBO. 3 WRECKS CALL THE ENFORCER.",
+    "EARN CRED\nPLACES AND WRECKS PAY.\n\n"
+    "SPEND IT\nTUNE YOUR CAR AFTER EVERY RACE. RIVALS GET FASTER TOO.\n\n"
+    "LOSE?\nRACE IT AGAIN.",
 };
 
 void help_screen(void) BANKED {

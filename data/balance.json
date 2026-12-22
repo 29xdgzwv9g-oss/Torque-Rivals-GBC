@@ -22,9 +22,9 @@
     "rail":    {"damage": 5, "cooldown": 28}
   },
   "car": {
-    "base_speed": 181, "speed_step": 9, "engine_step": 12,
-    "base_armor": 10, "armor_step": 4, "plating_step": 4,
-    "base_ammo": 6, "ammo_step": 2, "rack_step": 3,
+    "base_speed": 181, "speed_step": 9, "engine_step": 7,
+    "base_armor": 10, "armor_step": 4, "plating_step": 3,
+    "base_ammo": 6, "ammo_step": 2, "rack_step": 2,
     "acceleration": 5, "coast": 6, "drift_charge": 20, "mini_turbo": 17
   },
   "perks": {
@@ -35,8 +35,8 @@
     "base": 24, "fast": 72, "pity": 10, "multiplier": 2, "reach": 22
   },
   "ai": {
-    "speed_step": 2, "plus_speed": 10, "catch_up": 58, "ease_off": 66,
-    "ease_step": 4, "pace_start": 24, "pace_step": 3,
+    "speed_step": 5, "armor_step": 2, "crew_speed": 8, "plus_speed": 2, "catch_up": 44,
+    "ease_off": 66, "ease_step": 5, "slack": 24,
     "reload_ticks": 48, "drop_cooldown": 110, "fair_delay": 24, "lonely_checks": 19,
     "enforcer_armor": 18, "enforcer_steps": 750, "heat_limit": 3
   },
@@ -44,10 +44,13 @@
     "scrap_repair": 4, "overclock_boost": 10, "ricochet_bounces": 2,
     "nitro_capacity": 96, "spike_damage": 3, "leech_repair": 1,
     "slipstream_range": 48, "lap_repair": 6, "glass_multiplier": 2,
-    "overdrive_speed": 26, "phantom_penalty": 4, "set_speed": 10, "set_armor": 5
+    "overdrive_speed": 18, "phantom_penalty": 4, "set_speed": 10, "set_armor": 5
   },
   "pay": {
-    "first": 100, "second": 70, "third": 40, "fourth": 10,
-    "wreck": 20, "enforcer": 80, "skip": 40, "reroll": 50
+    "first": 100, "second": 70, "third": 40, "wreck": 15, "enforcer": 60
+  },
+  "price": {
+    "common": 120, "rare": 180, "risky": 220, "gun": 140, "drop": 100,
+    "tune": 50, "tune_step": 25, "restock": 30
   }
 }

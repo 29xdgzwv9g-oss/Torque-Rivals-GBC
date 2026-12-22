@@ -7,8 +7,8 @@ his taillights get smaller.
 
 ## How a season works
 
-Race, pick one part, sometimes a short scene, next race. There is no map and
-nothing to lose track of.
+Race, earn Cred, sometimes a short scene, spend it in the garage, next race.
+There is no map and nothing to lose track of.
 
 | Races | Act | Goal |
 | --- | --- | --- |
@@ -19,11 +19,13 @@ nothing to lose track of.
 
 - Every race is **three laps**. Harbor Loop always comes first; the others are
   shuffled inside their act. Race 9 is an early track **driven backward**.
-- **Miss the goal** and you take a strike and run that race again. **Three
-  strikes** and the season is over.
-- Finishing act 1 or 2 clears a strike. Reaching Zero wipes them all, so you
-  always get three tries at him.
-- Win once and **New Game +** opens: every track reversed, faster rivals.
+- **Miss the goal** and you race it again. You keep the Cred you earned, so
+  visit the garage first and come back stronger. There are no lives to lose;
+  the champion screen counts your retries.
+- **Rivals level up too**: a little more speed and armor every race, whatever
+  you buy. Races 8 and 9 are against Zero's own crew, who are faster again.
+- Win once and **New Game +** opens. You keep your car, mods, tune-ups and Cred.
+  Every track runs backward and rivals are faster and tougher. It has three levels.
 
 Each race has one twist, shown before you start.
 
@@ -62,9 +64,9 @@ next is guaranteed.
 **Wrecks.** Each car you wreck fills one turbo and adds a flame.
 
 **The Enforcer.** At three flames he drops in *behind* you. He never turns
-around. His siren flashes before he fires, he fires a short burst, then he has
+around. Wrecking Zero always brings him, flames or not. His siren flashes before he fires, he fires a short burst, then he has
 to stop. Get behind him and he can't touch you. Outrun him for about 25 seconds
-and he gives up. Wreck him for 80 Cred.
+and he gives up. Wreck him for 60 Cred.
 
 **Traps.** Each rival can have one trap on the road at a time, dropped far
 enough ahead for you to steer. Turbo cuts straight through oil. Your shots burn
@@ -72,7 +74,8 @@ oil away and set off mines, so shooting at the leader also clears your road.
 After a spin, you can't be spun again right away.
 
 **Rivals.** Only one rival may shoot at you at a time, and only from on screen.
-Leave them all behind and one of them turns up on your tail a few seconds later.
+Leave them all behind and one of them turns up on your tail a few seconds later,
+sooner as the season goes on.
 
 | Road | Effect |
 | --- | --- |
@@ -97,34 +100,38 @@ with the Enforcer on you. It stays unlocked.
 
 ## The garage
 
-After every race you cleared, **pick one of three parts. It's free.** Win the
-race and one of them is rare. If you don't want any, press **B**: skipping pays
-40 Cred. **Select** restocks the shelf for 50 Cred, then 100, 150, and 200.
+Everything costs Cred, and there is never enough for all of it. You earn 100,
+70 or 40 for first, second or third, 15 per wreck, and a few big sums in the
+story. Buy as much as you can pay for, or save up. **B** shows your car.
 
-| Tag | What it is | Takes a slot? |
+| On the shelf | Price | What it is |
 | --- | --- | --- |
-| **MOD** | A new trick for your car. You can carry three | Yes. If you're full, choose what to swap out, or press B to back out |
-| **GUN**, **DROP** | A new weapon for B or Down | Replaces the one you have |
-| **TUNE** | Permanent work on the car itself: engine, armor, tires, ammo. Three levels each | **Never.** (This is what "chassis" used to mean) |
+| Three mods | 120, rare 180, risky 220 | A trick for your car. You carry three; when you're full, choose which one comes off, or back out |
+| One weapon | Gun 140, drop 100 | Replaces the one you have |
+| **Engine, armor, tires, ammo** | 50, then 25 more per level | Six levels each: top speed, +3 armor, sharper turns, +2 of each ammo |
+| New stock | 30 | Fills the shelf again |
+
+The first mod is always a common one and the third is always rare or risky, so
+there is something to buy now and something to save for.
 
 | Mod | Color | Effect |
 | --- | --- | --- |
 | Ricochet | Attack | Shots bounce off walls |
 | Lucky Dice | Attack | Lucky Strikes twice as often |
 | Twin Shot (rare) | Attack | Fires two shots side by side |
-| Glass Cannon (rare) | Attack | Double damage, both ways |
+| Glass Cannon (risky) | Attack | Double damage, both ways |
 | Overclock | Attack | Every hit fills your turbo |
 | Nitro Tank | Speed | Hold 3 turbos instead of 2 |
 | Slipstream | Speed | Follow closely to fill turbo |
 | Long Burn | Speed | Slide boosts last twice as long |
 | Shock Drift (rare) | Speed | Slide boosts zap cars near you |
-| Overdrive (rare) | Speed | Much faster, slides wide |
+| Overdrive (risky) | Speed | Much faster, slides wide |
 | Spike Ram | Armor | Ram cars for damage |
 | Scrap Magnet | Armor | Each wreck repairs 4 armor |
 | Ghost Plate | Armor | Blocks the first hit of every lap |
 | Leech Rounds (rare) | Attack | Every hit repairs 1 armor |
 | Auto-Repair (rare) | Armor | Repairs 6 armor every lap |
-| Phantom (rare) | Armor | Drive through cars, 4 less armor |
+| Phantom (risky) | Armor | Drive through cars, 4 less armor |
 
 **Sets.** Two mods of one color add a bonus: attack reloads faster, speed raises
 top speed, armor adds 5 armor. The garage leans toward colors you already own.
@@ -133,13 +140,15 @@ top speed, armor adds 5 armor. The garage leans toward colors you already own.
 
 Your six hearts are how she feels about you. They change in the scenes between
 races, and in bets: beat her, or wreck two of Zero's crew, and she notices.
+Some of what she needs costs Cred, and that is Cred your car doesn't get.
 
 | Hearts at the final | What happens |
 | --- | --- |
 | 0–2 | She races for Zero |
 | 3–6 | She breaks out and joins your grid. She won't shoot you |
 
-Before the last race Zero asks what you want: his throne, or her.
+Before the last race Zero asks what you want: her, or 500 Cred to spend on the
+spot. Greed makes the last race easier and costs you the girl.
 
 <details><summary>The four endings (spoilers)</summary>
 
@@ -148,7 +157,7 @@ Before the last race Zero asks what you want: his throne, or her.
 | Golden Hour | Choose Sable, with 5 or 6 hearts |
 | Taillights | Choose Sable, with 3 or 4 hearts |
 | Crown of Ash | Choose Sable, with fewer than 3 |
-| The New Zero | Choose the throne |
+| The New Zero | Take the money |
 
 </details>
 

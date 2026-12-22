@@ -5,6 +5,7 @@
 #include "gfx.h"
 #include "font.h"
 #include "ui.h"
+#include "icons.h"
 #include "sprites.h"
 #include "tracktiles.h"
 #include "title.h"
@@ -87,6 +88,9 @@ void gfx_menu_palettes(void) BANKED {
 void gfx_load_common(void) BANKED {
     load_tiles_banked(BANK(font), font_tiles, FONT_BASE, 64);
     load_tiles_banked(BANK(ui), ui_tiles, UI_BASE, 16);
+    VBK_REG = 1;
+    load_tiles_banked(BANK(icons), icons_tiles, 0, 16);
+    VBK_REG = 0;
     gfx_menu_palettes();
 }
 

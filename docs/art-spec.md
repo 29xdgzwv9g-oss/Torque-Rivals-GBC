@@ -26,7 +26,8 @@ No code changes are required.
 | File | Size | Layout |
 | --- | --- | --- |
 | `res/font.png` | 128x32 | 16x4 grid of 8x8 glyphs, ASCII 32 (space) to 95 (`_`). Text = index 3, shadow = index 1 |
-| `res/ui.png` | 128x8 | 16 UI tiles: bar full, bar empty, box corner (top-left), box top edge, box left edge, cursor, heat flame, strike X, pip full, pip empty, Cred sign, solid, empty heart, bar half, neon line, heart |
+| `res/ui.png` | 128x8 | 16 UI tiles: bar full, bar empty, box corner (top-left), box top edge, box left edge, cursor, heat flame, X (unused), pip full, pip empty, Cred sign, solid, empty heart, bar half, neon line, heart |
+| `res/icons.png` | 128x8 | 14 part icons: blaster, missile, mines, EMP, oil, rail gun; attack, speed, armor; engine, tires, ammo; restock, next race. Drawn in one color plus a shade (index 3 and 2) |
 | `res/sprites.png` | 128x48 | 8x3 grid of 16x16 cells (see below) |
 | `res/tracktiles.png` | 128x32 | 8x2 grid of 16x16 track metatiles (see below) |
 | `res/title.png` | 160x48 | Title logo. Max 136 unique 8x8 tiles; repeated tiles are free |

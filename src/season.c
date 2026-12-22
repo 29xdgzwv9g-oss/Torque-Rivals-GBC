@@ -15,14 +15,11 @@
 static const char * const acts[] = {
     "ACT 1: NEW GUY", "ACT 2: RIVALS", "ACT 3: THE CHASE", "FINAL: ZERO"
 };
+/* A name that already says what it does. */
 static const char * const twist_names[NUM_TWISTS] = {
-    "CLEAR NIGHT", "RAIN", "LIVE WIRES", "TURBO NIGHT", "BOUNTY NIGHT", "COPS OUT"
+    "", "RAIN: SLIPPERY ROAD", "EXTRA SHOCK TRAPS", "TURBO FILLS 4X FAST", "WRECKS PAY TRIPLE", "THE ENFORCER IS OUT"
 };
-static const char * const twist_desc[NUM_TWISTS] = {
-    "NO TRICKS. JUST FAST", "SLIPPERY. TURN EARLY", "MORE SHOCK TRAPS.",
-    "TURBO FILLS 4X FAST.", "WRECKS PAY TRIPLE.", "THE ENFORCER IS HERE"
-};
-static const uint8_t place_cred[4] = { PAY_FIRST, PAY_SECOND, PAY_THIRD, PAY_FOURTH };
+static const uint8_t place_cred[3] = { PAY_FIRST, PAY_SECOND, PAY_THIRD };
 
 /* Harbor Loop always opens. Each act shuffles its own circuits; the ninth
    race brings back an early one, run the other way. New Game + flips all. */
@@ -63,24 +60,15 @@ void bet_text(char *out) BANKED {
                   run.bet == BET_VOLT ? "JOB: TOP 2, GET VOLT" : "");
 }
 
-static void draw_strikes(uint8_t x, uint8_t y) {
-    uint8_t i;
-    for (i = 0; i < MAX_STRIKES; i++) {
-        put_tile(x + i, y, i < run.strikes ? UI_STRIKE : UI_PIP_EMPTY);
-        attr_rect(x + i, y, 1, 1, i < run.strikes ? 5 : 6);
-    }
-}
-
 static void draw_intro(void) {
     uint8_t i, t = run.track[run.race];
+    RivalStats rs;
     static const char * const goals[] = { "FINISH FIRST", "FINISH TOP 2", "FINISH TOP 3" };
     begin_screen(acts[run.race < 3 ? 0 : run.race < 6 ? 1 : run.race < 9 ? 2 : 3]);
-    print(0, 1, "RACE");
-    print_num(5, 1, run.race + 1, 1);
-    print(run.race == FINAL_RACE ? 7 : 6, 1, "/" STR(NUM_RACES));
-    print(11, 1, "STRIKE");
-    attr_rect(0, 1, 17, 1, 6);
-    draw_strikes(17, 1);
+    print(0, 2, "RACE");
+    print_num(5, 2, run.race + 1, 1);
+    print(run.race == FINAL_RACE ? 7 : 6, 2, "/" STR(NUM_RACES));
+    attr_rect(0, 2, 20, 1, 6);
 
     track_name(TRACK_ID(t), strbuf);
     i = strlen(strbuf);
@@ -88,25 +76,23 @@ static void draw_intro(void) {
     if (t & TRACK_REVERSE) print(i + 1, 3, i > 12 ? "REV." : "REVERSE");
     attr_rect(0, 3, 20, 1, 2);
     print(0, 4, twist_names[run.twist[run.race]]);
-    print(0, 5, twist_desc[run.twist[run.race]]);
     attr_rect(0, 4, 20, 1, 3);
-    print(0, 6, "GOAL:");
-    print(6, 6, goals[goal_place() - 1]);
+    print(0, 6, goals[goal_place() - 1]);
     attr_rect(0, 6, 20, 1, 4);
 
     for (i = 0; i < 3; i++) {
         rival_name(race_rival[i], strbuf);
         print(0, 8 + i, strbuf);
-        rival_trait(race_rival[i], strbuf);
-        print(7, 8 + i, strbuf);
-        attr_rect(7, 8 + i, 13, 1, 6);
-    }
-    if (run.race != 7 && run.race != 8) {
-        print(0, 11, "HEARTS");
-        draw_hearts(7, 11);
-    } else {
-        print(0, 11, "SABLE IS AT ZERO PT.");
-        attr_rect(0, 11, 20, 1, 5);
+        if (race_rival[i] == RIVAL_SABLE && run.hearts >= HEARTS_ALLY) {
+            print(7, 8 + i, "WON'T SHOOT");
+            put_tile(19, 8 + i, UI_HEART);
+            attr_rect(7, 8 + i, 13, 1, 5);
+        } else {
+            rival_stats(race_rival[i], &rs);
+            rival_weapons(rs.front, rs.rear, strbuf);
+            print(7, 8 + i, strbuf);
+            attr_rect(7, 8 + i, 13, 1, 6);
+        }
     }
     if (run.bet) {
         bet_text(strbuf);
@@ -114,7 +100,7 @@ static void draw_intro(void) {
         attr_rect(0, 12, 20, 1, 5);
     }
     race_tip(14);
-    attr_rect(0, 14, 20, 3, 3);
+    attr_rect(0, 14, 20, 2, 3);
     print(0, 17, "A:RACE!     B:MY CAR");
     attr_rect(0, 17, 7, 1, 2);
     screen_on();
@@ -126,14 +112,7 @@ void race_intro_screen(void) BANKED {
         draw_intro();
         if (!(wait_button() & J_B)) break;
         sfx(SFX_MOVE);
-        begin_screen("MY CAR");
-        print(0, 1, "ARMOR");
-        print_num(8, 1, player_armor(), 2);
-        car_sheet(2);
-        print(0, 17, "B:BACK");
-        screen_on();
-        wait_button();
-        sfx(SFX_MOVE);
+        my_car_screen();
     }
     sfx(SFX_OK);
 }
@@ -209,19 +188,17 @@ uint8_t results_screen(void) BANKED {
     if (race_best_lap) {
         best = run.track[run.race] & TRACK_REVERSE ? &save.best_rev[id] : &save.best_lap[id];
         fmt_time(race_best_lap, tbuf);
-        print(1, 7, "BEST LAP");
-        print(13, 7, tbuf);
         if (!*best || race_best_lap < *best) {
             *best = race_best_lap;
+            print(13, 7, tbuf);
             print(1, 7, "LAP RECORD!");
             attr_rect(1, 7, 18, 1, 3);
         }
     }
 
     line_y = 8;
-    cred_line("PLACE", race_retired ? 0 : place_cred[race_place - 1]);
+    cred_line("PLACE", race_retired || race_place > 3 ? 0 : place_cred[race_place - 1]);
     cred_line(run.twist[run.race] == TW_BOUNTY ? "WRECKS X3" : "WRECKS", bounty);
-    cred_line("LUCKY STRIKES", race_lucky * 2);
     print(1, 11, "YOUR CRED");
     put_tile(14, 11, UI_CRED);
     print_num(15, 11, run.cred, 4);
@@ -231,31 +208,17 @@ uint8_t results_screen(void) BANKED {
         if (run.bet) settle_bet();
         outcome = run.race == FINAL_RACE ? RESULT_WON : RESULT_NEXT;
         if (outcome == RESULT_WON) print(1, 15, "ZERO IS BEATEN!");
-        else if (run.race == FINAL_RACE - 1) {
-            /* Everyone who gets here has three real tries at Zero. */
-            print(1, 15, "STRIKES WIPED CLEAN");
-            run.strikes = 0;
-        } else if (run.race % 3 == 2) {
-            print(1, 15, run.strikes ? "ACT OVER! -1 STRIKE" : "ACT OVER!");
-            if (run.strikes) run.strikes--;
-        }
         attr_rect(1, 15, 19, 1, 3);
-        if (race_place == 1 && outcome == RESULT_NEXT) {
-            print(1, 16, "WON: RARE PART NEXT");
-            attr_rect(1, 16, 19, 1, 5);
-        }
         sfx(SFX_HEART);
     } else {
-        run.strikes++;
-        outcome = run.strikes >= MAX_STRIKES ? RESULT_GAMEOVER : RESULT_RETRY;
-        print(1, 14, outcome == RESULT_GAMEOVER ? "STRIKE THREE..." : "STRIKE!");
-        draw_strikes(16, 14);
-        attr_rect(1, 14, 15, 1, 5);
-        if (outcome == RESULT_RETRY) print(1, 15, "RUN THIS RACE AGAIN");
+        if (run.retries < 99) run.retries++;
+        outcome = RESULT_RETRY;
+        print(1, 13, "TUNE UP. TRY AGAIN.");
+        attr_rect(1, 13, 19, 1, 5);
         sfx(SFX_DENY);
     }
-    print(13, 17, outcome == RESULT_RETRY ? "A:AGAIN" : "A:NEXT");
-    attr_rect(13, 17, 7, 1, 2);
+    print(14, 17, "A:NEXT");
+    attr_rect(14, 17, 6, 1, 2);
     music_play(SONG_SHOP);
     screen_on();
     return outcome;

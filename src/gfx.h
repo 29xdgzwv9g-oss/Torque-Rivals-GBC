@@ -28,7 +28,6 @@
 #define UI_VEDGE       (UI_BASE + 4)
 #define UI_CURSOR      (UI_BASE + 5)
 #define UI_HEAT        (UI_BASE + 6)
-#define UI_STRIKE      (UI_BASE + 7)
 #define UI_PIP_FULL    (UI_BASE + 8)
 #define UI_PIP_EMPTY   (UI_BASE + 9)
 #define UI_CRED        (UI_BASE + 10)
@@ -37,6 +36,9 @@
 #define UI_BAR_HALF    (UI_BASE + 13)
 #define UI_NEON        (UI_BASE + 14)
 #define UI_HEART       (UI_BASE + 15)
+
+/* Icons (res/icons.png), in VRAM bank 1. Weapons come first, in W_* order. */
+enum { ICON_WEAPON = 0, ICON_CLASS = 6, ICON_ENGINE = 9, ICON_TIRES, ICON_AMMO, ICON_RESTOCK, ICON_RACE };
 
 /* Sprite sheet cells (16x16). Cells marked "pair" hold two 8x16 objects. */
 #define CELL_CAR       0   /* 0-4: N, NNE, NE, ENE, E */

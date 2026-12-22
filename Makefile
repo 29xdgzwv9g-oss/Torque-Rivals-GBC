@@ -29,7 +29,7 @@ TILEFLAGS := -map -tiles_only -keep_duplicate_tiles -noflip -keep_palette_order 
 SRC_C     := $(wildcard src/*.c)
 SONG_C    := $(wildcard src/songs/*.c)
 PORTRAITS := $(addprefix res/portraits/,vance.png sable.png hex.png static.png zero.png)
-GEN_C     := build/gen/font.c build/gen/ui.c build/gen/sprites.c build/gen/tracktiles.c \
+GEN_C     := build/gen/font.c build/gen/ui.c build/gen/icons.c build/gen/sprites.c build/gen/tracktiles.c \
              build/gen/title.c $(patsubst res/portraits/%.png,build/gen/portrait_%.c,$(PORTRAITS))
 OBJS      := $(patsubst src/%.c,build/obj/%.o,$(SRC_C)) \
              $(patsubst src/songs/%.c,build/obj/songs_%.o,$(SONG_C)) \

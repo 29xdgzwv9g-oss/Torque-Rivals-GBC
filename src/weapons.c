@@ -108,8 +108,11 @@ static void wreck(uint8_t v, uint8_t att) {
             if (v == ENF) {
                 race_enforcer_down = 1;
                 race_heat = 0;
-            } else if (race_heat < AI_HEAT_LIMIT && cars[ENF].state == CS_OFF) {
-                if (++race_heat == AI_HEAT_LIMIT) heat_call = 1;
+            } else if (cars[ENF].state == CS_OFF && race_heat < AI_HEAT_LIMIT) {
+                /* Wrecking the champion always brings him. */
+                if (race_rival[v - 1] == RIVAL_ZERO) race_heat = AI_HEAT_LIMIT - 1;
+                if (++race_heat == AI_HEAT_LIMIT)
+                    heat_call = race_rival[v - 1] == RIVAL_ZERO ? HEAT_BOSS : HEAT_WRECKS;
             }
             if (PMOD(MOD_SCRAP)) {
                 p->armor += MODS_SCRAP_REPAIR;

@@ -187,10 +187,54 @@ def takedown():
             assert g.car(0, "boost") >= 32
         for _ in range(100):
             g.tick(5)
-            if "ENFORCER INBOUND!" in g.hud():
+            if "3 WRECKS! ENFORCER!" in g.hud():
                 break
         else:
             raise AssertionError("no Enforcer")
+        assert g.car(ENF, "state") == RACING
+
+
+def boss():
+    """Wrecking Zero always brings the Enforcer, flames or not."""
+    with resume(race=9) as g:
+        g.start_race()
+        rivals = list(g.mem[SYM["_race_rival"]:SYM["_race_rival"] + 3])
+        zero = 1 + rivals.index(5)
+        for i in range(1, 4):
+            if i != zero:
+                g.car(i, "state", OFF)
+        x, y = g.gate(STRAIGHT)
+        g.car(0, "passed", g.sym("wp_count") + STRAIGHT + 1)
+        g.car(0, "next", STRAIGHT + 1)
+        a = g.car(0, "angle")
+        for _ in range(12):
+            g.warp(0, x, y)
+            g.tick(6)
+        # Point the shot at him wherever the track goes from here.
+        nx, ny = g.gate(STRAIGHT + 1)
+        dx, dy = nx - x, ny - y
+        far = max(abs(dx), abs(dy))
+        spot = (x + dx * 26 // far, y + dy * 26 // far)
+        angle = 64 if abs(dx) > abs(dy) and dx > 0 else 192 if abs(dx) > abs(dy) else 128 if dy > 0 else 0
+        for _ in range(12):
+            g.warp(0, x, y, angle=angle)
+            g.warp(zero, *spot, angle=angle)
+            g.car(zero, "state", RACING)
+            g.car(zero, "passed", g.car(0, "passed"))
+            g.car(zero, "invuln", 0)
+            g.car(zero, "hp", 1)
+            g.mem[CAR + C["cool"]] = 0
+            g.press("b")
+            if g.sym("race_kills"):
+                break
+        assert g.sym("race_kills") == 1
+        for _ in range(120):
+            g.warp(0, x, y, angle=angle)
+            g.tick(5)
+            if "ZERO WRECKED! COPS!" in g.hud():
+                break
+        else:
+            raise AssertionError("the Enforcer ignored the boss")
         assert g.car(ENF, "state") == RACING
 
 
@@ -403,5 +447,5 @@ if __name__ == "__main__":
         for arg in sys.argv[2:] or range(18):
             drive(int(arg))
     else:
-        main([controls, gates, slides, lucky, takedown, oil, enforcer, no_empty_road,
+        main([controls, gates, slides, lucky, takedown, boss, oil, enforcer, no_empty_road,
               fair_fire, builds])
