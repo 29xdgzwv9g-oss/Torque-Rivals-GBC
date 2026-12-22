@@ -187,7 +187,7 @@ static const char * const help_pages[] = {
     "WRECKS\nFILL YOUR TURBO. 3 WRECKS CALL THE ENFORCER.",
     "EARN CRED\nPLACES AND WRECKS PAY.\n\n"
     "SPEND IT\nTUNE YOUR CAR AFTER EVERY RACE. RIVALS GET FASTER TOO.\n\n"
-    "LOSE?\nRACE IT AGAIN.",
+    "LOSE?\nTAKE A STRIKE AND TRY AGAIN. 3 AND YOU'RE OUT.",
 };
 
 void help_screen(void) BANKED {

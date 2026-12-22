@@ -83,6 +83,10 @@ void story_intro(void) BANKED {
         scene(intro[i].who, face_names[intro[i].who], intro[i].line, SONG_RIVAL);
 }
 
+void story_defeat(void) BANKED {
+    scene(P_STATIC, "STATIC", DEFEAT, SONG_RIVAL);
+}
+
 void race_tip(uint8_t y) BANKED {
     print_wrap(1, y, 18, 4, tips[run.race]);
 }

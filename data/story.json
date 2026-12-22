@@ -3,6 +3,7 @@
     {"who": "static", "line": "TEN RACES, VANCE. THE LAST ONE IS ZERO. NOBODY HAS EVER PASSED HIM."},
     {"who": "sable", "line": "SO YOU'RE THE NEW GUY. I'M SABLE. TRY TO KEEP UP, HOTSHOT."}
   ],
+  "defeat": "THREE STRIKES. THEY TOWED THE CAR. LUCKY FOR YOU I KEEP SPARE KEYS. GO AGAIN?",
   "scenes": [
     {
       "after": 1,

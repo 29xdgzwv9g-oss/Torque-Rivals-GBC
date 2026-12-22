@@ -4,7 +4,7 @@
 #include "common.h"
 
 enum { TITLE_NEW, TITLE_PLUS, TITLE_CONTINUE, TITLE_HELP, TITLE_RECORDS, TITLE_OPTIONS };
-enum { RESULT_NEXT, RESULT_RETRY, RESULT_WON };
+enum { RESULT_NEXT, RESULT_RETRY, RESULT_WON, RESULT_GAMEOVER };
 
 uint8_t title_screen(void) BANKED;
 uint8_t ride_select(void) BANKED;

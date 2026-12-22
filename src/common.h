@@ -12,6 +12,7 @@
 #define NUM_TRACKS    9
 #define FINAL_RACE    (NUM_RACES - 1)
 #define ZERO_POINT    (NUM_TRACKS - 1)
+#define MAX_STRIKES   3      /* missed goals that end the season */
 #define MAX_PLUS      3      /* New Game + gets harder this many times */
 #define MAX_HEARTS    6
 #define HEARTS_ALLY   3      /* Sable stops shooting at you, and turns on Zero */
@@ -79,6 +80,7 @@ typedef struct {
     uint8_t plus, step, result, place;
     uint8_t track[NUM_RACES], twist[NUM_RACES];
     uint16_t seed;
+    uint8_t strikes;
 } RunState;
 
 typedef struct {

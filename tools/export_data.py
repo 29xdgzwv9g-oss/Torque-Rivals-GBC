@@ -201,7 +201,7 @@ def choice_row(choice, after):
 
 
 def export_story(data):
-    keys(data, ["intro", "scenes", "final_ally", "final_enemy", "banter",
+    keys(data, ["intro", "defeat", "scenes", "final_ally", "final_enemy", "banter",
                 "endings", "hint", "tips"], "story")
     lines = ["/* Generated from data/story.json for story.c only. */"]
     lines.append("static const Page intro[] = {")
@@ -227,7 +227,7 @@ def export_story(data):
         for after, when in covered:
             if when in (a, b) and not {(after, a), (after, b)} <= covered:
                 raise ValueError(f"race {after}: needs both a {a} and a {b} scene")
-    for key in ("final_ally", "final_enemy", "hint"):
+    for key in ("defeat", "final_ally", "final_enemy", "hint"):
         lines.append(f"#define {key.upper()} " + text(data[key]))
     keys(data["banter"], ("sable", "zero"), "banter")
     for name, line in data["banter"].items():

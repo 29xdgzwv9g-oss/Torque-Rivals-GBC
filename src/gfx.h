@@ -28,6 +28,7 @@
 #define UI_VEDGE       (UI_BASE + 4)
 #define UI_CURSOR      (UI_BASE + 5)
 #define UI_HEAT        (UI_BASE + 6)
+#define UI_STRIKE      (UI_BASE + 7)
 #define UI_PIP_FULL    (UI_BASE + 8)
 #define UI_PIP_EMPTY   (UI_BASE + 9)
 #define UI_CRED        (UI_BASE + 10)

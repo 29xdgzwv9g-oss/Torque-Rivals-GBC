@@ -73,13 +73,59 @@ def loop():
         g.start_race()
         g.mem[SYM["_race_bounty"]] = 40
         g.finish(3, 2)
-        g.expect("TRY AGAIN", 13)
+        g.expect("STRIKE!", 13)
+        g.expect("TRY AGAIN", 15)
         assert g.run("cred") == PAY["third"] + 40  # you keep what you earned
         g.press("a")
         g.expect("RACE AGAIN", 13)
         leave(g)
         assert g.run("race") == 6 and g.run("retries") == 1
-        assert not any("STRIKE" in g.text(y) for y in range(18))
+        g.expect("STRIKES", 1)
+
+
+def strikes():
+    """The third missed goal ends the season; acts clear one, Zero clears all."""
+    def marks(g, y):
+        return [t == 71 for t in g.mem[0, 0x9800 + y * 32 + 17:0x9800 + y * 32 + 20]].count(True)
+    for race, before, label, after in ((2, 2, "-1 STRIKE", 1), (5, 1, "-1 STRIKE", 0),
+                                       (8, 2, "STRIKES WIPED", 0), (3, 2, "", 2), (2, 0, "", 0)):
+        with resume(race=race, strikes=before) as g:
+            assert marks(g, 1) == before
+            g.start_race()
+            g.finish(1)
+            assert g.run("strikes") == after, race
+            if label:
+                g.expect(label, 15)
+            else:
+                assert not g.text(15).strip()
+    champ = dict(ride=BRUTE, front=W_RAIL, rear=2, tune=[4, 3, 2, 1], cred=[44, 1], race=9)
+    with Game(battery(won=1, plus_unlocked=1, champ=champ, race=9, strikes=1, cred=[0, 0])) as g:
+        g.press("a")
+        g.start_race()
+        g.finish(2)
+        assert g.run("strikes") == 2 and marks(g, 13) == 2
+        assert g.run("cred") == PAY["second"]      # a loss still pays
+        g.press("a")
+        g.expect("GARAGE", 0)
+        leave(g)
+        g.start_race()
+        g.finish(4)
+        g.expect("STRIKE THREE", 13)
+        assert marks(g, 13) == 3
+        g.press("a")
+        g.expect("STATIC", 1)
+        g.expect("THREE STRIKES")
+        for _ in range(4):
+            if "CONTINUE" in g.screen() or "NEW GAME" in g.text(11):
+                break
+            g.press("a")
+        g.expect("NEW GAME", 11)
+        s = SYM["_save"]
+        assert not g.mem[s + SAVE["has_run"]] and g.mem[s + SAVE["won"]] == 1
+        g.press("down", "a")                    # the last winning car is still there
+        g.expect("KEEP YOUR CAR", 3)
+        g.press("a")
+        assert g.run("cred") == 300 and tunes(g) == [4, 3, 2, 1] and not g.run("strikes")
 
 
 def leave(g):
@@ -214,7 +260,7 @@ def bets():
             g.start_race()
             assert g.car(ENF, "state") == RACING
             g.finish(place)
-            assert g.mem[0, 0xA300 + 5] == cars  # saved before you press A
+            assert g.mem[0, 0xA000 + SRAM + 5] == cars  # saved before you press A
 
 
 def endings():
@@ -291,7 +337,7 @@ def saves():
     old[0x100:0x140] = v3
     with Game(old) as g:
         s = SYM["_save"]
-        assert g.mem[s + 4:s + 12] == [5, 15, 0, 10, 5, 0, 1, 1]
+        assert g.mem[s + 4:s + 12] == [6, 15, 0, 10, 5, 0, 1, 1]
         assert g.word(s + 12) == 1295 and not g.mem[s + SAVE["has_run"]]
         assert bytes(g.mem[0, 0xA100:0xA140]) == bytes(v3)      # untouched
     v4 = bytearray(98)                          # the first public version
@@ -302,7 +348,7 @@ def saves():
     old[0x200:0x200 + 98] = v4
     with Game(old) as g:
         s = SYM["_save"]
-        assert g.mem[s + 4:s + 12] == [5, 15, 5, 7, 2, 1, 1, 1] and g.word(s + 12) == 1295
+        assert g.mem[s + 4:s + 12] == [6, 15, 5, 7, 2, 1, 1, 1] and g.word(s + 12) == 1295
         assert g.mem[s + 50] == 2 and not g.mem[s + SAVE["has_run"]]
     v1 = bytearray(55)
     v1[:12] = b"TRQ1" + bytes([1, 15, 7, 9, 2, 1, 1, 0])
@@ -310,7 +356,20 @@ def saves():
     old = bytearray(8192)
     old[:55] = v1
     with Game(old) as g:
-        assert g.mem[SYM["_save"] + 4:SYM["_save"] + 12] == [5, 7, 0, 9, 2, 1, 1, 0]
+        assert g.mem[SYM["_save"] + 4:SYM["_save"] + 12] == [6, 7, 0, 9, 2, 1, 1, 0]
+    v6 = battery(won=2, plus_unlocked=1, champ=dict(ride=STILETTO, cred=[44, 1]),
+                 race=6, retries=7, hearts=4, cred=[99, 0])[SRAM:SRAM + SAVE_SIZE]
+    run = SAVE["has_run"] + 1                   # the first garage version: no strikes yet
+    v5 = v6[:run + RUN_SIZE - 1] + v6[run + RUN_SIZE:run + 2 * RUN_SIZE - 1]
+    v5[4] = 5
+    old[0x300:0x300 + 143] = v5 + bytes([checksum(v5)])
+    with Game(old) as g:
+        s = SYM["_save"]
+        assert len(v5) == 142 and g.mem[s + 4] == 6 and g.mem[s + SAVE["won"]] == 2
+        assert g.mem[s + run + RUN_SIZE] == STILETTO
+        g.press("a")
+        g.expect("RACE 7", 2)
+        assert (g.run("retries"), g.run("hearts"), g.run("cred"), g.run("strikes")) == (7, 4, 99, 0)
     shelves = []
     for _ in range(2):
         with resume(step=GARAGE, race=3, place=1) as g:
@@ -327,13 +386,13 @@ def text_fits():
     for race in range(10):
         twist = [CLEAR] * 10
         twist[race] = race % 6
-        with resume(race=race, hearts=3, bet=1 + race % 3, twist=twist, retries=2,
+        with resume(race=race, hearts=3, bet=1 + race % 3, twist=twist, strikes=2,
                     mods=[race, race + 3, race + 6], tune=[6, 6, 6, 6]) as g:
             clean(g)
             g.press("b")
             clean(g)
     for race, place, bet in ((2, 1, 1), (2, 4, 0), (7, 1, 2), (4, 1, 3), (9, 1, 0)):
-        with resume(race=race, bet=bet, twist=[CLEAR, RAIN, BOUNTY, RAIN, BOUNTY] * 2) as g:
+        with resume(race=race, bet=bet, strikes=1, twist=[CLEAR, RAIN, BOUNTY, RAIN, BOUNTY] * 2) as g:
             g.start_race()
             g.mem[SYM["_race_bounty"]] = 200
             g.sym("race_lucky", 9)
@@ -356,4 +415,4 @@ def text_fits():
 
 
 if __name__ == "__main__":
-    main([new_game, loop, garage, levels, story, bets, endings, plus, saves, text_fits])
+    main([new_game, loop, strikes, garage, levels, story, bets, endings, plus, saves, text_fits])

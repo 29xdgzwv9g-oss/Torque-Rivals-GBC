@@ -19,9 +19,12 @@ There is no map and nothing to lose track of.
 
 - Every race is **three laps**. Harbor Loop always comes first; the others are
   shuffled inside their act. Race 9 is an early track **driven backward**.
-- **Miss the goal** and you race it again. You keep the Cred you earned, so
-  visit the garage first and come back stronger. There are no lives to lose;
-  the champion screen counts your retries.
+- **Miss the goal** and you take a strike and race it again. You keep the Cred
+  you earned, so visit the garage first and come back stronger. **Three
+  strikes** and the season is over.
+- Clearing act 1 or 2 removes a strike. Reaching Zero wipes them all, so you
+  always get three tries at him. The champion screen counts your retries.
+- Lose a New Game + season and your last winning car is still there to try again.
 - **Rivals level up too**: a little more speed and armor every race, whatever
   you buy. Races 8 and 9 are against Zero's own crew, who are faster again.
 - Win once and **New Game +** opens. You keep your car, mods, tune-ups and Cred.
