@@ -34,14 +34,14 @@ the start, and she breaks herself out. You don't carry her home. She picks you.
 The game can drive itself, which gives a rough measure. In twelve simulated
 first seasons with the garage shop, three strikes and random choices:
 
-- six were won and six ended at three strikes, after 10–15 race starts each;
-- all six losing seasons ended at Zero, after three tries;
+- seven were won and five ended at three strikes, after 10–15 race starts each;
+- all five losing seasons ended at Zero, after three tries;
 - two races were lost before act 3; the rest were in act 3 or the final;
 - all four endings came up;
 - a season took 13 to 22 minutes of racing and menus.
 
-New Game + was won in all three seasons at level 1 and two of three at level 3,
-starting from a car that was already tuned. Before strikes came back, one season
+New Game +, run before Overdrive was toned down, was won in all three seasons at
+level 1 and two of three at level 3, starting from a car that was already tuned. Before strikes came back, one season
 in twelve never ended: it lost to Zero 33 times in a row.
 
 The autopilot drives cleanly but never plans. It says nothing about whether the
