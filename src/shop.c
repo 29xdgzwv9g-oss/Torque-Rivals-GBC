@@ -5,6 +5,7 @@
 #include "common.h"
 #include "gfx.h"
 #include "music.h"
+#include "race.h"
 #include "shop.h"
 #include "screens.h"
 
@@ -62,6 +63,10 @@ static const uint8_t tune_icon[NUM_TUNES] = { ICON_ENGINE, ICON_CLASS + CLASS_AR
 
 void weapon_name(uint8_t id, char *out) BANKED {
     str_copy(out, weapon_names[id]);
+}
+
+void mod_name(uint8_t id, char *out) BANKED {
+    str_copy(out, mod_names[id]);
 }
 
 void rival_weapons(uint8_t front, uint8_t rear, char *out) BANKED {
@@ -194,7 +199,7 @@ static uint8_t roll_mod(uint8_t start, uint8_t end) {
 static void stock_shelf(void) {
     memset(shelf, NO_ITEM, sizeof(shelf));
     shelf[0] = roll_mod(0, MOD_FIRST_RARE);
-    shelf[1] = roll_mod(0, NUM_MODS);
+    shelf[1] = run.won ? run.won - 1 : roll_mod(0, NUM_MODS);
     shelf[2] = roll_mod(MOD_FIRST_RARE, NUM_MODS);
     do shelf[ROW_GUN] = rng_range(NUM_WEAPONS);
     while (run.weapon[WEAPON_SLOT(shelf[ROW_GUN])] == shelf[ROW_GUN]);
@@ -202,6 +207,7 @@ static void stock_shelf(void) {
 
 static uint8_t price(uint8_t row) {
     uint8_t id = shelf[row];
+    if (row == 1 && run.won) return 0;      /* yours already: you won it */
     if (row < ROW_GUN) return id < MOD_FIRST_RARE ? PRICE_COMMON : id < MOD_FIRST_RISKY ? PRICE_RARE : PRICE_RISKY;
     if (row == ROW_GUN) return WEAPON_SLOT(id) == FRONT ? PRICE_GUN : PRICE_DROP;
     if (row == ROW_RESTOCK) return PRICE_RESTOCK;
@@ -253,6 +259,10 @@ static void draw_row(uint8_t row, uint8_t sel, uint8_t again) {
     if (row >= ROW_TUNE && row < ROW_RESTOCK) draw_pips(10, y, run.tune[row - ROW_TUNE]);
     if (row == ROW_RACE) attr_rect(3, y, 10, 1, 2);
     else if (gone(row)) print(17, y, "MAX");
+    else if (!price(row)) {
+        print(17, y, "WON");
+        attr_rect(17, y, 3, 1, 4);
+    }
     else {
         print_num(17, y, price(row), 3);
         if (can) attr_rect(17, y, 3, 1, 4);
@@ -314,6 +324,7 @@ static uint8_t buy(uint8_t row) {
         if (slot == NO_ITEM) return 0;
         run.mods[slot] = id;
         shelf[row] = NO_ITEM;
+        if (row == 1) run.won = 0;
     } else if (row == ROW_GUN) {
         id = shelf[row];
         run.weapon[WEAPON_SLOT(id)] = id;
@@ -344,10 +355,114 @@ void garage_screen(uint8_t again) BANKED {
             my_car_screen();
             draw_shop(sel, again);
         } else if (joy_pressed & J_A) {
-            if (sel == ROW_RACE) { sfx(SFX_OK); return; }
+            if (sel == ROW_RACE) { sfx(SFX_OK); run.won = 0; return; }
             if (gone(sel) || run.cred < price(sel)) { sfx(SFX_DENY); continue; }
             sfx(buy(sel) ? SFX_BUY : SFX_MOVE);
             draw_shop(sel, again);
         }
     }
+}
+
+/* ---------------------------------------------------------------- dares */
+/* Two rivals on the grid each dare you to do something. One puts up Cred, the
+   other a rare part. Nothing is paid up front, so an empty wallet after the
+   garage never locks you out. You can always say no. */
+#define DARE_ROW(n) ((n) == 1 ? 6 : 10)     /* where each dare's goal sits */
+
+static const char * const dare_names[] = {
+    "FINISH FIRST", "WRECK " STR(DARE_WRECK_GOAL) " CARS", STR(DARE_LUCKY_GOAL) " LUCKY STRIKES",
+    "LINK " STR(DARE_SLIDE_GOAL) " SLIDES", "DON'T GET WRECKED", "TOP 2, NO GUN", "TOP 2, NO TURBO"
+};
+/* The rule or the trick behind each one. At most two rows of 18. */
+static const char * const dare_hints[] = {
+    "NOBODY REMEMBERS SECOND PLACE.", "3 WRECKS BRING THE ENFORCER.", "GO FAST. SPEED BRINGS LUCK.",
+    "LET GO ON GOLD, THEN SLIDE AGAIN.", "ONE WRECK AND IT'S OVER.", "DROP ALL THE TRAPS YOU LIKE.",
+    "SLIDE BOOSTS ARE ALLOWED."
+};
+static const uint8_t dare_pays[] = {
+    DARE_PAY_FIRST, DARE_PAY_WRECKS, DARE_PAY_LUCKY, DARE_PAY_SLIDES, DARE_PAY_SAFE, DARE_PAY_NO_GUN, DARE_PAY_NO_TURBO
+};
+/* What each rival is proud of. */
+static const uint8_t rival_dares[NUM_RIVALS][2] = {
+    { DARE_SLIDES, DARE_FIRST },        /* Sable */
+    { DARE_WRECKS, DARE_SAFE },         /* Razor */
+    { DARE_LUCKY, DARE_NO_TURBO },      /* Jinx */
+    { DARE_SAFE, DARE_NO_GUN },         /* Kage */
+    { DARE_FIRST, DARE_NO_TURBO },      /* Blitz */
+    { DARE_FIRST, DARE_FIRST }          /* Zero never dares anyone */
+};
+static uint8_t offer_who[2], offer[2], offer_part;
+
+void dare_name(uint8_t dare, char *out) BANKED {
+    str_copy(out, dare_names[dare - DARE_FIRST]);
+}
+
+void roll_dares(void) BANKED {
+    uint8_t i = rng_range(3), j = rng_range(2);
+    offer_who[0] = race_rival[i];
+    offer_who[1] = race_rival[(i + 1 + j) % 3];
+    offer[0] = rival_dares[offer_who[0]][rng() & 1];
+    do offer[1] = rival_dares[offer_who[1]][rng() & 1];
+    while (offer[1] == offer[0]);
+    memset(shelf, NO_ITEM, sizeof(shelf));
+    offer_part = roll_mod(MOD_FIRST_RARE, NUM_MODS);
+}
+
+static void draw_dare(uint8_t n) {
+    uint8_t y = DARE_ROW(n), pal = class_pal[mod_class(offer_part)];
+    rival_name(offer_who[n - 1], strbuf);
+    print(2, y - 1, strbuf);
+    print(3 + strlen(strbuf), y - 1, "DARES YOU:");
+    attr_rect(0, y - 1, 20, 1, 6);
+    print(2, y, dare_names[offer[n - 1] - DARE_FIRST]);
+    print(2, y + 1, "WIN");
+    attr_rect(2, y + 1, 18, 1, 4);
+    if (n == 1) {
+        print_num(6, y + 1, dare_pays[offer[0] - DARE_FIRST], 1);
+        print(11, y + 1, "LOSE " STR(DARE_LOSE));
+        attr_rect(11, y + 1, 9, 1, 5);
+    } else {
+        print(8, y + 1, mod_names[offer_part]);
+        attr_rect(6, y + 1, 14, 1, pal);
+        put_icon(6, y + 1, ICON_CLASS + mod_class(offer_part), pal);
+        print(2, y + 2, "LOSE " STR(DARE_LOSE_PART));
+        attr_rect(2, y + 2, 9, 1, 5);
+    }
+}
+
+uint8_t dare_screen(void) BANKED {
+    static const uint8_t rows[3] = { 3, DARE_ROW(1), DARE_ROW(2) };
+    uint8_t sel = 0, i;
+    header("ANY DARES?");
+    draw_cred();
+    fill_area(0, 1, 20, 1, UI_NEON);
+    fill_area(0, 14, 20, 1, UI_NEON);
+    attr_rect(0, 1, 20, 1, 6);
+    attr_rect(0, 14, 20, 1, 6);
+    print(2, 3, "NO. JUST RACE");
+    draw_dare(1);
+    draw_dare(2);
+    print(0, 17, "A:PICK        B:BACK");
+    for (;;) {
+        for (i = 0; i < 3; i++) {
+            put_tile(0, rows[i], i == sel ? UI_CURSOR : 0);
+            attr_rect(0, rows[i], 20, 1, i == sel ? 2 : PAL_UI);
+        }
+        fill_area(0, 15, 20, 2, 0);
+        if (sel) print_wrap(1, 15, 18, 2, sel == 2 ? mod_desc[offer_part] : dare_hints[offer[0] - DARE_FIRST]);
+        screen_on();
+        do { frame(); } while (!(joy_pressed & (J_UP | J_DOWN | J_A | J_B | J_START)));
+        if (joy_pressed & J_B) { sfx(SFX_MOVE); return 0; }
+        if (joy_pressed & (J_A | J_START)) break;
+        if (joy_pressed & J_UP) sel = sel ? sel - 1 : 2;
+        else sel = sel < 2 ? sel + 1 : 0;
+        sfx(SFX_MOVE);
+    }
+    if (sel) {
+        run.bet = offer[sel - 1];
+        dare_pay = sel == 1 ? dare_pays[offer[0] - DARE_FIRST] : 0;
+        dare_part = sel == 2 ? offer_part : NO_ITEM;
+    }
+    sfx(SFX_OK);
+    return 1;
 }

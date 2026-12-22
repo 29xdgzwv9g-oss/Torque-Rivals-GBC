@@ -30,6 +30,23 @@ There is no map and nothing to lose track of.
 - Win once and **New Game +** opens. You keep your car, mods, tune-ups and Cred.
   Every track runs backward and rivals are faster and tougher. It has three levels.
 
+**Dares.** Before races 2 to 9, two rivals on the grid each dare you to do
+something. One puts up Cred, the other a rare or risky part. Nothing is paid up
+front: fail and you lose 40 Cred, or 80 if a part was on the line. A dare lasts
+one race start and is settled even if you miss the goal. You can say no, and
+there are no dares while a bet from the story is on. A part you win waits in the
+next garage for free. Take it there or it's gone.
+
+| Dare | Who likes it | Cred |
+| --- | --- | --- |
+| Finish first | Sable, Blitz | 90 |
+| Link 3 slides | Sable | 110 |
+| Wreck 4 cars | Razor | 110 |
+| 3 Lucky Strikes | Jinx | 110 |
+| Top 2, no turbo (slide boosts are fine) | Jinx, Blitz | 110 |
+| Top 2, no gun (traps are fine) | Kage | 130 |
+| Don't get wrecked | Razor, Kage | 180 |
+
 Each race has one twist, shown before you start.
 
 | Twist | What changes |
@@ -106,8 +123,8 @@ New Game + keeps the car you won with.
 ## The garage
 
 Everything costs Cred, and there is never enough for all of it. You earn 100,
-70 or 40 for first, second or third, 15 per wreck, and a few big sums in the
-story. Buy as much as you can pay for, or save up. **B** shows your
+70 or 40 for first, second or third, 15 per wreck, what you win on dares, and a
+few big sums in the story. Buy as much as you can pay for, or save up. **B** shows your
 car: point at a mod to read what it does.
 
 | On the shelf | Price | What it is |

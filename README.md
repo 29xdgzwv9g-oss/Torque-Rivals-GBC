@@ -117,6 +117,7 @@ The ROM is attached to each run as an artifact named `torquerivals-gbc`.
   | `ai.speed_step`, `ai.armor_step` | How much rivals level up each race, whatever you buy |
   | `ai.crew_speed`, `ai.plus_speed` | Extra speed for Zero's crew in races 8 and 9, and per New Game + level |
   | `price.*`, `pay.*` | What the garage charges and what races pay |
+  | `dare.*` | What each dare asks for, pays, and costs when you fail |
   | `car.engine_step` and the other steps | What one tune-up level is worth |
   | `ai.ease_off`, `ai.ease_step` | How much rivals ahead slow down for you, and how fast that mercy fades |
   | `ai.fair_delay`, `ai.drop_cooldown` | Pause between shots at you, and between one rival's traps |
@@ -147,7 +148,7 @@ The test scripts use [PyBoy](https://github.com/Baekalfen/PyBoy) (`pip install p
 ```bash
 # Normal ROM. Add a name to run one check, e.g. "race_test.py lucky"
 python3 tools/race_test.py      # driving, Lucky Strike, oil, Enforcer, rivals
-python3 tools/season_test.py    # garage, strikes, story, bets, endings, New Game +, saves
+python3 tools/season_test.py    # garage, strikes, story, bets, dares, endings, New Game +, saves
 
 # Scripted input with screenshots in build/shots/
 python3 tools/play_test.py "wait 150;press a;wait 40;shot title"

@@ -33,7 +33,11 @@ enum { TW_CLEAR, TW_RAIN, TW_TRAPS, TW_TURBO, TW_BOUNTY, TW_PATROL, NUM_TWISTS }
 #define TRACK_ID(t)   ((t) & 0x7F)
 
 /* Side goals taken in a story scene. They pay out on Results. */
-enum { BET_NONE, BET_SABLE, BET_WRECKS, BET_VOLT };
+enum { BET_NONE, BET_SABLE, BET_WRECKS, BET_VOLT,
+/* A rival's dare is a bet too, but it lasts for one race start, win or lose. */
+       DARE_FIRST, DARE_WRECKS, DARE_LUCKY, DARE_SLIDES, DARE_SAFE, DARE_NO_GUN, DARE_NO_TURBO };
+#define IS_DARE(b) ((b) >= DARE_FIRST)
+enum { DARE_OPEN, DARE_WON, DARE_LOST };
 #define BET_HEARTS    2
 enum { PRIZE_NONE, PRIZE_SABLE, PRIZE_THRONE };
 
@@ -82,6 +86,7 @@ typedef struct {
     uint8_t track[NUM_RACES], twist[NUM_RACES];
     uint16_t seed;
     uint8_t strikes;
+    uint8_t won;                   /* a part won on a dare, waiting in the garage: id + 1 */
 } RunState;
 
 typedef struct {
@@ -117,6 +122,11 @@ extern uint8_t  race_lucky;
 extern uint16_t race_bounty;
 extern uint16_t race_best_lap;
 extern uint8_t  race_retired;
+extern uint8_t  race_slides;       /* longest slide chain */
+extern uint8_t  race_fired;        /* the player's gun */
+extern uint8_t  race_turbo;
+extern uint8_t  dare_pay;          /* Cred to win in this race's dare... */
+extern uint8_t  dare_part;         /* ...or the part, or NO_ITEM */
 
 /* Shared scratch text buffer for strings copied out of other ROM banks. */
 extern char strbuf[40];

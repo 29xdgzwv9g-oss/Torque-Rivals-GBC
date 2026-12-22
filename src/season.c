@@ -55,6 +55,7 @@ static void begin_screen(const char *s) {
 }
 
 void bet_text(char *out) BANKED {
+    if (IS_DARE(run.bet)) { dare_name(run.bet, out); return; }
     str_copy(out, run.bet == BET_SABLE ? "BET: BEAT SABLE" :
                   run.bet == BET_WRECKS ? "BET: WRECK 2 CARS" :
                   run.bet == BET_VOLT ? "JOB: TOP 2, GET VOLT" : "");
@@ -125,14 +126,20 @@ static void draw_intro(void) {
 }
 
 void race_intro_screen(void) BANKED {
+    /* One bet at a time, none on your first night, and Zero is dare enough. */
+    uint8_t dares = run.race && run.race < FINAL_RACE && !run.bet;
+    if (dares) roll_dares();
     music_play(run.race == FINAL_RACE ? SONG_RIVAL : SONG_SHOP);
     for (;;) {
         draw_intro();
-        if (!(wait_button() & J_B)) break;
-        sfx(SFX_MOVE);
-        my_car_screen();
+        if (wait_button() & J_B) {
+            sfx(SFX_MOVE);
+            my_car_screen();
+            continue;
+        }
+        sfx(SFX_OK);
+        if (!dares || dare_screen()) break;
     }
-    sfx(SFX_OK);
 }
 
 /* ---------------------------------------------------------------- results */
@@ -186,6 +193,28 @@ static void settle_bet(void) {
     run.bet = BET_NONE;
 }
 
+/* Win or lose the race, a dare is settled on the spot. */
+static void settle_dare(void) {
+    uint8_t won = dare_status(1) == DARE_WON;
+    if (won && dare_part != NO_ITEM) {
+        run.won = dare_part + 1;
+        mod_name(dare_part, strbuf);
+        print(1, 14, "WON:");
+        print(6, 14, strbuf);
+    } else {
+        print(1, 14, won ? "DARE WON!" : "DARE LOST");
+        if (won) cred_line("DARE", dare_pay);
+        else {
+            uint8_t loss = dare_part != NO_ITEM ? DARE_LOSE_PART : DARE_LOSE;
+            print(14, 14, "-");
+            print_num(15, 14, loss, 4);
+            change_cred(-(int16_t)loss);
+        }
+    }
+    attr_rect(1, 14, 19, 1, won ? 2 : 6);
+    run.bet = BET_NONE;
+}
+
 uint8_t results_screen(void) BANKED {
     uint8_t i, j, outcome, id = TRACK_ID(run.track[run.race]);
     uint8_t passed = !race_retired && race_place <= goal_place();
@@ -219,6 +248,7 @@ uint8_t results_screen(void) BANKED {
     line_y = 8;
     cred_line("PLACE", race_retired || race_place > 3 ? 0 : place_cred[race_place - 1]);
     cred_line(run.twist[run.race] == TW_BOUNTY ? "WRECKS X3" : "WRECKS", bounty);
+    if (IS_DARE(run.bet)) settle_dare();
     print(1, 11, "YOUR CRED");
     put_tile(14, 11, UI_CRED);
     print_num(15, 11, run.cred, 4);

@@ -14,6 +14,7 @@ that doesn't serve that line was cut.
 | --- | --- | --- |
 | **Essential Experience** | You could finish a race without meeting anyone. The game is about combat, so an empty road is a failed race | Leave the pack behind and one of them lands on your tail in seconds |
 | **Meaningful Choices** | Three race cards that looked different and played alike | No map. One shop per race, and not enough Cred for all of it: a mod now, a tune-up, or save for the rare one? |
+| **Triangularity** | The safe way through a race was the only way | Dares: a sure race, or a harder one with Cred or a rare part on the line |
 | **Skill** | The slide boost was the best thing in the game, and it stopped at one | Slides chain to X4. Speed raises Lucky Strike odds, so good driving becomes good shooting |
 | **Fairness** | The Enforcer turned around and sat on you. Slicks piled up behind the leader | He chases from behind, warns, bursts, rests, leaves. One trap per rival, and you have two answers to it: turbo or a bullet |
 | **Chance** | Shots only ever hit or missed | Lucky Strike: a surprise that is always *good* for the player, with a limit on bad luck |
@@ -31,18 +32,23 @@ the start, and she breaks herself out. You don't carry her home. She picks you.
 
 ## How the difficulty behaves
 
-The game can drive itself, which gives a rough measure. In twelve simulated
-first seasons with the garage shop, three strikes and random choices:
+The game can drive itself, which gives a rough measure. In sixteen simulated
+first seasons with random shopping and random dares:
 
-- seven were won and five ended at three strikes, after 10–15 race starts each;
-- all five losing seasons ended at Zero, after three tries;
-- two races were lost before act 3; the rest were in act 3 or the final;
-- all four endings came up;
-- a season took 13 to 22 minutes of racing and menus.
+- eight were won and eight ended at three strikes, after 10-15 race starts each;
+- five of the losing seasons ended at Zero, three in races 8 and 9;
+- a season took 13 to 21 minutes of racing and menus.
 
-New Game +, run before Overdrive was toned down, was won in all three seasons at
-level 1 and two of three at level 3, starting from a car that was already tuned. Before strikes came back, one season
-in twelve never ended: it lost to Zero 33 times in a row.
+New Game +, two seasons each at level 1 and level 3 from a car that was already
+tuned: three of four won.
+
+Before dares, seven of twelve seasons were won and all five losses were at Zero.
+In those twelve, only two of the 74 starts in races 1 to 6 missed the goal, so
+the first half had little at stake. That is what dares are for: they put
+something on the line without making the early goals harder.
+
+The autopilot takes dares at random, even ones its car is bad at. It never links
+slides on purpose, so its results say little about how hard that dare is.
 
 The autopilot drives cleanly but never plans. It says nothing about whether the
 game is *fun*. Only people can tell you that.

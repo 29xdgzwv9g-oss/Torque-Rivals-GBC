@@ -13,6 +13,7 @@ import sys
 from gbtest import *
 
 NO_MOD = 255
+DARES = ["first", "wrecks", "lucky", "slides", "safe", "nogun", "noturbo"]   # * = for a part
 
 
 def shop(g, rnd):
@@ -46,10 +47,11 @@ def play(seed, plus):
         g.tick(seed * 17)                       # the title screen seeds the season
         g.press("a")
     with g:
-        frames, races, spent, wrecks, started = 0, [], [], 0, False
+        frames, races, spent, wrecks, started, dares = 0, [], [], 0, False, []
         while frames < 60 * 3600:
             if g.sym("hud_split"):
                 index = g.run("race")
+                bet, part = g.run("bet"), g.sym("dare_part")
                 while g.sym("hud_split"):
                     g.tick(60)
                     frames += 60
@@ -57,6 +59,9 @@ def play(seed, plus):
                 races.append(f"{index + 1}:{g.sym('race_place')}")
                 wrecks += g.sym("race_kills")
                 spent.append(sum(g.mem[SYM["_run"] + RUN["tune"] + i] for i in range(4)))
+                if bet > 3:                     # DARE_FIRST and up
+                    won = "DARE WON" in g.text(14) or "WON:" in g.text(14)
+                    dares.append(DARES[bet - 4] + ("*" if part != 255 else "") + "-+"[won])
                 bad = [r for r in g.screen().split("\n") if any(ord(c) < 32 for c in r)]
                 assert not bad, bad
             alive = g.mem[SYM["_save"] + SAVE["has_run"]]
@@ -65,6 +70,9 @@ def play(seed, plus):
                 break
             if g.text(0).startswith("GARAGE"):
                 shop(g, rnd)
+                continue
+            if g.text(0).startswith("ANY DARES"):
+                g.press(*["down"] * rnd.randrange(3), "a", "up", "up", "a")
                 continue
             if rnd.random() < 0.35:
                 g.press(rnd.choice(("down", "up", "right")))
@@ -76,7 +84,7 @@ def play(seed, plus):
         print(f"seed {seed}{f' NG+{plus}' if plus else ''}: {'WON' if won else 'OUT'} after {len(races)} starts, "
               f"{frames / 3600:.0f} min, {wrecks} wrecks, hearts {g.run('hearts')}, "
               f"tune-ups {spent[-1]}, cred {g.run('cred')}, score {g.run('score')}, endings {g.mem[SYM['_save'] + SAVE['endings']]:04b}, "
-              f"race:place {' '.join(races)}", flush=True)
+              f"dares {' '.join(dares) or 'none'}, race:place {' '.join(races)}", flush=True)
 
 
 if __name__ == "__main__":

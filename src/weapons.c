@@ -279,6 +279,7 @@ void fire_weapon(uint8_t i, uint8_t s) BANKED {
     c->ammo[s]--;
     c->cooldown[s] = cooldowns[w];
     if (i == PLAYER) {
+        if (s == FRONT) race_fired = 1;
         if (class_count(CLASS_ATTACK) >= 2) c->cooldown[s] -= c->cooldown[s] >> 2;
     } else if (s == REAR) c->cooldown[s] = AI_DROP_COOLDOWN;
     if (car_on_screen(i))

@@ -20,6 +20,11 @@ uint8_t  race_lucky;
 uint16_t race_bounty;
 uint16_t race_best_lap;
 uint8_t  race_retired;
+uint8_t  race_slides;
+uint8_t  race_fired;
+uint8_t  race_turbo;
+uint8_t  dare_pay;
+uint8_t  dare_part;
 
 static void vbl_isr(void) {
     SCX_REG = scx_shadow;
@@ -101,7 +106,7 @@ static void new_run(uint8_t ride) {
 static void plus_run(void) {
     uint8_t level = save.champ.plus < MAX_PLUS ? save.champ.plus + 1 : MAX_PLUS;
     run = save.champ;
-    run.race = run.retries = run.hearts = run.bet = run.prize = run.step = run.strikes = 0;
+    run.race = run.retries = run.hearts = run.bet = run.prize = run.step = run.strikes = run.won = 0;
     run.score = 0;
     run.plus = level;
 }

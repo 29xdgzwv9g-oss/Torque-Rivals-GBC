@@ -31,6 +31,7 @@ static void slide_boost(Car *c) {
     else if (!slide_window) slide_chain = 1;
     slide_window = PERKS_CHAIN_WINDOW;
     slide_event = 1;
+    if (slide_chain > race_slides) race_slides = slide_chain;
     c->boost_t += (slide_chain - 1) * PERKS_CHAIN_BONUS;
     if (PMOD(MOD_LONGBURN)) c->boost_t <<= 1;
     c->boost += slide_chain * 4;
@@ -115,7 +116,10 @@ void car_physics(uint8_t i) {
         } else if ((in & J_UP) && !(c->prev_input & J_UP) && c->boost >= BOOST_COST && !c->boost_t) {
             c->boost -= BOOST_COST;
             c->boost_t = 40;
-            if (i == PLAYER) sfx(SFX_BOOST);
+            if (i == PLAYER) {
+                sfx(SFX_BOOST);
+                if (c->state == CS_RACING) race_turbo = 1;
+            }
         }
     }
     if (c->speed < 48) turn >>= 1;

@@ -49,6 +49,11 @@
   "pay": {
     "first": 100, "second": 70, "third": 40, "wreck": 15, "enforcer": 60
   },
+  "dare": {
+    "lose": 40, "lose_part": 80, "wreck_goal": 4, "lucky_goal": 3, "slide_goal": 3,
+    "pay_first": 90, "pay_wrecks": 110, "pay_lucky": 110, "pay_slides": 110,
+    "pay_safe": 180, "pay_no_gun": 130, "pay_no_turbo": 110
+  },
   "price": {
     "common": 120, "rare": 180, "risky": 220, "gun": 140, "drop": 100,
     "tune": 50, "tune_step": 25, "restock": 30
