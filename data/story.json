@@ -30,7 +30,7 @@
       "after": 4,
       "when": "locked",
       "who": "hex",
-      "line": "I'M HEX. I BUILT A CAR THE COPS WANT. SHAKE THEM NEXT RACE AND IT'S YOURS.",
+      "line": "I'M HEX. I BUILT A CAR THE COPS WANT. SHAKE THEM NEXT RACE AND DRIVE IT NEXT SEASON.",
       "choices": [
         {"label": "GIVE ME THE KEYS", "bet": "volt", "reply": "FINISH TOP 2 WITH THE ENFORCER ON YOU."},
         {"label": "TOO HOT FOR ME", "cred": 60, "reply": "THEN TAKE THIS AND FORGET MY FACE."}
@@ -92,6 +92,7 @@
     }
   ],
   "final_ally": "I HOTWIRED MY CAR. YOU TAKE ZERO. I'LL KEEP THE REST BUSY.",
+  "final_greedy": "YOU TOOK HIS MONEY. I WON'T SHOOT YOU. BUT WE'RE DONE.",
   "final_enemy": "HE'LL CLEAR MY DEBT IF I STOP YOU. NOTHING PERSONAL.",
   "banter": {"sable": "SABLE: OH, IT'S ON!", "zero": "ZERO: NOT POSSIBLE!"},
   "endings": {

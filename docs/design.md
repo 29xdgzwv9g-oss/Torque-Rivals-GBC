@@ -96,7 +96,8 @@ sooner as the season goes on.
 | **Volt** | 3 / 2 / 4 / 4 | Rail gun, EMP | Far more Lucky Strikes |
 
 To get the Volt, take Hex's job after race 4 and finish race 5 in the top two
-with the Enforcer on you. It stays unlocked.
+with the Enforcer on you. It stays unlocked: pick it when you start a New Game.
+New Game + keeps the car you won with.
 
 ## The garage
 
@@ -138,7 +139,7 @@ top speed, armor adds 5 armor. The garage leans toward colors you already own.
 
 ## Sable
 
-Your six hearts are how she feels about you. They change in the scenes between
+Your six hearts are how she feels about you, shown before every race. They change in the scenes between
 races, and in bets: beat her, or wreck two of Zero's crew, and she notices.
 Some of what she needs costs Cred, and that is Cred your car doesn't get.
 
