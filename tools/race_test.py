@@ -66,7 +66,7 @@ def song_at(g):
 
 def music():
     """Race songs loop on the beat, and a pause carries on from the same note."""
-    for number, end, start, ticks in ((0, 358, 0, 4), (3, 239, 0, 4), (6, 346, 0, 3), (9, 873, 338, 3)):
+    for number, end, start, ticks in ((0, 328, 59, 4), (3, 239, 0, 4), (6, 415, 0, 3), (9, 873, 338, 3)):
         with resume(race=number) as g:
             g.start_race(go=False)
             g.tick(20)

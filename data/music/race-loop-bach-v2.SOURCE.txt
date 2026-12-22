@@ -1,4 +1,4 @@
-Piece: Brandenburg Concerto No. 2 in F major, BWV 1047, 1st movement
+Piece: Brandenburg Concerto No. 2 in F major, BWV 1047, 2nd movement (Andante)
 Composer: Johann Sebastian Bach (1685-1750)
 Bach died more than 70 years ago; the composition is public domain.
 
@@ -9,9 +9,12 @@ Direct MIDI: https://www.mutopiaproject.org/ftp/BachJS/BWV1047/brandenburg_2/bra
 Mutopia ID: Mutopia-2009/06/13-1680
 Edition source named by Mutopia: Rust, 1871, Bach-Gesellschaft Volume 19
 
-Excerpt: opening of the first movement, 0.00-48.00 s of the Mutopia MIDI,
+Excerpt: opening of the second movement (D minor, 3/4), 0.00-48.00 s of the Mutopia MIDI,
 played at 2x (120 BPM). Converted with the standalone gbc-midi-converter
 to a two-voice hUGEDriver song used as race track 1. The song loops.
+Loop (tools/set_loop.py): beats 1-8 play once, then beats 9-44 repeat. Beats
+45-48 are not used, because the cut stops in the middle of a phrase. Beats 9 and
+45 both start a new entry of the tune, so the loop swaps one for the other.
 
 Public-domain basis:
 - Mutopia piece page and RDF metadata list Copyright / licence: Public Domain.

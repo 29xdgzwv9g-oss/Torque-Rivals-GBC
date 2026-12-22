@@ -206,6 +206,11 @@ def choose(g, n):
     g.press(*["down"] * n, "a")
 
 
+def song_speed(g):
+    """Ticks per row tells the songs apart: 6 is Sable's theme, 4 the story's, 3 the ending's."""
+    return g.mem[SYM["_hUGE_mute_mask"] - 2]
+
+
 def story():
     """Every scene, its effects, and a grayed-out choice you cannot afford."""
     for race, hearts, n, after, cred in (
@@ -213,6 +218,7 @@ def story():
             (5, 4, 2, 3, 700), (5, 1, 0, 2, 500), (6, 3, 2, 1, 750),
             (8, 4, 0, 4, 500), (8, 4, 1, 4, 1000)):
         with resume(step=STORY, race=race, hearts=hearts, cred=[244, 1]) as g:
+            assert song_speed(g) == (6 if "SABLE" in g.text(1) else 4)
             choose(g, n)
             assert (g.run("hearts"), g.run("cred")) == (after, cred), (race, n)
             for _ in range(8):
@@ -290,6 +296,7 @@ def endings():
             g.press("a")
             if label:
                 g.expect(label, 1)
+            assert song_speed(g) == (6 if bit < 2 else 3)
             for _ in range(12):
                 if "CHAMPION" in g.text(4):
                     break

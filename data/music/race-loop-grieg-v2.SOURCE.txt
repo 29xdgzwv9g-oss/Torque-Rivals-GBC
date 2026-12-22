@@ -14,6 +14,8 @@ Mutopia MIDI, at the printed quarter note = 138. The cut stops on the
 C-sharp 6 cadence, before the theme drops an octave. Converted with the
 standalone gbc-midi-converter to a two-voice hUGEDriver song used as
 race track 3. The song loops.
+Loop (tools/set_loop.py): bars 1-10, then bars 5-6 again, so the tune is back in
+its low register when it returns to bar 1.
 
 Public-domain basis:
 - Mutopia piece page and RDF metadata list Copyright / licence: Public Domain.

@@ -17,6 +17,8 @@
 #include "songs/song_title.h"
 #include "songs/song_shop.h"
 #include "songs/song_rival.h"
+#include "songs/song_sable.h"
+#include "songs/song_sable_warm.h"
 #include "songs/song_race_bach.h"
 #include "songs/song_race_mozart.h"
 #include "songs/song_race_grieg.h"
@@ -26,6 +28,8 @@
 BANKREF_EXTERN(chopin_op10_12_title)
 BANKREF_EXTERN(kv331_tema_shop)
 BANKREF_EXTERN(scriabin_op59_2_rival)
+BANKREF_EXTERN(bizet_habanera_sable)
+BANKREF_EXTERN(bizet_habanera_sable_warm)
 BANKREF_EXTERN(race_loop_bach_v2)
 BANKREF_EXTERN(race_loop_mozart_v2)
 BANKREF_EXTERN(race_loop_grieg_v2)
@@ -124,6 +128,12 @@ static const hUGESong_t *song_ptr(uint8_t song, uint8_t *bank, uint8_t *voices) 
     case SONG_STORY:
         *bank = BANK(scriabin_op59_2_rival);
         return &scriabin_op59_2_rival;
+    case SONG_SABLE:
+        *bank = BANK(bizet_habanera_sable);
+        return &bizet_habanera_sable;
+    case SONG_SABLE_WARM:
+        *bank = BANK(bizet_habanera_sable_warm);
+        return &bizet_habanera_sable_warm;
     case SONG_ENDING:
         *bank = BANK(bwv_anh_115_menuet);
         return &bwv_anh_115_menuet;

@@ -77,10 +77,15 @@ static void scene(uint8_t face, const char *title, const char *line, uint8_t son
     say(line);
 }
 
+/* Sable has her own theme; everyone else shares one. */
+static uint8_t song_for(uint8_t face) {
+    return face == P_SABLE ? SONG_SABLE : SONG_RIVAL;
+}
+
 void story_intro(void) BANKED {
     uint8_t i;
     for (i = 0; i < sizeof(intro) / sizeof(Page); i++)
-        scene(intro[i].who, face_names[intro[i].who], intro[i].line, SONG_RIVAL);
+        scene(intro[i].who, face_names[intro[i].who], intro[i].line, song_for(intro[i].who));
 }
 
 void story_defeat(void) BANKED {
@@ -134,7 +139,7 @@ void story_event(void) BANKED {
     const Choice *c;
     uint8_t sel = 0, i, y, rows[3], wary = run.hearts < HEARTS_ALLY;
     if (!s) return;
-    scene(s->who, face_names[s->who], s->line, SONG_RIVAL);
+    scene(s->who, face_names[s->who], s->line, song_for(s->who));
     fill_area(0, 8, 20, 10, 0);
     print(8, 5, "CRED");
     print_num(13, 5, run.cred, 4);
@@ -179,7 +184,7 @@ void story_event(void) BANKED {
     /* The last talk before Zero Point: did she come, and did you sell her out? */
     if (c->prize)
         scene(P_SABLE, "SABLE", run.hearts < HEARTS_ALLY ? FINAL_ENEMY :
-              c->prize == PRIZE_THRONE ? FINAL_GREEDY : FINAL_ALLY, SONG_RIVAL);
+              c->prize == PRIZE_THRONE ? FINAL_GREEDY : FINAL_ALLY, SONG_SABLE);
 }
 
 void wreck_banter(uint8_t id, char *out) BANKED {
@@ -191,12 +196,13 @@ void ending_name(uint8_t id, char *out) BANKED {
 }
 
 void story_ending(void) BANKED {
-    uint8_t id = END_ASH;
+    uint8_t id = END_ASH, song;
     if (run.prize == PRIZE_THRONE) id = END_THRONE;
     else if (run.hearts >= HEARTS_LOVE) id = END_GOLDEN;
     else if (run.hearts >= HEARTS_ALLY) id = END_TAILLIGHTS;
     save.endings |= 1 << id;
-    music_play(SONG_ENDING);
+    song = id == END_GOLDEN || id == END_TAILLIGHTS ? SONG_SABLE_WARM : SONG_ENDING;
+    music_play(song);
     if (id == END_GOLDEN) {
         /* The only scene with both of them in frame. */
         screen_off();
@@ -213,7 +219,7 @@ void story_ending(void) BANKED {
         say(endings[id].line);
     } else {
         scene(id == END_TAILLIGHTS ? P_SABLE : id == END_ASH ? P_VANCE : P_ZERO,
-              endings[id].title, endings[id].line, SONG_ENDING);
+              endings[id].title, endings[id].line, song);
     }
     screen_off();
     cls();

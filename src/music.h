@@ -13,6 +13,8 @@ enum {
     SONG_STORY,
     SONG_ENDING,
     SONG_RIVAL,
+    SONG_SABLE,         /* her story scenes */
+    SONG_SABLE_WARM,    /* the endings she is in: the major half only */
     SONG_BOSS = SONG_ZERO
 };
 
