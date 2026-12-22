@@ -15,7 +15,7 @@ from pathlib import Path
 
 ROWS = 64
 CELL = re.compile(r"DN\((\w+),(\d+),(0x[0-9A-Fa-f]{3})\)")
-BREAK, JUMP = 0xD, 0xB
+BREAK, JUMP, CUT = 0xD, 0xB, 0xE
 
 
 def main():
@@ -46,11 +46,15 @@ def main():
     effects = {0: (BREAK, args.start % ROWS + 1)}
     if args.start:
         effects[2] = (JUMP, args.start // ROWS + 1)
-    # A voice with no note on the first row would hold its last note, so its
-    # closing cut stays and the other music voice carries the loop command.
+    # A voice with no note on the first row would hold its last note across the
+    # loop, so cut it on the last tick. The other music voice carries the loop
+    # command. A two-command loop (--start) has no room left for a cut.
+    ticks = int(re.search(r"const hUGESong_t \w+ = \{(\d+)", text)[1])
     first = [cells(orders[ch][args.start // ROWS])[args.start % ROWS] for ch in (0, 2)]
     if len(effects) == 1 and first[0][0] == "___":
-        effects = {2: effects[0]}
+        effects = {0: (CUT, ticks - 1), 2: effects[0]}
+    elif len(effects) == 1 and first[1][0] == "___":
+        effects[2] = (CUT, ticks - 1)
     for ch in (0, 2):
         name = orders[ch][count - 1]
         if sum(order.count(name) for order in (o[:count] for o in orders)) != 1:
