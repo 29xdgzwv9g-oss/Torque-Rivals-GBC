@@ -212,7 +212,7 @@ static void setup_rival(uint8_t i, uint8_t id) {
         (run.race == 7 || run.race == 8 ? AI_CREW_SPEED : 0);
     c->accel = CAR_ACCELERATION;
     c->turn = 6;
-    c->armor_max = c->armor = rs.armor + run.race * AI_ARMOR_STEP + run.plus * 5;
+    c->armor_max = c->armor = rs.armor + run.race * AI_ARMOR_STEP + run.plus * 4;
     c->weapon[FRONT] = rs.front;
     c->weapon[REAR] = rs.rear;
     c->ammo_max = 8;
