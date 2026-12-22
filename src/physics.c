@@ -88,6 +88,7 @@ void car_physics(uint8_t i) {
             /* Less steering lock at speed. Sustained steering loosens
                lateral grip but lets the nose rotate into the corner. */
             turn >>= 1;
+            if (i == PLAYER) turn += (uint8_t)(tire_level + (frame_count & 3)) >> 2;
             if (steer && steer != (J_LEFT | J_RIGHT)) {
                 if (steer != c->drift_dir) c->drift = 0;
                 c->drift_dir = steer;
@@ -103,7 +104,10 @@ void car_physics(uint8_t i) {
                 }
                 c->drift = 0;
             }
-        } else c->drift = 0;
+        } else {
+            c->drift = 0;
+            if (i == PLAYER) turn += (uint8_t)(tire_level + (frame_count & 1)) >> 1;
+        }
         if (c->surf == SURF_BOOST && old != SURF_BOOST) {
             if (c->boost_t < 30) c->boost_t = 30;
             c->speed = top + (top >> 1);

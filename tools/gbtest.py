@@ -16,14 +16,14 @@ for _line in ROM.with_suffix(".noi").read_text().splitlines():
         SYM[_f[1]] = int(_f[2], 16)
 
 # Byte offsets in the packed structures of src/common.h and src/race.h.
-RUN = dict(ride=0, race=1, strikes=2, hearts=3, cred=4, score=6, bet=8, prize=9,
+RUN = dict(ride=0, race=1, retries=2, hearts=3, cred=4, score=6, bet=8, prize=9,
            front=10, rear=11, mods=12, tune=15, plus=19, step=20, result=21,
            place=22, track=23, twist=33, seed=43)
 RUN_SIZE = 45
 SAVE = dict(version=4, unlocked=5, endings=6, played=7, won=8, plus=11, best_lap=12,
             best_rev=30, best_score=48, song=50, has_run=51)
-SAVE_SIZE = 98
-SRAM = 0x200            # offset of the current save slot in battery RAM
+SAVE_SIZE = 98 + RUN_SIZE
+SRAM = 0x300            # offset of the current save slot in battery RAM
 RACE, GARAGE, STORY, END = range(4)
 CLEAR, RAIN, TRAPS, TURBO, BOUNTY, PATROL = range(6)
 CROSSFIRE, BRUTE, STILETTO, VOLT = range(4)
@@ -47,26 +47,31 @@ def checksum(data):
     return value
 
 
-def battery(unlocked=7, won=0, plus=0, **run):
+def battery(unlocked=7, won=0, plus_unlocked=0, champ=None, **run):
     """An 8KB save with a season in progress. Lists fill consecutive bytes."""
     save = bytearray(SAVE_SIZE)
-    save[:5] = b"TRQ1" + bytes([4])
+    save[:5] = b"TRQ1" + bytes([5])
     save[5] = unlocked
     save[SAVE["won"]] = won
     save[9] = save[10] = 1
-    save[SAVE["plus"]] = plus
+    save[SAVE["plus"]] = plus_unlocked
     save[SAVE["has_run"]] = 1
-    at = SAVE["has_run"] + 1
+    pack(save, SAVE["has_run"] + 1, run)
+    if champ:
+        pack(save, SAVE["has_run"] + 1 + RUN_SIZE, dict(champ, step=END))
+    save[-1] = checksum(save[:-1])
+    ram = bytearray(8192)
+    ram[SRAM:SRAM + SAVE_SIZE] = save
+    return ram
+
+
+def pack(save, at, run):
     state = dict(front=0, rear=2, mods=[255] * 3, cred=[60, 0], place=2,
                  track=list(range(8)) + [0x83, 8], seed=[17, 34])
     state.update(run)
     for key, value in state.items():
         for i, v in enumerate(value if isinstance(value, (list, tuple)) else [value]):
             save[at + RUN[key] + i] = v
-    save[-1] = checksum(save[:-1])
-    ram = bytearray(8192)
-    ram[SRAM:SRAM + SAVE_SIZE] = save
-    return ram
 
 
 class Game:
@@ -155,7 +160,7 @@ class Game:
 
     def start_race(self, go=True):
         """From the briefing to GO (or just after the race screen appears)."""
-        self.expect("GOAL:")
+        self.expect("A:RACE!", 17)
         self.press("a")
         for _ in range(200):
             if self.sym("hud_split"):

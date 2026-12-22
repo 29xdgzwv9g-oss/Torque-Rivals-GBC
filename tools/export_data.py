@@ -10,6 +10,8 @@ RIVALS = "sable razor jinx kage blitz zero".split()
 WEAPONS = "blaster missile mines emp oil rail".split()
 FRONT = {"blaster", "missile", "rail"}
 RACES = 10
+TUNE_LEVELS = 6         # MAX_TUNE_LEVEL and MAX_PLUS in src/common.h
+PLUS_LEVELS = 3
 LIMITS = {
     "car": {
         "base_speed": 260, "speed_step": 20, "engine_step": 30,
@@ -23,8 +25,8 @@ LIMITS = {
     },
     "luck": {"base": 90, "fast": 90, "pity": 100, "multiplier": 4, "reach": 40},
     "ai": {
-        "speed_step": 8, "plus_speed": 32, "catch_up": 90, "ease_off": 80,
-        "ease_step": 8, "pace_start": 80, "pace_step": 6,
+        "speed_step": 8, "armor_step": 4, "crew_speed": 20, "plus_speed": 16, "catch_up": 90,
+        "ease_off": 80, "ease_step": 8, "slack": 80,
         "reload_ticks": 255, "drop_cooldown": 255, "fair_delay": 120, "lonely_checks": 120,
         "enforcer_armor": 99, "enforcer_steps": 5000, "heat_limit": 3,
     },
@@ -34,7 +36,8 @@ LIMITS = {
         "slipstream_range": 128, "lap_repair": 99, "glass_multiplier": 4,
         "overdrive_speed": 40, "phantom_penalty": 20, "set_speed": 30, "set_armor": 20,
     },
-    "pay": dict.fromkeys("first second third fourth wreck enforcer skip reroll".split(), 250),
+    "pay": dict.fromkeys("first second third wreck enforcer".split(), 250),
+    "price": dict.fromkeys("common rare risky gun drop tune tune_step restock".split(), 250),
 }
 
 
@@ -88,7 +91,7 @@ def export(data):
                 if car["base_armor"] + row["armor"] * car["armor_step"] <= mods["phantom_penalty"]:
                     raise ValueError(f"{name}: Phantom would leave no armor")
                 top = (car["base_speed"] + row["speed"] * car["speed_step"]
-                       + 3 * car["engine_step"] + mods["overdrive_speed"] + mods["set_speed"])
+                       + TUNE_LEVELS * car["engine_step"] + mods["overdrive_speed"] + mods["set_speed"])
                 # Rivals and the Enforcer can add 28 before the 1.5x turbo;
                 # sin32 multiplies this by up to 64 in a signed 16-bit word.
                 if top + 28 > 341:
@@ -97,12 +100,12 @@ def export(data):
                 ai = data["ai"]
                 if row["speed"] <= ai["ease_off"]:
                     raise ValueError(f"{name}: ease_off would stall this rival")
+                if data["price"]["tune"] + (TUNE_LEVELS - 1) * data["price"]["tune_step"] > 255:
+                    raise ValueError("price: the last tune-up would cost more than 255")
                 if ai["ease_step"] * (RACES - 1) >= ai["ease_off"]:
                     raise ValueError("ai: ease_step runs past ease_off before the last race")
-                if ai["pace_step"] * (RACES - 1) - ai["pace_start"] > 24:
-                    raise ValueError("ai: rivals would outrun a fully tuned car")
-                if (row["speed"] + (RACES - 1) * ai["speed_step"] + ai["plus_speed"]
-                        + ai["catch_up"] > 341):
+                if (row["speed"] + (RACES - 1) * ai["speed_step"] + ai["catch_up"]
+                        + PLUS_LEVELS * ai["plus_speed"] > 341):
                     raise ValueError(f"{name}: boosted catch-up speed would overflow")
             values.extend("W_" + row[slot].upper() for slot in ("front", "rear"))
             rows.append("{" + ", ".join(values) + "}")
@@ -160,7 +163,7 @@ def choice_row(choice, after):
     cred = choice.get("cred", 0)
     mod = choice.get("mod", 0)
     number("hearts", hearts, 3, -3)
-    number("cred", cred, 250, -250)
+    number("cred", cred, 900, -900)
     number("mod", mod, 0, -1)
     # The line under each choice is built from its real effects, so the
     # screen can never promise something the code does not do.
@@ -174,7 +177,7 @@ def choice_row(choice, after):
         bet = "BET_NONE"
         parts = []
         if cred:
-            parts.append(f"{cred:+d} CRED")
+            parts.append(f"PAY {-cred}" if cred < 0 else f"GET {cred}")
         if mod:
             parts.append(plural(mod, "MOD"))
         if "tune" in choice:
@@ -198,7 +201,7 @@ def choice_row(choice, after):
 
 
 def export_story(data):
-    keys(data, ["intro", "defeat", "scenes", "final_ally", "final_enemy", "banter",
+    keys(data, ["intro", "scenes", "final_ally", "final_enemy", "banter",
                 "endings", "hint", "tips"], "story")
     lines = ["/* Generated from data/story.json for story.c only. */"]
     lines.append("static const Page intro[] = {")
@@ -224,7 +227,7 @@ def export_story(data):
         for after, when in covered:
             if when in (a, b) and not {(after, a), (after, b)} <= covered:
                 raise ValueError(f"race {after}: needs both a {a} and a {b} scene")
-    for key in ("defeat", "final_ally", "final_enemy", "hint"):
+    for key in ("final_ally", "final_enemy", "hint"):
         lines.append(f"#define {key.upper()} " + text(data[key]))
     keys(data["banter"], ("sable", "zero"), "banter")
     for name, line in data["banter"].items():
@@ -241,8 +244,8 @@ def export_story(data):
         raise ValueError(f"expected {RACES} tips, one per race")
     lines.append("static const char * const tips[] = {")
     for tip in data["tips"]:
-        if rows_needed(tip, 18) > 3:
-            raise ValueError(f"tip needs more than three rows: {tip!r}")
+        if rows_needed(tip, 18) > 2:
+            raise ValueError(f"tip needs more than two rows: {tip!r}")
         lines.append("    " + text(tip, 60) + ",")
     lines.append("};")
     return "\n".join(lines) + "\n"

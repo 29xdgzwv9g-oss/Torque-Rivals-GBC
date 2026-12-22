@@ -3,7 +3,8 @@
 A Game Boy Color combat racer set in Neo-Kaido. You are Vance, the new guy.
 Ten races stand between you and Zero, the champion nobody has ever passed.
 Between you and Zero is Sable, who is faster than you, works for him, and
-might like you. Win races, build your car, win her heart, and get her back.
+might like you. Win races, spend your Cred on the car, win her heart, and get
+her back.
 
 A season takes about 15–25 minutes. See the [driver's manual](docs/design.md)
 for cars, parts, story and endings, the
@@ -15,11 +16,11 @@ and the [art spec](docs/art-spec.md) to replace the generated graphics.
 | Button | Race | Menus |
 | --- | --- | --- |
 | A | Gas; lift before tight turns | Confirm |
-| B | Fire your gun (hold to repeat) | Back, or skip a part |
+| B | Fire your gun (hold to repeat) | Back; see your car |
 | Left/right | Steer | Change car |
 | Down | Drop your trap | Move |
 | Up | Turbo, when the **T** bar is gold | Move |
-| Select | Retire, when paused | Restock the garage |
+| Select | Retire, when paused | |
 | Start | Pause and inspect your car | Confirm |
 
 - **Slide boost:** hold a turn at speed. When the sparks turn gold, let go.
@@ -27,7 +28,7 @@ and the [art spec](docs/art-spec.md) to replace the generated graphics.
 - **Lucky Strike:** any shot can crit for double damage, and a near miss can
   curve in and hit. It happens about three times as often during turbo or a slide.
 - **Heat:** every car you wreck fills your turbo and adds a flame. At three
-  flames the Enforcer comes after you.
+  flames the Enforcer comes after you. Wrecking Zero always brings him.
 
 | Car | Gun / drop | Armor | Plays like |
 | --- | --- | --- | --- |
@@ -79,7 +80,7 @@ The ROM is attached to each run as an artifact named `torquerivals-gbc`.
 | Path | What it is |
 | --- | --- |
 | `src/main.c` | Boot, interrupts, and the loop of race, garage, story |
-| `src/season.c` | Season setup, briefings, results, goals, strikes, records |
+| `src/season.c` | Season setup, briefings, results, goals, records |
 | `src/race.c` | The race: laps, placing, HUD, countdown, pause, the Enforcer |
 | `src/physics.c` | Driving, slides, slide-boost chains, surfaces |
 | `src/race_ai.c` | Rival and enforcer driving and aiming |
@@ -87,7 +88,7 @@ The ROM is attached to each run as an artifact named `torquerivals-gbc`.
 | `src/rivals.c` | Rival roster and stats |
 | `src/track.c`, `src/tracks_a.c`, `src/tracks_b.c` | Track loading, scrolling, and the track maps |
 | `src/screens.c` | Title, car select, how to play, options |
-| `src/shop.c` | The garage: part offers, swaps, car sheet, part names and descriptions |
+| `src/shop.c` | The garage: stock, prices, swaps, car sheet, part names and descriptions |
 | `src/story.c` | Story scenes, hearts, bets, and endings |
 | `src/save.c` | Battery save |
 | `src/music.c`, `src/songs/` | hUGEDriver playback, sound effects, and converted songs |
@@ -113,7 +114,10 @@ The ROM is attached to each run as an artifact named `torquerivals-gbc`.
 
   | Key | Effect |
   | --- | --- |
-  | `ai.pace_start`, `ai.pace_step` | How fast rivals beside you drive, first race and growth per race |
+  | `ai.speed_step`, `ai.armor_step` | How much rivals level up each race, whatever you buy |
+  | `ai.crew_speed`, `ai.plus_speed` | Extra speed for Zero's crew in races 8 and 9, and per New Game + level |
+  | `price.*`, `pay.*` | What the garage charges and what races pay |
+  | `car.engine_step` and the other steps | What one tune-up level is worth |
   | `ai.ease_off`, `ai.ease_step` | How much rivals ahead slow down for you, and how fast that mercy fades |
   | `ai.fair_delay`, `ai.drop_cooldown` | Pause between shots at you, and between one rival's traps |
   | `ai.enforcer_steps`, `ai.enforcer_armor` | How long the Enforcer hunts, and how tough he is |
@@ -143,7 +147,7 @@ The test scripts use [PyBoy](https://github.com/Baekalfen/PyBoy) (`pip install p
 ```bash
 # Normal ROM. Add a name to run one check, e.g. "race_test.py lucky"
 python3 tools/race_test.py      # driving, Lucky Strike, oil, Enforcer, rivals
-python3 tools/season_test.py    # garage, strikes, story, bets, endings, saves
+python3 tools/season_test.py    # garage, story, bets, endings, New Game +, saves
 
 # Scripted input with screenshots in build/shots/
 python3 tools/play_test.py "wait 150;press a;wait 40;shot title"
@@ -151,7 +155,7 @@ python3 tools/play_test.py "wait 150;press a;wait 40;shot title"
 # The game plays itself: every course both ways, then whole seasons
 make clean && make EXTRA_CFLAGS=-DAUTOPILOT
 python3 tools/race_test.py --drive
-python3 tools/run_test.py 1 2 3         # three seeds; add --plus for New Game +
+python3 tools/run_test.py 1 2 3         # three seeds; add --plus1 to --plus3 for New Game +
 make clean && make              # rebuild the normal ROM afterwards
 ```
 

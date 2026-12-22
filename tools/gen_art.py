@@ -139,15 +139,16 @@ def gen_ui():
     x = tile(2); d.rectangle([x + 2, 2, x + 7, 3], fill=2); d.rectangle([x + 2, 2, x + 3, 7], fill=2); put(im, x + 2, 2, 3)
     x = tile(3); d.rectangle([x, 2, x + 7, 3], fill=2)
     x = tile(4); d.rectangle([x + 2, 0, x + 3, 7], fill=2)
-    # 5 cursor arrow
-    x = tile(5)
-    for i in range(4):
-        d.line([x + 1 + i, 0 + i, x + 1 + i, 7 - i], fill=3)
+    # 5 cursor arrow, drawn dot by dot so it stays symmetrical
+    for yy, row in enumerate((".#......", ".##.....", ".###....", ".####...", ".###....", ".##.....", ".#......")):
+        for xx, ch in enumerate(row):
+            if ch == "#":
+                put(im, tile(5) + xx, yy, 3)
     # 6 heat flame
     x = tile(6)
     pts = [(3, 0), (5, 2), (6, 5), (4, 7), (2, 7), (0, 5), (1, 3), (2, 4)]
     d.polygon([(x + a, b) for a, b in pts], fill=2)
-    d.polygon([(x + 3, 3), (4, 5), (x + 4, 7), (x + 2, 7)], fill=3)
+    d.polygon([(x + 3, 3), (x + 4, 5), (x + 4, 6), (x + 2, 6), (x + 2, 5)], fill=3)
     # 7 strike X
     x = tile(7)
     d.line([x + 1, 1, x + 6, 6], fill=3, width=2); d.line([x + 6, 1, x + 1, 6], fill=3, width=2)
@@ -170,6 +171,35 @@ def gen_ui():
     # 14 neon line
     x = tile(14); d.line([x, 3, x + 7, 3], fill=3); d.line([x, 4, x + 7, 4], fill=2)
     save(im, "ui.png")
+
+
+# One 8x8 picture per part, in the order of the ICON_* list in src/gfx.h.
+ICONS = [
+    "........ ..33.... .3333... ........ ....33.. ...3333. ........ ........",  # blaster
+    "...33... ..3223.. ..3223.. ..3223.. .322223. .3.22.3. ...33... ........",  # missile
+    "...3.... .3.3.3.. ..333... 3333333. ..333... .3.3.3.. ...3.... ........",  # mines
+    "....33.. ...33... ..33.... .33333.. ...33... ..33.... .3...... ........",  # EMP
+    "...3.... ...3.... ..323... .32223.. .32223.. .32223.. ..333... ........",  # oil
+    "........ ........ 33333333 32222222 33333333 .33..... .33..... ........",  # rail gun
+    "...3.... ..323... .3...3.. 32.3.23. .3...3.. ..323... ...3.... ........",  # attack
+    "3..3.... 23.23... .23.23.. ..33.33. .23.23.. 23.23... 3..3.... ........",  # speed
+    "3333333. 3222223. 3222223. 3222223. .32223.. ..323... ...3.... ........",  # armor
+    "..333... 3333333. 3323233. 3322233. 3323233. 3333333. ..333... ........",  # engine
+    "..333... .32223.. 32...23. 32.3.23. 32...23. .32223.. ..333... ........",  # tires
+    ".3.3.3.. 33333333 32323232 32323232 32323232 33333333 ........ ........",  # ammo
+    "..333... .3...3.3 3....333 3...333. 3....... .3...3.. ..333... ........",  # restock
+    "33333333 3.3.3.33 33.3.3.3 3.3.3.33 33333333 3....... 3....... 3.......",  # next race
+]
+
+
+def gen_icons():
+    im = new_img(128, 8)
+    for n, icon in enumerate(ICONS):
+        for y, row in enumerate(icon.split()):
+            for x, ch in enumerate(row):
+                if ch != ".":
+                    put(im, n * 8 + x, y, int(ch))
+    save(im, "icons.png")
 
 
 # ---------------------------------------------------------------- sprites
@@ -586,6 +616,7 @@ def gen_title():
 if __name__ == "__main__":
     gen_font()
     gen_ui()
+    gen_icons()
     gen_sprites()
     gen_tracktiles()
     for n, (h, e, a) in PORTRAITS.items():

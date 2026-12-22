@@ -83,10 +83,6 @@ void story_intro(void) BANKED {
         scene(intro[i].who, face_names[intro[i].who], intro[i].line, SONG_RIVAL);
 }
 
-void story_defeat(void) BANKED {
-    scene(P_STATIC, "STATIC", DEFEAT, SONG_RIVAL);
-}
-
 void race_tip(uint8_t y) BANKED {
     print_wrap(1, y, 18, 4, tips[run.race]);
 }
@@ -122,7 +118,7 @@ static void apply(const Choice *c) {
             if (run.mods[i] != NO_ITEM) { run.mods[i] = NO_ITEM; break; }
     if (c->tune != NO_ITEM) {
         if (run.tune[c->tune] < MAX_TUNE_LEVEL) run.tune[c->tune]++;
-        else change_cred(PAY_SKIP);   /* already maxed: paid out instead */
+        else change_cred(PRICE_TUNE);   /* already maxed: paid out instead */
     }
     if (c->bet) run.bet = c->bet;
     if (c->prize) run.prize = c->prize;
@@ -132,7 +128,7 @@ static void apply(const Choice *c) {
 void story_event(void) BANKED {
     const Scene *s = find_scene();
     const Choice *c;
-    uint8_t sel = 0, i, y, rows[3];
+    uint8_t sel = 0, i, y, rows[3], wary = run.hearts < HEARTS_ALLY;
     if (!s) return;
     scene(s->who, face_names[s->who], s->line, SONG_RIVAL);
     fill_area(0, 8, 20, 10, 0);
@@ -175,6 +171,7 @@ void story_event(void) BANKED {
     if (s->who == P_SABLE) draw_hearts(8, 3);
     print(8, 5, "         ");
     say(c->reply);
+    if (wary && run.hearts >= HEARTS_ALLY) say("SABLE LIKES YOU. SHE WON'T SHOOT AT YOU ANYMORE.");
     /* The last talk before Zero Point: did she come? */
     if (c->prize)
         scene(P_SABLE, "SABLE", run.hearts >= HEARTS_ALLY ? FINAL_ALLY : FINAL_ENEMY, SONG_RIVAL);
@@ -226,9 +223,11 @@ void story_ending(void) BANKED {
     print(3, 12, "TOTAL CRED");
     print_num(14, 12, run.score, 4);
     attr_rect(14, 12, 5, 1, 4);
+    print(3, 13, "RETRIES");
+    print_num(16, 13, run.retries, 2);
     if (!save.runs_won) {
-        print(3, 14, "NEW GAME + OPEN!");
-        attr_rect(3, 14, 16, 1, 5);
+        print(3, 15, "NEW GAME + OPEN!");
+        attr_rect(3, 15, 16, 1, 5);
     }
     print(14, 17, "A:NEXT");
     screen_on();

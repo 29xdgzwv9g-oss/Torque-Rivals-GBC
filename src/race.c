@@ -26,6 +26,7 @@ static uint8_t last_passed, last_place, last_front, last_rear, last_armor, last_
 static uint8_t hud_row0[20], hud_row1[20];
 uint8_t shake, hitstop, kill_victim;
 uint8_t drift_need, slide_chain, slide_window, slide_event, lucky_event;
+uint8_t tire_level;
 uint8_t race_heat, heat_call, siren, enf_ahead, fair_cd, sable_ally;
 static uint8_t last_heat, lonely;
 static uint16_t enf_time;
@@ -182,7 +183,8 @@ static void setup_player(void) {
     if (class_count(CLASS_SPEED) >= 2) c->top += MODS_SET_SPEED;
     c->base_top = c->top;
     c->accel = CAR_ACCELERATION + (st->speed >= 4);
-    c->turn = 2 + st->handling + run.tune[CH_TIRES];
+    c->turn = 2 + st->handling ;
+    tire_level = run.tune[CH_TIRES];
     c->armor_max = player_armor();
     c->armor = c->armor_max;
     c->ammo_max = CAR_BASE_AMMO + st->ammo * CAR_AMMO_STEP + run.tune[CH_RACK] * CAR_RACK_STEP;
@@ -204,17 +206,20 @@ static void setup_rival(uint8_t i, uint8_t id) {
     RivalStats rs;
     rival_stats(id, &rs);
     c->state = CS_RACING;
-    c->top = c->base_top = rs.speed + run.race * AI_SPEED_STEP + (run.plus ? AI_PLUS_SPEED : 0);
+    /* Rivals level up every race, like you do. Zero's own crew, in the two
+       races without Sable, is a step ahead. */
+    c->top = c->base_top = rs.speed + run.race * AI_SPEED_STEP + run.plus * AI_PLUS_SPEED +
+        (run.race == 7 || run.race == 8 ? AI_CREW_SPEED : 0);
     c->accel = CAR_ACCELERATION;
     c->turn = 6;
-    c->armor_max = c->armor = run.race + rs.armor;
+    c->armor_max = c->armor = rs.armor + run.race * AI_ARMOR_STEP + run.plus * 5;
     c->weapon[FRONT] = rs.front;
     c->weapon[REAR] = rs.rear;
     c->ammo_max = 8;
     c->ammo[0] = c->ammo[1] = 6;
     c->boost_max = 64;
     c->boost = 32;
-    c->aggr = run.race + rs.aggr + (run.plus ? 8 : 0);
+    c->aggr = run.race + rs.aggr + run.plus * 6;
     c->ram = rs.ram;
     c->pal = i;
     gfx_car_palette(i, id == RIVAL_SABLE ? 1 : id + 2);
@@ -400,7 +405,7 @@ static void keep_pressure(void) {
         if (gap >= -1 && gap <= 1) { lonely = 0; return; }
         if (gap > 0 && gap < least) { least = gap; best = i; }
     }
-    if (lonely < AI_LONELY_CHECKS) { lonely++; return; }
+    if (lonely < AI_LONELY_CHECKS - run.race) { lonely++; return; }
     if (best == NO_CAR || msg_timer || !drop_in(best)) return;
     lonely = 0;
     rival_name(race_rival[best - 1], m);
@@ -419,8 +424,8 @@ static void run_enforcer(void) {
     if (heat_call && !msg_timer && p->state == CS_RACING) {
         setup_enforcer();
         if (drop_in(ENF)) {
+            hud_message(heat_call == HEAT_BOSS ? "ZERO WRECKED! COPS!" : "3 WRECKS! ENFORCER!");
             heat_call = 0;
-            hud_message("ENFORCER INBOUND!");
             sfx(SFX_SIREN);
         } else c->state = CS_OFF;
     }
@@ -839,11 +844,11 @@ void race_run(uint8_t track) BANKED {
             if (c->state != CS_RACING) continue;
             if (c->input & J_B) fire_weapon(i, FRONT);
             if (c->input & J_DOWN) fire_weapon(i, REAR);
-            /* Rubber band: rivals far ahead ease off, rivals far behind push
-               harder. Both the pace beside you and the mercy ahead of you
-               tighten over the season, so your garage picks stay needed. */
+            /* Rubber band: rivals far ahead ease off, less so late in the
+               season, and rivals far behind push harder. A fast car keeps
+               most of what you paid for: the field only follows to `slack`. */
             if (i != ENF) {
-                pace = p->base_top + run.race * AI_PACE_STEP - AI_PACE_START;
+                pace = p->base_top - AI_SLACK;
                 if (pace < c->base_top) pace = c->base_top;
                 delta = (int16_t)p->passed - c->passed;
                 if (delta > 0) {

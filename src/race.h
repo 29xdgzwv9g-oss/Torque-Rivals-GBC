@@ -59,7 +59,9 @@ extern uint8_t  race_places[4];
 extern uint8_t drift_need;               /* steps of slide for a boost */
 extern uint8_t slide_chain, slide_window, slide_event;
 extern uint8_t lucky_event;
-extern uint8_t race_heat, heat_call;     /* flames, and "send the Enforcer" */
+extern uint8_t race_heat, heat_call;     /* flames, and why the Enforcer comes */
+enum { HEAT_NONE, HEAT_WRECKS, HEAT_BOSS };
+extern uint8_t tire_level;               /* quarter steps of extra steering */
 extern uint8_t siren, enf_ahead;
 extern uint8_t fair_cd;                  /* steps until an AI may shoot at you */
 extern uint8_t sable_ally;
@@ -91,7 +93,6 @@ typedef struct {
 enum { RIVAL_SABLE, RIVAL_RAZOR, RIVAL_JINX, RIVAL_KAGE, RIVAL_BLITZ, RIVAL_ZERO, NUM_RIVALS };
 void rival_stats(uint8_t id, RivalStats *out) BANKED;
 void rival_name(uint8_t id, char *out) BANKED;
-void rival_trait(uint8_t id, char *out) BANKED;
 void choose_rivals(void) BANKED;
 
 #endif
