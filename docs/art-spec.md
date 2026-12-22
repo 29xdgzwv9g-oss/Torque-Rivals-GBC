@@ -102,4 +102,8 @@ sound effects. Title, menus, shop, rival/story scenes, and the ending use
 all four voices. MIDI sources and SOURCE notes live in `data/music/`.
 Convert a MIDI with the standalone tool
 https://github.com/29xdgzwv9g-oss/gbc-midi-converter (`--voices 2` or `4`,
-`--loop`), then place the generated `.c` in `src/songs/`.
+`--loop`), place the generated `.c` in `src/songs/`, then set its loop with
+`tools/set_loop.py`. The loop points live only in that `.c`; the `.uge` files in
+`data/music/` still hold the converter's own loop. Pausing a race freezes the song
+and carries on from the same note. In menus, a button sound borrows channel 2 and
+then restarts the note it covered.

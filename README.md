@@ -133,6 +133,9 @@ The ROM is attached to each run as an artifact named `torquerivals-gbc`.
   [gbc-midi-converter](https://github.com/29xdgzwv9g-oss/gbc-midi-converter):
   `python3 convert.py song.mid -o out/song --voices 4 --loop`
   Use `--voices 2` for race music so channels 2 and 4 stay free for effects.
+  Then set the loop with `python3 tools/set_loop.py src/songs/song.c --end ROW`;
+  the converter leaves a short stumble at the end of every loop. Add `--start ROW`
+  to play an opening once and repeat only what follows, as the Zero Point song does.
   Title: Chopin, Revolutionary Étude. Menus and garage: Mozart, K. 331 theme.
   Story: Scriabin, Op. 59 No. 2. Act 1: Bach, Brandenburg 2. Act 2: Mozart,
   Rondo alla Turca. Act 3: Grieg, Hall of the Mountain King. Zero Point:
@@ -146,7 +149,7 @@ The test scripts use [PyBoy](https://github.com/Baekalfen/PyBoy) (`pip install p
 
 ```bash
 # Normal ROM. Add a name to run one check, e.g. "race_test.py lucky"
-python3 tools/race_test.py      # driving, Lucky Strike, oil, Enforcer, rivals
+python3 tools/race_test.py      # driving, music, Lucky Strike, oil, Enforcer, rivals
 python3 tools/season_test.py    # garage, strikes, story, bets, endings, New Game +, saves
 
 # Scripted input with screenshots in build/shots/

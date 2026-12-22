@@ -3,7 +3,8 @@
  *   Races: two music voices (pulse 1 + wave). Channels 2 and 4 stay muted
  *   so sound effects can use them.
  *   Title, menus, shop, rival/story, and the ending: all four voices.
- *   Four-voice songs briefly mute channels 2 and 4 while an effect plays.
+ *   Four-voice songs briefly mute channels 2 and 4 while an effect plays,
+ *   then pick up the channel 2 note the effect interrupted.
  *
  * Player code stays in HOME so it can switch a song bank and still return.
  * Each hUGEDriver song lives in its own ROM bank.
@@ -65,12 +66,26 @@ static const Sfx sfx_table[NUM_SFX] = {
     {2, 24, 0xD4, 0x80, 1798,   4},  /* HEART */
 };
 
+/* hUGEDriver exports only its mute mask, so its other variables are read by
+ * their distance from it (see "Playback variables" in lib/hUGEDriver.asm). */
+#define DRIVER(offset)   ((&hUGE_mute_mask)[offset])
+#define DRIVER_PATTERN2  (*(const uint8_t * volatile *)(&hUGE_mute_mask - 8))
+#define DRIVER_TICK      DRIVER(2)
+#define DRIVER_ROW       DRIVER(5)
+#define DRIVER_PERIOD2_L DRIVER(23)
+#define DRIVER_PERIOD2_H DRIVER(24)
+
+/* The sound every converted song uses on channel 2 (its duty instrument 2). */
+#define VOICE2_DUTY 0x40
+#define VOICE2_ENV  0xF0
+
 static uint8_t cur_song;
 static uint8_t song_bank;
 static uint8_t four_voice;
 static uint8_t playing;
 static uint8_t sfx_timer;
 static uint8_t noise_timer;
+static uint8_t voice2_on;     /* the song has a channel 2 note under the effect */
 static int16_t sfx_freq;
 static int8_t sfx_slide;
 
@@ -187,6 +202,37 @@ void music_play(uint8_t song) {
     }
 }
 
+/* Freeze the song so music_resume carries on from the same note. */
+void music_pause(void) {
+    CRITICAL {
+        playing = 0;
+        silence();
+    }
+}
+
+void music_resume(void) {
+    if (cur_song != SONG_NONE) playing = 1;
+}
+
+/* Follow the muted channel 2 part, one row at a time: a new note starts it,
+ * a note cut (effect E) ends it. Needs the song's bank. */
+static void track_voice2(void) {
+    const uint8_t *cell;
+    if (DRIVER_TICK) return;
+    cell = DRIVER_PATTERN2 + DRIVER_ROW * 3;
+    if (cell[0] < LAST_NOTE) voice2_on = 1;
+    else if ((cell[1] & 0x0F) == 0x0E) voice2_on = 0;
+}
+
+static void release_voice2(void) {
+    hUGE_mute_channel(HT_CH2, HT_CH_PLAY);
+    if (!voice2_on) return;
+    NR21_REG = VOICE2_DUTY;
+    NR22_REG = VOICE2_ENV;
+    NR23_REG = DRIVER_PERIOD2_L;
+    NR24_REG = 0x80 | DRIVER_PERIOD2_H;
+}
+
 static void sfx_update(void) {
     if (sfx_timer) {
         sfx_timer--;
@@ -199,7 +245,7 @@ static void sfx_update(void) {
         }
         if (!sfx_timer) {
             NR22_REG = 0;
-            if (playing && four_voice) hUGE_mute_channel(HT_CH2, HT_CH_PLAY);
+            if (playing && four_voice) release_voice2();
         }
     }
     if (noise_timer) {
@@ -216,6 +262,7 @@ void music_update(void) {
     if (playing && save.music_on) {
         prev = CURRENT_BANK;
         SWITCH_ROM(song_bank);
+        if (sfx_timer && four_voice) track_voice2();
         hUGE_dosound();
         SWITCH_ROM(prev);
     }
@@ -227,7 +274,10 @@ void sfx(uint8_t id) {
     if (!save.sfx_on) return;
     if (s->ch == 2) {
         CRITICAL {
-            if (playing && four_voice) hUGE_mute_channel(HT_CH2, HT_CH_MUTE);
+            if (playing && four_voice) {
+                if (!sfx_timer) voice2_on = NR52_REG & 2;
+                hUGE_mute_channel(HT_CH2, HT_CH_MUTE);
+            }
             sfx_freq = s->freq;
             sfx_slide = s->slide;
             sfx_timer = s->len;

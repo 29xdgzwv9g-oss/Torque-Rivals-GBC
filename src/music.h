@@ -26,6 +26,8 @@ enum {
 void sound_init(void);
 void music_play(uint8_t song);
 void music_stop(void);
+void music_pause(void);
+void music_resume(void);
 void music_update(void);
 void sfx(uint8_t id);
 

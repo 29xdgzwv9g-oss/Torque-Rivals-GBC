@@ -391,6 +391,24 @@ def saves():
     assert shelves[0] == shelves[1]
 
 
+def menu_music():
+    """A menu sound borrows one music voice, then gives its note straight back."""
+    with Game(battery(step=GARAGE, race=3), sound=True) as g:
+        g.resume()
+        duty, volume = 0xFF16, 0xFF17
+        returned = 0
+        for wait in range(40):
+            g.tick(7 + wait % 5)
+            held = g.mem[0xFF26] & 2 and g.mem[volume] == 0xF0
+            g.pb.button_press("down" if wait % 2 else "up")
+            g.tick(3)
+            g.pb.button_release("down" if wait % 2 else "up")
+            assert g.mem[duty] & 0xC0 == 0x80 and g.mem[volume] == 0xA1, "no menu sound"
+            g.tick(6)
+            returned += bool(held and g.mem[duty] & 0xC0 == 0x40 and g.mem[volume] == 0xF0)
+        assert returned >= 30, returned
+
+
 def text_fits():
     """No line on any briefing or menu runs off the 20-column screen."""
     def clean(g):
@@ -429,4 +447,4 @@ def text_fits():
 
 
 if __name__ == "__main__":
-    main([new_game, loop, strikes, garage, levels, story, bets, endings, plus, saves, text_fits])
+    main([new_game, loop, strikes, garage, levels, story, bets, endings, plus, saves, menu_music, text_fits])
