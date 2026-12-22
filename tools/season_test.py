@@ -14,6 +14,7 @@ BALANCE = json.loads((Path(__file__).parents[1] / "data/balance.json").read_text
 PRICE, PAY, AI, CAR_DATA = (BALANCE[k] for k in ("price", "pay", "ai", "car"))
 
 CURSOR = 69             # UI_CURSOR
+HEART, HEART_EMPTY = 79, 76     # UI_HEART, UI_HEART_EMPTY
 W_RAIL = 5
 
 
@@ -223,9 +224,11 @@ def story():
         choose(g, 0)
         g.expect("A:CHOOSE", 17)
         assert g.run("cred") == 20
-    for hearts, line in ((2, "CLEAR MY"), (3, "HOTWIRED")):
+    # Her last line answers both her hearts and what you told Zero.
+    for hearts, n, line in ((2, 0, "CLEAR MY"), (3, 0, "HOTWIRED"),
+                            (2, 1, "CLEAR MY"), (3, 1, "WE'RE DONE")):
         with resume(step=STORY, race=8, hearts=hearts) as g:
-            choose(g, 0)
+            choose(g, n)
             g.press("a")
             g.expect(line)
     with resume(race=9, hearts=3) as g:
@@ -233,6 +236,13 @@ def story():
         g.expect("WON'T SHOOT")
     with resume(race=1, hearts=2) as g:
         g.expect("MISSILE+OIL")
+    for race in range(10):                      # hearts always; the crew only in races 8 and 9
+        with resume(race=race, hearts=4) as g:
+            hearts = list(g.mem[0, 0x9800 + 2 * 32 + 14:0x9800 + 2 * 32 + 20])
+            assert hearts == [HEART] * 4 + [HEART_EMPTY] * 2, race
+            crew = race in (7, 8)
+            assert ("ZERO'S CREW: FASTER" in g.text(7)) == crew
+            assert ("SABLE: AT ZERO POINT" in g.text(11)) == crew
 
 
 def bets():
@@ -260,6 +270,7 @@ def bets():
             g.start_race()
             assert g.car(ENF, "state") == RACING
             g.finish(place)
+            assert ("PICK IT IN NEW GAME" in g.text(14)) == (place == 2)
             assert g.mem[0, 0xA000 + SRAM + 5] == cars  # saved before you press A
 
 

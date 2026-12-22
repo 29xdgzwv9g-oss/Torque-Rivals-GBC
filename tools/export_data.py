@@ -123,7 +123,7 @@ WHEN = {"any": "WHEN_ANY", "warm": "WHEN_WARM", "cold": "WHEN_COLD",
         "locked": "WHEN_LOCKED", "unlocked": "WHEN_UNLOCKED"}
 TUNES = {"engine": "CH_ENGINE", "armor": "CH_PLATING", "tires": "CH_TIRES", "ammo": "CH_RACK"}
 BETS = {  # bet: (constant, goal shown under the choice, prize)
-    "volt": ("BET_VOLT", "TOP 2 WITH COPS ON", "WIN: THE VOLT CAR"),
+    "volt": ("BET_VOLT", "TOP 2 WITH COPS ON", "WIN: UNLOCK VOLT"),
     "beat_sable": ("BET_SABLE", "BEAT HER NEXT RACE", "WIN: +2 HEARTS"),
     "wreck_two": ("BET_WRECKS", "WRECK 2 NEXT RACE", "WIN: +2 HEARTS"),
 }
@@ -201,7 +201,7 @@ def choice_row(choice, after):
 
 
 def export_story(data):
-    keys(data, ["intro", "defeat", "scenes", "final_ally", "final_enemy", "banter",
+    keys(data, ["intro", "defeat", "scenes", "final_ally", "final_greedy", "final_enemy", "banter",
                 "endings", "hint", "tips"], "story")
     lines = ["/* Generated from data/story.json for story.c only. */"]
     lines.append("static const Page intro[] = {")
@@ -227,7 +227,7 @@ def export_story(data):
         for after, when in covered:
             if when in (a, b) and not {(after, a), (after, b)} <= covered:
                 raise ValueError(f"race {after}: needs both a {a} and a {b} scene")
-    for key in ("defeat", "final_ally", "final_enemy", "hint"):
+    for key in ("defeat", "final_ally", "final_greedy", "final_enemy", "hint"):
         lines.append(f"#define {key.upper()} " + text(data[key]))
     keys(data["banter"], ("sable", "zero"), "banter")
     for name, line in data["banter"].items():

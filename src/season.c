@@ -79,7 +79,8 @@ static void draw_intro(void) {
     print(0, 2, "RACE");
     print_num(5, 2, run.race + 1, 1);
     print(run.race == FINAL_RACE ? 7 : 6, 2, "/" STR(NUM_RACES));
-    attr_rect(0, 2, 20, 1, 6);
+    attr_rect(0, 2, 14, 1, 6);
+    draw_hearts(14, 2);
 
     track_name(TRACK_ID(t), strbuf);
     i = strlen(strbuf);
@@ -104,6 +105,12 @@ static void draw_intro(void) {
             print(7, 8 + i, strbuf);
             attr_rect(7, 8 + i, 13, 1, 6);
         }
+    }
+    if (CREW_RACE(run.race)) {
+        print(0, 7, "ZERO'S CREW: FASTER");
+        attr_rect(0, 7, 20, 1, 3);
+        print(0, 11, "SABLE: AT ZERO POINT");
+        attr_rect(0, 11, 20, 1, 5);
     }
     if (run.bet) {
         bet_text(strbuf);
@@ -167,7 +174,9 @@ static void settle_bet(void) {
     uint8_t won = bet_won();
     if (won && run.bet == BET_VOLT) {
         save.unlocked |= 1 << RIDE_VOLT;
-        print(1, 13, "NEW CAR: THE VOLT!");
+        print(1, 13, "VOLT UNLOCKED!");
+        print(1, 14, "PICK IT IN NEW GAME");
+        attr_rect(1, 14, 19, 1, 2);
     } else if (won) {
         change_hearts(BET_HEARTS);
         print(1, 13, "BET WON!");

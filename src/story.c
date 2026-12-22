@@ -176,9 +176,10 @@ void story_event(void) BANKED {
     print(8, 5, "         ");
     say(c->reply);
     if (wary && run.hearts >= HEARTS_ALLY) say("SABLE LIKES YOU. SHE WON'T SHOOT AT YOU ANYMORE.");
-    /* The last talk before Zero Point: did she come? */
+    /* The last talk before Zero Point: did she come, and did you sell her out? */
     if (c->prize)
-        scene(P_SABLE, "SABLE", run.hearts >= HEARTS_ALLY ? FINAL_ALLY : FINAL_ENEMY, SONG_RIVAL);
+        scene(P_SABLE, "SABLE", run.hearts < HEARTS_ALLY ? FINAL_ENEMY :
+              c->prize == PRIZE_THRONE ? FINAL_GREEDY : FINAL_ALLY, SONG_RIVAL);
 }
 
 void wreck_banter(uint8_t id, char *out) BANKED {

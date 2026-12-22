@@ -11,6 +11,7 @@
 #define NUM_RACES     10
 #define NUM_TRACKS    9
 #define FINAL_RACE    (NUM_RACES - 1)
+#define CREW_RACE(r)  ((r) == 7 || (r) == 8)   /* Zero's crew; he holds Sable */
 #define ZERO_POINT    (NUM_TRACKS - 1)
 #define MAX_STRIKES   3      /* missed goals that end the season */
 #define MAX_PLUS      3      /* New Game + gets harder this many times */
