@@ -421,10 +421,14 @@ static void run_enforcer(void) {
     Car *c = &cars[ENF], *p = &cars[PLAYER];
     uint8_t phase = frame_count & 127;
     int16_t d, dx, dy;
-    if (heat_call && !msg_timer && p->state == CS_RACING) {
-        setup_enforcer();
-        if (drop_in(ENF)) {
-            hud_message(heat_call == HEAT_BOSS ? "ZERO WRECKED! COPS!" : "3 WRECKS! ENFORCER!");
+    /* A wrecked Enforcer finishes burning first. One already on your tail
+       stays where he is and starts his clock again. */
+    if (heat_call && !msg_timer && p->state == CS_RACING && c->state != CS_WRECKED) {
+        uint8_t chasing = c->state == CS_RACING;
+        if (chasing) enf_time = AI_ENFORCER_STEPS;
+        else setup_enforcer();
+        if (chasing || drop_in(ENF)) {
+            hud_message(heat_call == HEAT_BOSS ? "ZERO DOWN! ENFORCER!" : "3 WRECKS! ENFORCER!");
             heat_call = 0;
             sfx(SFX_SIREN);
         } else c->state = CS_OFF;
@@ -447,7 +451,7 @@ static void run_enforcer(void) {
         if (!car_on_screen(ENF)) {
             c->state = CS_OFF;
             race_heat = 0;
-            hud_message("YOU LOST THE COPS!");
+            hud_message("ENFORCER LOST YOU!");
             sfx(SFX_LAP);
         }
     }
@@ -790,6 +794,8 @@ void race_run(uint8_t track) BANKED {
     race_song = TRACK_ID(track) == ZERO_POINT ? SONG_ZERO : SONG_RACE;
     music_play(race_song);
     countdown();
+    /* On the grid from the start: say why he is here. */
+    if (race_enforcer) hud_message(run.bet == BET_VOLT ? "HE WANTS HEX'S CAR!" : "ENFORCER ON PATROL!");
 
     tick = (uint8_t)sys_time;
     step = 0;

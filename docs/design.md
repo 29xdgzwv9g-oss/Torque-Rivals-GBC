@@ -19,9 +19,12 @@ There is no map and nothing to lose track of.
 
 - Every race is **three laps**. Harbor Loop always comes first; the others are
   shuffled inside their act. Race 9 is an early track **driven backward**.
-- **Miss the goal** and you race it again. You keep the Cred you earned, so
-  visit the garage first and come back stronger. There are no lives to lose;
-  the champion screen counts your retries.
+- **Miss the goal** and you take a strike and race it again. You keep the Cred
+  you earned, so visit the garage first and come back stronger. **Three
+  strikes** and the season is over.
+- Clearing act 1 or 2 removes a strike. Reaching Zero wipes them all, so you
+  always get three tries at him. The champion screen counts your retries.
+- Lose a New Game + season and your last winning car is still there to try again.
 - **Rivals level up too**: a little more speed and armor every race, whatever
   you buy. Races 8 and 9 are against Zero's own crew, who are faster again.
 - Win once and **New Game +** opens. You keep your car, mods, tune-ups and Cred.
@@ -36,7 +39,7 @@ Each race has one twist, shown before you start.
 | Live wires | More shock traps on the road |
 | Turbo night | Turbo fills four times as fast, for everyone |
 | Bounty night | Wrecks pay triple |
-| Cops out | The Enforcer is there from the start (race 4 on) |
+| Enforcer on patrol | The Enforcer is there from the start (race 4 on) |
 
 ## Driving
 
@@ -64,8 +67,9 @@ next is guaranteed.
 **Wrecks.** Each car you wreck fills one turbo and adds a flame.
 
 **The Enforcer.** At three flames he drops in *behind* you. He never turns
-around. Wrecking Zero always brings him, flames or not. His siren flashes before he fires, he fires a short burst, then he has
-to stop. Get behind him and he can't touch you. Outrun him for about 25 seconds
+around. Wrecking Zero always brings him, flames or not, and keeps him on you if
+he is already there. His siren flashes before he fires, he fires a short burst,
+then he has to stop. Get behind him and he can't touch you. Outrun him for about 25 seconds
 and he gives up. Wreck him for 60 Cred.
 
 **Traps.** Each rival can have one trap on the road at a time, dropped far
@@ -103,7 +107,8 @@ New Game + keeps the car you won with.
 
 Everything costs Cred, and there is never enough for all of it. You earn 100,
 70 or 40 for first, second or third, 15 per wreck, and a few big sums in the
-story. Buy as much as you can pay for, or save up. **B** shows your car.
+story. Buy as much as you can pay for, or save up. **B** shows your
+car: point at a mod to read what it does.
 
 | On the shelf | Price | What it is |
 | --- | --- | --- |
@@ -126,7 +131,7 @@ there is something to buy now and something to save for.
 | Slipstream | Speed | Follow closely to fill turbo |
 | Long Burn | Speed | Slide boosts last twice as long |
 | Shock Drift (rare) | Speed | Slide boosts zap cars near you |
-| Overdrive (risky) | Speed | Much faster, slides wide |
+| Overdrive (risky) | Speed | Faster, slides wide |
 | Spike Ram | Armor | Ram cars for damage |
 | Scrap Magnet | Armor | Each wreck repairs 4 armor |
 | Ghost Plate | Armor | Blocks the first hit of every lap |

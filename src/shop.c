@@ -46,7 +46,7 @@ static const char * const mod_desc[NUM_MODS] = {
     "SLIDE BOOSTS ZAP CARS NEAR YOU.",
     "FIXES " STR(MODS_LAP_REPAIR) " ARMOR EACH LAP.",
     "DEAL DOUBLE. TAKE DOUBLE.",
-    "BIG TOP SPEED. SLIDES WIDE.",
+    "MORE TOP SPEED. SLIDES WIDE.",
     "DRIVE THROUGH CARS. -" STR(MODS_PHANTOM_PENALTY) " ARMOR."
 };
 static const char * const set_desc[NUM_CLASSES] = {
@@ -93,7 +93,7 @@ static void mod_row(uint8_t y, uint8_t slot) {
     put_icon(1, y, ICON_CLASS + mod_class(id), pal);
 }
 
-/* Fifteen rows: everything bolted to the car. */
+/* Names only, so it reads at a glance: everything bolted to the car. */
 void car_sheet(uint8_t y) BANKED {
     uint8_t i, id;
     for (i = 0; i < 2; i++) {
@@ -108,10 +108,9 @@ void car_sheet(uint8_t y) BANKED {
         print(3, y, tune_names[i]);
         draw_pips(10, y, run.tune[i]);
     }
-    for (i = 0; i < MAX_MODS; i++, y += 3) {
-        mod_row(y, i);
-        if (run.mods[i] != NO_ITEM) print_wrap(3, y + 1, 17, 2, mod_desc[run.mods[i]]);
-    }
+    y++;
+    for (i = 0; i < MAX_MODS; i++) mod_row(y++, i);
+    y++;
     for (i = 0; i < NUM_CLASSES; i++)
         if (class_count(i) >= 2) {
             print(1, y, set_desc[i]);
@@ -127,12 +126,36 @@ static void header(const char *s) {
     attr_rect(0, 0, 13, 1, 2);
 }
 
+/* Points at one of your mods, on rows from y, and says what it does under
+   the list. Returns the slot on A, or NO_ITEM on B. */
+static uint8_t pick_mod(uint8_t y) {
+    uint8_t slot = 0, count = 0;
+    while (count < MAX_MODS && run.mods[count] != NO_ITEM) count++;
+    fill_area(0, 14, 20, 1, UI_NEON);
+    attr_rect(0, 14, 20, 1, 6);
+    attr_rect(0, y, 1, MAX_MODS, 2);
+    if (count) print_wrap(1, 15, 18, 2, mod_desc[run.mods[0]]);
+    screen_on();
+    for (;;) {
+        if (count) put_tile(0, y + slot, UI_CURSOR);
+        do { frame(); } while (!(joy_pressed & (J_UP | J_DOWN | J_A | J_B | J_START)));
+        if (joy_pressed & (J_B | J_START)) return NO_ITEM;
+        if (joy_pressed & J_A) return slot;
+        if (!count) continue;
+        put_tile(0, y + slot, 0);
+        if (joy_pressed & J_UP) slot = slot ? slot - 1 : count - 1;
+        else slot = slot + 1 < count ? slot + 1 : 0;
+        fill_area(0, 15, 20, 2, 0);
+        print_wrap(1, 15, 18, 2, mod_desc[run.mods[slot]]);
+        sfx(SFX_MOVE);
+    }
+}
+
 void my_car_screen(void) BANKED {
     header("MY CAR");
     car_sheet(1);
     print(0, 17, "B:BACK");
-    screen_on();
-    wait_button();
+    pick_mod(7);
     sfx(SFX_MOVE);
 }
 
@@ -268,7 +291,7 @@ static void draw_shop(uint8_t sel, uint8_t again) {
 
 /* Slots full: choose which mod comes off. B backs out and nothing is spent. */
 static uint8_t swap_slot(uint8_t incoming) {
-    uint8_t slot = 0, i;
+    uint8_t i;
     header("SWAP A MOD");
     print(3, 2, mod_names[incoming]);
     put_icon(1, 2, ICON_CLASS + mod_class(incoming), class_pal[mod_class(incoming)]);
@@ -276,22 +299,9 @@ static uint8_t swap_slot(uint8_t incoming) {
     print_wrap(3, 3, 17, 2, mod_desc[incoming]);
     print(0, 6, "TAKE OFF:");
     attr_rect(0, 6, 20, 1, 6);
-    for (i = 0; i < MAX_MODS; i++) {
-        mod_row(7 + i * 3, i);
-        print_wrap(3, 8 + i * 3, 17, 2, mod_desc[run.mods[i]]);
-    }
+    for (i = 0; i < MAX_MODS; i++) mod_row(7 + i, i);
     print(0, 17, "A:SWAP        B:BACK");
-    screen_on();
-    for (;;) {
-        put_tile(0, 7 + slot * 3, UI_CURSOR);
-        do { frame(); } while (!(joy_pressed & (J_UP | J_DOWN | J_A | J_B)));
-        put_tile(0, 7 + slot * 3, 0);
-        if (joy_pressed & J_B) return NO_ITEM;
-        if (joy_pressed & J_A) return slot;
-        if (joy_pressed & J_UP) slot = slot ? slot - 1 : MAX_MODS - 1;
-        else slot = slot + 1 < MAX_MODS ? slot + 1 : 0;
-        sfx(SFX_MOVE);
-    }
+    return pick_mod(7);
 }
 
 /* Returns 0 if the player backed out of a swap. */

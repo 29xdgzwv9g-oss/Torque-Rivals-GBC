@@ -101,7 +101,7 @@ static void new_run(uint8_t ride) {
 static void plus_run(void) {
     uint8_t level = save.champ.plus < MAX_PLUS ? save.champ.plus + 1 : MAX_PLUS;
     run = save.champ;
-    run.race = run.retries = run.hearts = run.bet = run.prize = run.step = 0;
+    run.race = run.retries = run.hearts = run.bet = run.prize = run.step = run.strikes = 0;
     run.score = 0;
     run.plus = level;
 }
@@ -113,17 +113,20 @@ static void begin_run(void) {
     if (save.runs_played < 255) save.runs_played++;
 }
 
-static void end_run(void) {
+/* A lost season leaves the last winning car alone, so New Game + is still there. */
+static void end_run(uint8_t won) {
     save.has_run = 0;
     if (run.score > save.best_score) save.best_score = run.score;
-    if (save.runs_won < 255) save.runs_won++;
-    save.plus_unlocked = 1;
-    save.champ = run;
+    if (won) {
+        if (save.runs_won < 255) save.runs_won++;
+        save.plus_unlocked = 1;
+        save.champ = run;
+    }
     save_write();
 }
 
 /* Race, sometimes a scene, garage, next race. A failed race goes through
-   the garage and back to its own start line. */
+   the garage and back to its own start line, until the third strike. */
 static void play_run(void) {
     for (;;) {
         checkpoint();
@@ -156,8 +159,9 @@ static void play_run(void) {
             run.step = STEP_GARAGE;
             break;
         default:
-            story_ending();
-            end_run();
+            if (run.result == RESULT_GAMEOVER) story_defeat();
+            else story_ending();
+            end_run(run.result != RESULT_GAMEOVER);
             return;
         }
     }

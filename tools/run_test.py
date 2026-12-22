@@ -73,8 +73,7 @@ def play(seed, plus):
         else:
             raise AssertionError(f"seed {seed}: season never ended\n{g.screen()}")
         won = g.mem[SYM["_save"] + SAVE["won"]]
-        assert won
-        print(f"seed {seed}{f' NG+{plus}' if plus else ''}: won after {len(races)} starts, "
+        print(f"seed {seed}{f' NG+{plus}' if plus else ''}: {'WON' if won else 'OUT'} after {len(races)} starts, "
               f"{frames / 3600:.0f} min, {wrecks} wrecks, hearts {g.run('hearts')}, "
               f"tune-ups {spent[-1]}, cred {g.run('cred')}, score {g.run('score')}, endings {g.mem[SYM['_save'] + SAVE['endings']]:04b}, "
               f"race:place {' '.join(races)}", flush=True)

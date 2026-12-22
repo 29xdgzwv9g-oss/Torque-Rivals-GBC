@@ -17,7 +17,7 @@ static const char * const acts[] = {
 };
 /* A name that already says what it does. */
 static const char * const twist_names[NUM_TWISTS] = {
-    "", "RAIN: SLIPPERY ROAD", "EXTRA SHOCK TRAPS", "TURBO FILLS 4X FAST", "WRECKS PAY TRIPLE", "THE ENFORCER IS OUT"
+    "", "RAIN: SLIPPERY ROAD", "EXTRA SHOCK TRAPS", "TURBO FILLS 4X FAST", "WRECKS PAY TRIPLE", "ENFORCER ON PATROL"
 };
 static const uint8_t place_cred[3] = { PAY_FIRST, PAY_SECOND, PAY_THIRD };
 
@@ -60,11 +60,22 @@ void bet_text(char *out) BANKED {
                   run.bet == BET_VOLT ? "JOB: TOP 2, GET VOLT" : "");
 }
 
+static void draw_strikes(uint8_t x, uint8_t y) {
+    uint8_t i;
+    for (i = 0; i < MAX_STRIKES; i++) {
+        put_tile(x + i, y, i < run.strikes ? UI_STRIKE : UI_PIP_EMPTY);
+        attr_rect(x + i, y, 1, 1, i < run.strikes ? 5 : 6);
+    }
+}
+
 static void draw_intro(void) {
     uint8_t i, t = run.track[run.race];
     RivalStats rs;
     static const char * const goals[] = { "FINISH FIRST", "FINISH TOP 2", "FINISH TOP 3" };
     begin_screen(acts[run.race < 3 ? 0 : run.race < 6 ? 1 : run.race < 9 ? 2 : 3]);
+    print(9, 1, "STRIKES");
+    attr_rect(9, 1, 7, 1, 6);
+    draw_strikes(17, 1);
     print(0, 2, "RACE");
     print_num(5, 2, run.race + 1, 1);
     print(run.race == FINAL_RACE ? 7 : 6, 2, "/" STR(NUM_RACES));
@@ -217,13 +228,24 @@ uint8_t results_screen(void) BANKED {
         if (run.bet) settle_bet();
         outcome = run.race == FINAL_RACE ? RESULT_WON : RESULT_NEXT;
         if (outcome == RESULT_WON) print(1, 15, "ZERO IS BEATEN!");
+        else if (run.strikes && run.race == FINAL_RACE - 1) {
+            /* Everyone who gets here has three real tries at Zero. */
+            print(1, 15, "STRIKES WIPED CLEAN");
+            run.strikes = 0;
+        } else if (run.strikes && run.race % 3 == 2) {
+            print(1, 15, "ACT OVER! -1 STRIKE");
+            run.strikes--;
+        }
         attr_rect(1, 15, 19, 1, 3);
         sfx(SFX_HEART);
     } else {
         if (run.retries < 99) run.retries++;
-        outcome = RESULT_RETRY;
-        print(1, 13, "TUNE UP. TRY AGAIN.");
-        attr_rect(1, 13, 19, 1, 5);
+        run.strikes++;
+        outcome = run.strikes >= MAX_STRIKES ? RESULT_GAMEOVER : RESULT_RETRY;
+        print(1, 13, outcome == RESULT_GAMEOVER ? "STRIKE THREE..." : "STRIKE!");
+        attr_rect(1, 13, 15, 1, 5);
+        draw_strikes(17, 13);
+        if (outcome == RESULT_RETRY) print(1, 15, "TUNE UP. TRY AGAIN.");
         sfx(SFX_DENY);
     }
     print(14, 17, "A:NEXT");

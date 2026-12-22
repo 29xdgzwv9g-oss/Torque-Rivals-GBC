@@ -44,7 +44,7 @@
     "scrap_repair": 4, "overclock_boost": 10, "ricochet_bounces": 2,
     "nitro_capacity": 96, "spike_damage": 3, "leech_repair": 1,
     "slipstream_range": 48, "lap_repair": 6, "glass_multiplier": 2,
-    "overdrive_speed": 18, "phantom_penalty": 4, "set_speed": 10, "set_armor": 5
+    "overdrive_speed": 10, "phantom_penalty": 4, "set_speed": 10, "set_armor": 5
   },
   "pay": {
     "first": 100, "second": 70, "third": 40, "wreck": 15, "enforcer": 60

@@ -231,10 +231,37 @@ def boss():
         for _ in range(120):
             g.warp(0, x, y, angle=angle)
             g.tick(5)
-            if "ZERO WRECKED! COPS!" in g.hud():
+            if "ZERO DOWN! ENFORCER!" in g.hud():
                 break
         else:
             raise AssertionError("the Enforcer ignored the boss")
+        assert g.car(ENF, "state") == RACING
+        # Again, right after the Enforcer himself was wrecked.
+        g.sym("race_kills", 0)
+        for target in (ENF, zero):
+            kills = g.sym("race_kills")
+            for _ in range(20):
+                g.warp(0, x, y, angle=angle)
+                g.warp(target, *spot, angle=angle)
+                g.car(0, "hp", 20)
+                g.car(target, "state", RACING)
+                g.car(target, "passed", g.car(0, "passed"))
+                g.car(target, "invuln", 0)
+                g.car(target, "hp", 1)
+                g.mem[CAR + C["cool"]] = 0
+                g.press("b")
+                if g.sym("race_kills") > kills:
+                    break
+            assert g.sym("race_kills") == kills + 1
+            assert g.car(ENF, "state") == WRECKED
+        for _ in range(120):
+            g.warp(0, x, y, angle=angle)
+            g.car(0, "hp", 20)
+            g.tick(5)
+            if "ZERO DOWN! ENFORCER!" in g.hud():
+                break
+        else:
+            raise AssertionError("no second Enforcer")
         assert g.car(ENF, "state") == RACING
 
 
@@ -289,6 +316,7 @@ def enforcer():
     with race(track=[3] * 10, race=4, twist=[PATROL] * 10) as g:
         for i in (1, 2, 3):
             g.car(i, "state", OFF)
+        assert "ENFORCER ON PATROL!" in g.hud()
         g.expect_enf = g.car(ENF, "state") == RACING
         assert g.expect_enf
         # Player parked behind him: he must keep driving the course, no shots.

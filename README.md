@@ -80,7 +80,7 @@ The ROM is attached to each run as an artifact named `torquerivals-gbc`.
 | Path | What it is |
 | --- | --- |
 | `src/main.c` | Boot, interrupts, and the loop of race, garage, story |
-| `src/season.c` | Season setup, briefings, results, goals, records |
+| `src/season.c` | Season setup, briefings, results, goals, strikes, records |
 | `src/race.c` | The race: laps, placing, HUD, countdown, pause, the Enforcer |
 | `src/physics.c` | Driving, slides, slide-boost chains, surfaces |
 | `src/race_ai.c` | Rival and enforcer driving and aiming |
@@ -147,7 +147,7 @@ The test scripts use [PyBoy](https://github.com/Baekalfen/PyBoy) (`pip install p
 ```bash
 # Normal ROM. Add a name to run one check, e.g. "race_test.py lucky"
 python3 tools/race_test.py      # driving, Lucky Strike, oil, Enforcer, rivals
-python3 tools/season_test.py    # garage, story, bets, endings, New Game +, saves
+python3 tools/season_test.py    # garage, strikes, story, bets, endings, New Game +, saves
 
 # Scripted input with screenshots in build/shots/
 python3 tools/play_test.py "wait 150;press a;wait 40;shot title"
