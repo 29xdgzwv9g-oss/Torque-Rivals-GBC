@@ -1,46 +1,45 @@
 # Torque Rivals (Game Boy Color)
 
-A Game Boy Color combat racer set in Neo-Kaido. Race as Vance Rook or
-Sable Kane, or earn Hex’s seat by completing her extraction. Choose six
-contracts across eight circuits before taking on ZERO in race seven.
-Build your car with free post-race drafts, earn your rivals’ trust and
-spend Cred at Static’s Black Market.
+A Game Boy Color combat racer set in Neo-Kaido. You are Vance, the new guy.
+Ten races stand between you and Zero, the champion nobody has ever passed.
+Between you and Zero is Sable, who is faster than you, works for him, and
+might like you. Win races, build your car, win her heart, and get her back.
 
-See the [driver’s manual](docs/design.md) for routes, equipment, Bonds,
-endings, unlocks and save compatibility. See [art specs](docs/art-spec.md)
-to replace the generated graphics.
+A season takes about 15–25 minutes. See the [driver's manual](docs/design.md)
+for cars, parts, story and endings, the
+[design review](docs/design-review.md) for why the game works the way it does,
+and the [art spec](docs/art-spec.md) to replace the generated graphics.
 
 ## Controls
 
 | Button | Race | Menus |
 | --- | --- | --- |
-| A | Hold for gas; lift before tight turns | Confirm |
-| B | Fire front weapon (hold to repeat) | Back |
-| D-pad left/right | Steer | Move |
-| D-pad down | Tap to deploy rear gadget | Move |
-| D-pad up | Spend 32 boost for a turbo burst | Move |
-| Select | Retire when paused | Toggle hard mode on the driver screen (once unlocked) |
-| Start | Pause, inspect loadout, resume | Confirm (warnings require A) |
+| A | Gas; lift before tight turns | Confirm |
+| B | Fire your gun (hold to repeat) | Back, or skip a part |
+| Left/right | Steer | Change car |
+| Down | Drop your trap | Move |
+| Up | Turbo, when the **T** bar is gold | Move |
+| Select | Retire, when paused | Restock the garage |
+| Start | Pause and inspect your car | Confirm |
 
-Hold a turn above 75% speed for about two-thirds of a second. When the skid
-sparks turn gold, straighten out for a mini-turbo. Wall hits break the chain.
-The arrow points at your next checkpoint. The HUD shows lap, place, ammo for
-**B** and **D**own, Heat, armor and boost.
+- **Slide boost:** hold a turn at speed. When the sparks turn gold, let go.
+  Link slides without touching a wall and each boost gets bigger, up to X4.
+- **Lucky Strike:** any shot can crit for double damage, and a near miss can
+  curve in and hit. It happens about three times as often during turbo or a slide.
+- **Heat:** every car you wreck fills your turbo and adds a flame. At three
+  flames the Enforcer comes after you.
 
-| Driver | Front | Rear | Starting armor |
+| Car | Gun / drop | Armor | Plays like |
 | --- | --- | --- | --- |
-| Vance Rook | Blaster | Mines | 22 |
-| Sable Kane | Missile | Oil Slick | 18 |
-| Hex | Rail Gun | EMP Pulse | 18 |
-
-The boost bar turns gold when Turbo is ready. A purchase replaces only
-its matching slot. On a fourth mod, compare the incoming and outgoing
-effects with Up/Down, then press A to replace or B to cancel.
+| Crossfire | Blaster / mines | 22 | All-rounder. Every hit fills your turbo |
+| Brute | Missile / mines | 30 | Tank. Rams cars to wreck them, nothing slows it |
+| Stiletto | Blaster / oil | 14 | Fast and fragile. Slides charge almost twice as fast |
+| Volt | Rail gun / EMP | 18 | Hacker. Many more Lucky Strikes. Earned from Hex after race 4 |
 
 | Track marking | Effect |
 | --- | --- |
-| Gold crosses beside the finish | Pit lane: half speed, +3 armor and +2 to each ammo pool on entry and every half-second |
-| Blue crate | Both ammo pools +3 (Hex gets 2 extra), boost +16 |
+| Gold crosses beside the finish | Pit lane: half speed, +3 armor and +2 of each ammo on entry and every half-second |
+| Blue crate | +3 of each ammo, turbo +16 |
 | Pulsing chevrons | One second at 150% speed |
 | Lightning bolt | 2 damage and one second of EMP slow |
 | Glossy sludge | Breaks boost, heavy drag and wobble |
@@ -79,15 +78,17 @@ The ROM is attached to each run as an artifact named `torquerivals-gbc`.
 
 | Path | What it is |
 | --- | --- |
-| `src/main.c`, `src/map.c` | Boot, interrupts, campaign checkpoints and branching routes |
-| `src/race.c` | The race: physics, laps, placing, HUD, countdown, pause |
+| `src/main.c` | Boot, interrupts, and the loop of race, garage, story |
+| `src/season.c` | Season setup, briefings, results, goals, strikes, records |
+| `src/race.c` | The race: laps, placing, HUD, countdown, pause, the Enforcer |
+| `src/physics.c` | Driving, slides, slide-boost chains, surfaces |
 | `src/race_ai.c` | Rival and enforcer driving and aiming |
-| `src/weapons.c` | Shots, mines, oil, EMP, ammo crates, damage and wrecks |
+| `src/weapons.c` | Shots, Lucky Strikes, mines, oil, EMP, crates, damage and wrecks |
 | `src/rivals.c` | Rival roster and stats |
 | `src/track.c`, `src/tracks_a.c`, `src/tracks_b.c` | Track loading, scrolling, and the track maps |
-| `src/screens.c` | Title, driver select, hub, race intro, results, records, options |
-| `src/shop.c` | Draft, safe house, Black Market and bust screens; mod and weapon names |
-| `src/story.c` | Story intro, events, finale, and endings |
+| `src/screens.c` | Title, car select, how to play, options |
+| `src/shop.c` | The garage: part offers, swaps, car sheet, part names and descriptions |
+| `src/story.c` | Story scenes, hearts, bets, and endings |
 | `src/save.c` | Battery save |
 | `src/music.c`, `src/songs/` | hUGEDriver playback, sound effects, and converted songs |
 | `src/gfx.c` | Palettes and graphics loading |
@@ -95,7 +96,7 @@ The ROM is attached to each run as an artifact named `torquerivals-gbc`.
 | `tools/make_tracks.py` | Generates the track maps from simple outlines |
 | `tools/crop_midi.py` | Crops a MIDI file to a time range before conversion |
 | `lib/hUGEDriver.o` | hUGEDriver object linked into the ROM |
-| `tools/play_test.py`, `tools/run_test.py` | Headless test scripts (PyBoy) |
+| `tools/*_test.py`, `tools/gbtest.py` | Headless tests (PyBoy); see Testing |
 | `data/music/` | Public-domain MIDI, SOURCE notes, and conversion reports |
 
 ## Changing things
@@ -106,48 +107,52 @@ The ROM is attached to each run as an artifact named `torquerivals-gbc`.
 - **Tracks:** edit the outlines in `tools/make_tracks.py` and run it, or hand-edit the ASCII
   maps in `src/tracks_a.c` / `src/tracks_b.c` (the legend is at the top of each file).
 - **Balance:** edit [data/balance.json](data/balance.json), then run `make`. The
-  exporter validates stat ranges and slot types and generates `build/gen/balance.h`.
-  Keep the existing keys. Driver ratings are 1–5; base speed, rival speed and
-  upgrade steps are in 1/64 pixel per simulation step. Player top speed is
-  `base_speed + speed × speed_step + engine level × engine_step` (plus Overdrive).
-  Armor and ammo use the same base + rating × step + upgrade model. Rival armor
-  and speed are starting values before race scaling; aggression is the chance
-  out of 128 to look for a shot on alternating steps. Cooldowns, spin, drift
-  and reload use 30 steps/second. Prices are Cred before Sable’s discount.
-  Rerun `make` after any edit; no art or map regeneration is needed.
-- **Story:** edit [data/story.json](data/story.json) and run `make`. Each
-  encounter has two choices. Keep labels within 18 characters, previews and
-  banter within 20, and use uppercase ASCII 32–95. Preview tags must match
-  effects in Bond, Cred, Heat order (e.g. `[+60 CRED +1 HEAT]`). Only the
-  extraction choice arms Hex’s job. `after_race` can be 1–6; `top` stays 2.
+  exporter checks every range and generates `build/gen/balance.h`. Speeds are in
+  1/64 pixel per step; times are in steps (30 per second); `luck` odds are out of
+  256; rival aggression is out of 128. The numbers most worth playing with:
+
+  | Key | Effect |
+  | --- | --- |
+  | `ai.pace_start`, `ai.pace_step` | How fast rivals beside you drive, first race and growth per race |
+  | `ai.ease_off`, `ai.ease_step` | How much rivals ahead slow down for you, and how fast that mercy fades |
+  | `ai.fair_delay`, `ai.drop_cooldown` | Pause between shots at you, and between one rival's traps |
+  | `ai.enforcer_steps`, `ai.enforcer_armor` | How long the Enforcer hunts, and how tough he is |
+  | `luck.base`, `luck.fast`, `luck.pity` | Lucky Strike odds normally, at speed, and the longest dry spell |
+
+- **Story:** edit [data/story.json](data/story.json) and run `make`. Each scene has
+  2–3 choices. A choice can change `cred`, `hearts`, take a `mod`, add a `tune`,
+  start a `bet`, or set the `prize`; the line under it is written from those
+  effects, so the text can never promise something else. Use uppercase, labels up
+  to 18 characters. The exporter tells you if a line is too long.
 - **Music:** songs are hUGEDriver data in `src/songs/`, played by `src/music.c`.
   Convert public-domain MIDI with
   [gbc-midi-converter](https://github.com/29xdgzwv9g-oss/gbc-midi-converter):
   `python3 convert.py song.mid -o out/song --voices 4 --loop`
   Use `--voices 2` for race music so channels 2 and 4 stay free for effects.
-  Title music is Chopin's Revolutionary Étude. Ordinary races still use
-  Brandenburg, Rondo alla Turca, or Mountain King from Options. Zero Point
-  uses a two-voice Appassionata excerpt. Shop and between-race screens use
-  Mozart K. 331 Andante grazioso. Rival talk uses Scriabin Op. 59 No. 2.
-  The ending is the Bach/Petzold minuet on all four channels.
+  Title: Chopin, Revolutionary Étude. Menus and garage: Mozart, K. 331 theme.
+  Story: Scriabin, Op. 59 No. 2. Act 1: Bach, Brandenburg 2. Act 2: Mozart,
+  Rondo alla Turca. Act 3: Grieg, Hall of the Mountain King. Zero Point:
+  Beethoven, Appassionata. Ending: Minuet in G (Bach/Petzold). Options can fix one race song
+  for the whole season. All of it is public-domain music from public-domain
+  Mutopia editions; the proof for each piece is in `data/music/*.SOURCE.txt`.
 
 ## Testing
 
 The test scripts use [PyBoy](https://github.com/Baekalfen/PyBoy) (`pip install pyboy pillow`).
 
 ```bash
-# Normal ROM: check controls, progression, pit, pause and mod replacement
-python3 tools/phase1_test.py
-python3 tools/campaign_test.py  # accelerated campaign, unlock, endings, saves
+# Normal ROM. Add a name to run one check, e.g. "race_test.py lucky"
+python3 tools/race_test.py      # driving, Lucky Strike, oil, Enforcer, rivals
+python3 tools/season_test.py    # garage, strikes, story, bets, endings, saves
 
 # Scripted input with screenshots in build/shots/
 python3 tools/play_test.py "wait 150;press a;wait 40;shot title"
 
-# Whole-run soak test: the AI drives your car and menus are clicked through.
+# The game plays itself: every course both ways, then whole seasons
 make clean && make EXTRA_CFLAGS=-DAUTOPILOT
-python3 tools/phase1_test.py --autopilot  # nine independent five-car races
-python3 tools/run_test.py 30        # minutes of game time; screenshots in build/run/
-make clean && make                  # rebuild the normal ROM afterwards
+python3 tools/race_test.py --drive
+python3 tools/run_test.py 1 2 3         # three seeds; add --plus for New Game +
+make clean && make              # rebuild the normal ROM afterwards
 ```
 
 Building with `EXTRA_CFLAGS=-DPROF` also records how many scanlines each part of the race

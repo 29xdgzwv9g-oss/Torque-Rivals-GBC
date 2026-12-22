@@ -25,8 +25,22 @@ static void pit_service(Car *c, uint8_t i) {
     if (i == PLAYER) sfx(SFX_PIT);
 }
 
+/* A slide boost landed. Link another before the window closes and it grows. */
+static void slide_boost(Car *c) {
+    if (slide_window && slide_chain < PERKS_CHAIN_MAX) slide_chain++;
+    else if (!slide_window) slide_chain = 1;
+    slide_window = PERKS_CHAIN_WINDOW;
+    slide_event = 1;
+    c->boost_t += (slide_chain - 1) * PERKS_CHAIN_BONUS;
+    if (PMOD(MOD_LONGBURN)) c->boost_t <<= 1;
+    c->boost += slide_chain * 4;
+    if (c->boost > c->boost_max) c->boost = c->boost_max;
+    sfx(SFX_BOOST);
+}
+
 void car_physics(uint8_t i) {
     Car *c = &cars[i];
+    uint8_t need = i == PLAYER ? drift_need : CAR_DRIFT_CHARGE;
     uint8_t in = c->input, steer, a, turn = c->turn, shift = 2;
     uint8_t overdrive = i == PLAYER && PMOD(MOD_OVERDRIVE);
     uint8_t old = c->surf, wall = 0;
@@ -77,17 +91,15 @@ void car_physics(uint8_t i) {
             if (steer && steer != (J_LEFT | J_RIGHT)) {
                 if (steer != c->drift_dir) c->drift = 0;
                 c->drift_dir = steer;
-                if (c->drift < CAR_DRIFT_CHARGE) c->drift++;
+                if (c->drift < need) c->drift++;
                 if (c->drift >= 3) {
                     shift = 3;
                     turn += overdrive ? 1 : 2;
-                    if (i == PLAYER && run.driver == DRV_SABLE && c->boost < c->boost_max)
-                        c->boost++;
                 }
             } else {
-                if (c->drift == CAR_DRIFT_CHARGE && !c->boost_t) {
+                if (c->drift == need && !c->boost_t) {
                     c->boost_t = CAR_MINI_TURBO;
-                    if (i == PLAYER) sfx(SFX_BOOST);
+                    if (i == PLAYER) slide_boost(c);
                 }
                 c->drift = 0;
             }
@@ -117,12 +129,12 @@ void car_physics(uint8_t i) {
         if (c->speed < 0) c->speed = 0;
     }
     if (c->speed > top) c->speed = top;
-    if (!(frame_count & (run.mutator == MUT_REDLINE ? 3 : 15)) && c->boost < c->boost_max) c->boost++;
+    if (!(frame_count & (run.twist[run.race] == TW_TURBO ? 3 : 15)) && c->boost < c->boost_max) c->boost++;
 
     a = c->ang >> 3;
     tx = (sin32[a] * c->speed) >> 8;
     ty = -((sin32[a + 8] * c->speed) >> 8);
-    if (run.mutator == MUT_RAIN && shift == 2 && c->speed >= 120) shift = 3;
+    if (run.twist[run.race] == TW_RAIN && shift == 2 && c->speed >= 120) shift = 3;
     c->vx = approach(c->vx, tx, shift);
     c->vy = approach(c->vy, ty, shift);
 
@@ -146,6 +158,7 @@ void car_physics(uint8_t i) {
     if (wall) {
         if (i == PLAYER && !c->bump_cd && c->speed > 60) { sfx(SFX_WALL); c->bump_cd = 12; }
         c->drift = c->boost_t = 0;
+        if (i == PLAYER) slide_window = 0;
         c->speed -= c->speed >> 2;
     }
     c->prev_input = c->input;

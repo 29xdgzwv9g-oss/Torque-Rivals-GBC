@@ -56,7 +56,14 @@ static const palette_color_t car_colors[][4] = {
     { 0, RGB8(0, 0, 40),    RGB8(40, 90, 255),   RGB8(200, 220, 255) }, /* 6 Blitz */
     { 0, RGB8(30, 0, 30),   RGB8(240, 240, 250), RGB8(255, 60, 160)  }, /* 7 Zero */
     { 0, RGB8(0, 0, 25),    RGB8(30, 45, 100),   RGB8(255, 50, 50)   }, /* 8 Enforcer */
+    { 0, RGB8(16,24,8),     RGB8(104,136,56),    RGB8(232,216,120)   }, /* 9 Brute */
+    { 0, RGB8(40,16,0),     RGB8(255,208,40),    RGB8(255,255,232)   }, /* 10 Stiletto */
 };
+
+uint8_t ride_color(uint8_t ride) BANKED {
+    static const uint8_t colors[NUM_RIDES] = { 0, 9, 10, 2 };
+    return colors[ride];
+}
 
 static const palette_color_t fx_pals[] = {
     0, RGB8(60, 0, 0),   RGB8(255, 130, 0),  RGB8(255, 255, 120), /* explosions, shots */
@@ -93,38 +100,86 @@ void gfx_car_palette(uint8_t slot, uint8_t colors) BANKED {
     set_sprite_palette(slot, 1, car_colors[colors]);
 }
 
-/* Blinks the neon signs and electric hazards. Call right after vblank. */
-void gfx_race_anim(uint8_t district, uint8_t phase) BANKED {
+/* Rain cools and darkens the street, so you can see the twist at a glance. */
+static palette_color_t weather(palette_color_t c) {
+    uint8_t r = c & 31, g = (c >> 5) & 31, b = (c >> 10) & 31;
+    if (run.twist[run.race] != TW_RAIN) return c;
+    r = (r >> 1) + (r >> 3);
+    g = (g >> 1) + (g >> 2);
+    return r | ((uint16_t)g << 5) | ((uint16_t)b << 10);
+}
+
+/* Blinks the neon signs, electric hazards and the Enforcer's light bar.
+   Call right after vblank. */
+void gfx_race_anim(uint8_t district, uint8_t phase, uint8_t siren) BANKED {
     const palette_color_t *p = district_pals[district];
     uint8_t on = phase & 1;
-    set_bkg_palette_entry(PAL_NEON, 2, p[8 + 2 + on]);
-    set_bkg_palette_entry(PAL_NEON, 3, p[8 + 3 - on]);
+    set_bkg_palette_entry(PAL_NEON, 2, weather(p[8 + 2 + on]));
+    set_bkg_palette_entry(PAL_NEON, 3, weather(p[8 + 3 - on]));
     set_bkg_palette_entry(PAL_HAZARD, 2, p[12 + 2 + on]);
+    set_sprite_palette_entry(SPAL_ENFORCER, 2, siren && on ? RGB8(255,32,32) :
+                             siren ? RGB8(64,96,255) : car_colors[8][2]);
+    set_sprite_palette_entry(SPAL_ENFORCER, 3, siren ? RGB8(255,255,255) : car_colors[8][3]);
 }
 
 void gfx_load_race(uint8_t district) BANKED {
+    uint8_t i, j;
+    palette_color_t pal[4];
     load_sprite_cells(BANK(sprites), sprites_tiles, SPR_BASE, 18, 8);
     load_sprite_cells(BANK(sprites), sprites_tiles + 64 * 16 + 4 * 16, PORTRAIT_BASE, 4, 8);
     load_sprite_cells(BANK(tracktiles), tracktiles_tiles, TRACK_BASE, 16, 8);
     set_bkg_palette(0, 1, menu_pals);
-    set_bkg_palette(1, 6, district_pals[district]);
+    for (i = 0; i < 6; i++) {
+        for (j = 0; j < 4; j++) pal[j] = weather(district_pals[district][i * 4 + j]);
+        set_bkg_palette(1 + i, 1, pal);
+    }
     set_bkg_palette(7, 1, &menu_pals[8]);
     set_sprite_palette(SPAL_ENFORCER, 1, car_colors[8]);
     set_sprite_palette(SPAL_FX, 3, fx_pals);
 }
 
-void gfx_portrait(uint8_t id, uint8_t x, uint8_t y) BANKED {
+/* The garage turntable: one car, any of 16 directions, two sprites. */
+void gfx_load_cars(void) BANKED {
+    load_sprite_cells(BANK(sprites), sprites_tiles, SPR_BASE, 10, 8);
+}
+
+void gfx_car_show(uint8_t ride, uint8_t x, uint8_t y, uint8_t dir) BANKED {
+    uint8_t f, prop = 0, base, k = 0;
+    dir &= 15;
+    if (dir <= 4) f = dir;
+    else if (dir <= 8) { f = 8 - dir; prop = S_FLIPY; }
+    else if (dir < 12) { f = dir - 8; prop = S_FLIPX | S_FLIPY; }
+    else { f = 16 - dir; prop = S_FLIPX; }
+    base = CELL_TILE((ride == RIDE_BRUTE ? CELL_ENFORCER : CELL_CAR) + f);
+    if (prop & S_FLIPX) k = 2;
+    set_sprite_tile(0, base + k);
+    set_sprite_tile(1, base + 2 - k);
+    set_sprite_prop(0, prop);
+    set_sprite_prop(1, prop);
+    move_sprite(0, x + 8, y + 16);
+    move_sprite(1, x + 16, y + 16);
+}
+
+static void portrait(uint8_t id, uint8_t x, uint8_t y, uint8_t tile, uint8_t pal) {
     uint8_t map[36], i;
     switch (id) {
-    case P_VANCE:  load_tiles_banked(BANK(portrait_vance), portrait_vance_tiles, PORTRAIT_BASE, 36); break;
-    case P_SABLE:  load_tiles_banked(BANK(portrait_sable), portrait_sable_tiles, PORTRAIT_BASE, 36); break;
-    case P_HEX:    load_tiles_banked(BANK(portrait_hex),    portrait_hex_tiles,    PORTRAIT_BASE, 36); break;
-    case P_STATIC: load_tiles_banked(BANK(portrait_static), portrait_static_tiles, PORTRAIT_BASE, 36); break;
-    case P_ZERO:   load_tiles_banked(BANK(portrait_zero),   portrait_zero_tiles,   PORTRAIT_BASE, 36); break;
-    default: return;
+    case P_VANCE:  load_tiles_banked(BANK(portrait_vance),  portrait_vance_tiles,  tile, 36); break;
+    case P_SABLE:  load_tiles_banked(BANK(portrait_sable),  portrait_sable_tiles,  tile, 36); break;
+    case P_HEX:    load_tiles_banked(BANK(portrait_hex),    portrait_hex_tiles,    tile, 36); break;
+    case P_STATIC: load_tiles_banked(BANK(portrait_static), portrait_static_tiles, tile, 36); break;
+    default:       load_tiles_banked(BANK(portrait_zero),   portrait_zero_tiles,   tile, 36); break;
     }
-    for (i = 0; i < 36; i++) map[i] = PORTRAIT_BASE + i;
+    for (i = 0; i < 36; i++) map[i] = tile + i;
     set_bkg_tiles(x, y, 6, 6, map);
-    attr_rect(x, y, 6, 6, PAL_PORTRAIT);
-    set_bkg_palette(PAL_PORTRAIT, 1, portrait_pals[id]);
+    attr_rect(x, y, 6, 6, pal);
+    set_bkg_palette(pal, 1, portrait_pals[id]);
+}
+
+void gfx_portrait(uint8_t id, uint8_t x, uint8_t y) BANKED {
+    portrait(id, x, y, PORTRAIT_BASE, PAL_PORTRAIT);
+}
+
+/* Second face, for the one scene that needs two. Borrows the car tiles. */
+void gfx_portrait_two(uint8_t id, uint8_t x, uint8_t y) BANKED {
+    portrait(id, x, y, SPR_BASE, PAL_PORTRAIT2);
 }

@@ -1,44 +1,53 @@
 {
-  "drivers": {
-    "vance": {"speed": 3, "armor": 4, "handling": 3, "ammo": 3, "front": "blaster", "rear": "mines"},
-    "sable": {"speed": 5, "armor": 2, "handling": 4, "ammo": 2, "front": "missile", "rear": "oil"},
-    "hex":   {"speed": 3, "armor": 2, "handling": 3, "ammo": 4, "front": "rail", "rear": "emp"}
+  "rides": {
+    "crossfire": {"speed": 3, "armor": 3, "handling": 3, "ammo": 3, "front": "blaster", "rear": "mines"},
+    "brute":     {"speed": 2, "armor": 5, "handling": 2, "ammo": 3, "front": "missile", "rear": "mines"},
+    "stiletto":  {"speed": 5, "armor": 1, "handling": 5, "ammo": 2, "front": "blaster", "rear": "oil"},
+    "volt":      {"speed": 3, "armor": 2, "handling": 4, "ammo": 4, "front": "rail", "rear": "emp"}
   },
   "rivals": {
-    "vance": {"speed": 208, "armor": 22, "aggression": 50, "front": "blaster", "rear": "mines"},
-    "sable": {"speed": 215, "armor": 18, "aggression": 40, "front": "missile", "rear": "oil"},
-    "razor": {"speed": 202, "armor": 21, "aggression": 42, "front": "blaster", "rear": "mines"},
-    "jinx":  {"speed": 208, "armor": 18, "aggression": 42, "front": "missile", "rear": "oil"},
-    "kage":  {"speed": 202, "armor": 17, "aggression": 50, "front": "rail", "rear": "mines"},
-    "blitz": {"speed": 205, "armor": 20, "aggression": 48, "front": "blaster", "rear": "emp"},
-    "zero":  {"speed": 220, "armor": 24, "aggression": 54, "front": "rail", "rear": "emp"}
+    "sable": {"speed": 212, "armor": 16, "aggression": 42, "ram": 0, "front": "missile", "rear": "oil"},
+    "razor": {"speed": 204, "armor": 17, "aggression": 40, "ram": 2, "front": "blaster", "rear": "mines"},
+    "jinx":  {"speed": 208, "armor": 14, "aggression": 40, "ram": 0, "front": "blaster", "rear": "oil"},
+    "kage":  {"speed": 204, "armor": 13, "aggression": 48, "ram": 0, "front": "rail", "rear": "mines"},
+    "blitz": {"speed": 206, "armor": 15, "aggression": 46, "ram": 0, "front": "blaster", "rear": "emp"},
+    "zero":  {"speed": 218, "armor": 24, "aggression": 54, "ram": 2, "front": "rail", "rear": "emp"}
   },
   "weapons": {
-    "blaster": {"damage": 2, "cooldown": 7, "price": 80},
-    "missile": {"damage": 4, "cooldown": 21, "price": 110},
-    "mines":   {"damage": 5, "cooldown": 23, "price": 100},
-    "emp":     {"damage": 2, "cooldown": 46, "price": 120},
-    "oil":     {"spin": 14, "cooldown": 26, "price": 85},
-    "rail":    {"damage": 5, "cooldown": 28, "price": 140}
+    "blaster": {"damage": 2, "cooldown": 7},
+    "missile": {"damage": 4, "cooldown": 21},
+    "mines":   {"damage": 5, "cooldown": 23},
+    "emp":     {"damage": 2, "cooldown": 46},
+    "oil":     {"spin": 14, "cooldown": 26},
+    "rail":    {"damage": 5, "cooldown": 28}
   },
   "car": {
     "base_speed": 181, "speed_step": 9, "engine_step": 12,
-    "base_armor": 14, "armor_step": 2, "plating_step": 3,
-    "base_ammo": 6, "ammo_step": 2, "rack_step": 2,
+    "base_armor": 10, "armor_step": 4, "plating_step": 4,
+    "base_ammo": 6, "ammo_step": 2, "rack_step": 3,
     "acceleration": 5, "coast": 6, "drift_charge": 20, "mini_turbo": 17
   },
+  "perks": {
+    "crossfire_boost": 6, "brute_ram": 4, "stiletto_charge": 12, "volt_luck": 48,
+    "takedown_boost": 32, "chain_window": 100, "chain_bonus": 6, "chain_max": 4
+  },
+  "luck": {
+    "base": 24, "fast": 72, "pity": 10, "multiplier": 2, "reach": 22
+  },
   "ai": {
-    "speed_step": 3, "hard_speed": 10, "catch_up": 58, "ease_off": 66,
-    "reload_ticks": 48, "enforcer_armor": 24, "hunter_armor": 32
+    "speed_step": 2, "plus_speed": 10, "catch_up": 58, "ease_off": 66,
+    "ease_step": 4, "pace_start": 24, "pace_step": 3,
+    "reload_ticks": 48, "drop_cooldown": 110, "fair_delay": 24, "lonely_checks": 19,
+    "enforcer_armor": 18, "enforcer_steps": 750, "heat_limit": 3
   },
   "mods": {
-    "scrap_repair": 4, "overclock_boost": 20, "ricochet_bounces": 2,
-    "nitro_capacity": 96, "magnet_multiplier": 2, "ram_damage": 2,
-    "leech_repair": 1, "slipstream_range": 48, "lap_repair": 3,
-    "bounty_percent": 50, "glass_multiplier": 2, "overdrive_speed": 26,
-    "blood_multiplier": 2, "phantom_penalty": 4
+    "scrap_repair": 4, "overclock_boost": 10, "ricochet_bounces": 2,
+    "nitro_capacity": 96, "spike_damage": 3, "leech_repair": 1,
+    "slipstream_range": 48, "lap_repair": 6, "glass_multiplier": 2,
+    "overdrive_speed": 26, "phantom_penalty": 4, "set_speed": 10, "set_armor": 5
   },
-  "prices": {
-    "rare": 110, "curse": 120, "fine": 150
+  "pay": {
+    "first": 100, "second": 70, "third": 40, "fourth": 10,
+    "wreck": 20, "enforcer": 80, "skip": 40, "reroll": 50
   }
 }

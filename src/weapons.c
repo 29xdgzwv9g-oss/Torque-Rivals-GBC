@@ -19,13 +19,14 @@
 #define SPR_FX      31
 
 #define SPARK_TILE  ((uint8_t)(CELL_TILE(CELL_RAIL_SPARK) + 2))
+#define STAR_TILE   ((uint8_t)(CELL_TILE(CELL_RAIN_STAR) + 2))
 #define CRATE_TILE  ((uint8_t)(CELL_TILE(CELL_MINE_CRATE) + 2))
 #define MISSILE_TILE ((uint8_t)(CELL_TILE(CELL_SHOTS) + 2))
 
 typedef struct {
     uint16_t x, y;
     int16_t vx, vy;
-    uint8_t type, owner, life, ang, target, hitmask, bounces;
+    uint8_t type, owner, life, ang, target, hitmask, bounces, rolled;
 } Shot;
 
 typedef struct {
@@ -46,6 +47,10 @@ static uint16_t pickup_timer[MAX_PICKUPS];
 static uint16_t emp_x, emp_y;
 static uint8_t emp_t;
 static uint8_t next_fx;
+static uint8_t grip[MAX_CARS];   /* no second spin right after the first */
+static uint8_t unlucky;
+
+enum { FX_SPARK, FX_BOOM, FX_STAR };
 
 static const uint8_t cooldowns[NUM_WEAPONS] = WEAPON_COOLDOWN_INIT;
 static const uint8_t damage[NUM_WEAPONS] = WEAPON_DAMAGE_INIT;
@@ -58,7 +63,8 @@ void weapons_reset(void) BANKED {
     for (i = 0; i < MAX_DROPS; i++) drops[i].life = 0;
     for (i = 0; i < MAX_FX; i++) fx[i].t = 0;
     for (i = 0; i < MAX_PICKUPS; i++) pickup_timer[i] = 0;
-    emp_t = 0;
+    for (i = 0; i < MAX_CARS; i++) grip[i] = 0;
+    emp_t = unlucky = 0;
 }
 
 static void fx_spawn(uint16_t x, uint16_t y, uint8_t big) {
@@ -66,7 +72,7 @@ static void fx_spawn(uint16_t x, uint16_t y, uint8_t big) {
     next_fx = (next_fx + 1) & (MAX_FX - 1);
     f->x = x;
     f->y = y;
-    f->t = big ? 24 : 10;
+    f->t = big == FX_BOOM ? 24 : big ? 16 : 10;
     f->big = big;
 }
 
@@ -81,7 +87,7 @@ static void wreck(uint8_t v, uint8_t att) {
     c->speed = 0;
     c->vx = c->vy = 0;
     c->wrecks++;
-    fx_spawn(c->x, c->y, 1);
+    fx_spawn(c->x, c->y, FX_BOOM);
     if (v == PLAYER) race_wrecked++;
     if (car_on_screen(v) || att == PLAYER) {
         sfx(SFX_EXPLODE);
@@ -93,12 +99,18 @@ static void wreck(uint8_t v, uint8_t att) {
         if (att == PLAYER) {
             race_kills++;
             kill_victim = v;
-            bounty = v == ENF ? 50 : 15;
-            if (PMOD(MOD_BOUNTY)) bounty += (uint16_t)bounty * MODS_BOUNTY_PERCENT / 100;
-            if (PARTNER(DRV_VANCE)) bounty += bounty >> 2;
-            if (run.mutator == MUT_BOUNTY) bounty <<= 1;
+            /* Violence is momentum: a wreck is a free turbo. */
+            p->boost += PERKS_TAKEDOWN_BOOST;
+            if (p->boost > p->boost_max) p->boost = p->boost_max;
+            bounty = v == ENF ? PAY_ENFORCER : PAY_WRECK;
+            if (run.twist[run.race] == TW_BOUNTY) bounty *= 3;
             race_bounty += bounty;
-            if (v == ENF) race_enforcer_down = 1;
+            if (v == ENF) {
+                race_enforcer_down = 1;
+                race_heat = 0;
+            } else if (race_heat < AI_HEAT_LIMIT && cars[ENF].state == CS_OFF) {
+                if (++race_heat == AI_HEAT_LIMIT) heat_call = 1;
+            }
             if (PMOD(MOD_SCRAP)) {
                 p->armor += MODS_SCRAP_REPAIR;
                 if (p->armor > p->armor_max) p->armor = p->armor_max;
@@ -119,6 +131,8 @@ void damage_car(uint8_t victim, uint8_t dmg, uint8_t attacker) BANKED {
             return;
         }
         if (PMOD(MOD_GLASS)) dmg *= MODS_GLASS_MULTIPLIER;
+        /* His gun is a warning. The pressure is the point. */
+        if (attacker == ENF && dmg > 1) dmg >>= 1;
     }
     if (attacker == PLAYER && victim != PLAYER) {
         if (PMOD(MOD_GLASS)) dmg *= MODS_GLASS_MULTIPLIER;
@@ -126,9 +140,9 @@ void damage_car(uint8_t victim, uint8_t dmg, uint8_t attacker) BANKED {
             p->armor += MODS_LEECH_REPAIR;
             if (p->armor > p->armor_max) p->armor = p->armor_max;
         }
-        if (PMOD(MOD_OVERCLOCK) || run.driver == DRV_VANCE) {
+        if (PMOD(MOD_OVERCLOCK) || run.ride == RIDE_CROSSFIRE) {
             p->boost += (PMOD(MOD_OVERCLOCK) ? MODS_OVERCLOCK_BOOST : 0) +
-                        (run.driver == DRV_VANCE ? 6 : 0);
+                        (run.ride == RIDE_CROSSFIRE ? PERKS_CROSSFIRE_BOOST : 0);
             if (p->boost > p->boost_max) p->boost = p->boost_max;
         }
     }
@@ -146,7 +160,8 @@ void damage_car(uint8_t victim, uint8_t dmg, uint8_t attacker) BANKED {
 static uint8_t can_target(uint8_t shooter, uint8_t j) {
     if (j == shooter || cars[j].state != CS_RACING) return 0;
     if (shooter == ENF && j != PLAYER) return 0;
-    if (j == PLAYER && (PMOD(MOD_JAMMER) || PMOD(MOD_PHANTOM))) return 0;
+    if (j == PLAYER && (PMOD(MOD_PHANTOM) ||
+        (sable_ally && shooter != ENF && race_rival[shooter - 1] == RIVAL_SABLE))) return 0;
     return 1;
 }
 
@@ -175,7 +190,7 @@ static void shot_velocity(Shot *s) {
     }
 }
 
-static uint8_t spawn_shot(uint8_t i, uint8_t w) {
+static uint8_t spawn_shot(uint8_t i, uint8_t w, int8_t side) {
     Car *c = &cars[i];
     Shot *s;
     uint8_t k, a = c->ang >> 3;
@@ -185,14 +200,14 @@ static uint8_t spawn_shot(uint8_t i, uint8_t w) {
     s->type = w;
     s->owner = i;
     s->ang = c->ang;
-    s->x = c->x + sin32[a] * 3;
-    s->y = c->y - sin32[a + 8] * 3;
+    s->x = c->x + sin32[a] * 3 + sin32[a + 8] * side;
+    s->y = c->y - sin32[a + 8] * 3 + sin32[a] * side;
     shot_velocity(s);
     if (w != W_MISSILE) { s->vx += c->vx; s->vy += c->vy; }
-    s->life = w == W_BLASTER ? 40 : w == W_MISSILE ? 110 : 34;
+    s->life = w == W_BLASTER ? 28 : w == W_MISSILE ? 80 : 26;
     s->target = w == W_MISSILE ? pick_target(i) : NO_CAR;
     s->hitmask = 0;
-    s->bounces = 0;
+    s->bounces = s->rolled = 0;
     return 1;
 }
 
@@ -214,7 +229,14 @@ static void spawn_drop(uint8_t i, uint8_t w) {
     d->uses = 3;
 }
 
-static void emp_blast(uint8_t i) {
+uint8_t has_drop(uint8_t i) BANKED {
+    uint8_t k;
+    for (k = 0; k < MAX_DROPS; k++)
+        if (drops[k].life && drops[k].owner == i) return 1;
+    return 0;
+}
+
+void emp_blast(uint8_t i) BANKED {
     Car *c = &cars[i], *t;
     uint8_t j;
     for (j = 0; j < MAX_CARS; j++) {
@@ -241,12 +263,20 @@ void fire_weapon(uint8_t i, uint8_t s) BANKED {
         return;
     }
     switch (w) {
-    case W_BLASTER: case W_MISSILE: case W_RAIL: if (!spawn_shot(i, w)) return; break;
+    case W_BLASTER: case W_MISSILE: case W_RAIL:
+        if (i == PLAYER && PMOD(MOD_TWIN)) {
+            if (!spawn_shot(i, w, 1)) return;
+            spawn_shot(i, w, -1);
+        } else if (!spawn_shot(i, w, 0)) return;
+        break;
     case W_MINES: case W_OIL: spawn_drop(i, w); break;
     case W_EMP: emp_blast(i); break;
     }
     c->ammo[s]--;
     c->cooldown[s] = cooldowns[w];
+    if (i == PLAYER) {
+        if (class_count(CLASS_ATTACK) >= 2) c->cooldown[s] -= c->cooldown[s] >> 2;
+    } else if (s == REAR) c->cooldown[s] = AI_DROP_COOLDOWN;
     if (car_on_screen(i))
         sfx(w == W_EMP ? SFX_EMP : w == W_MISSILE ? SFX_MISSILE : SFX_SHOOT);
 }
@@ -283,10 +313,40 @@ static void hide2(uint8_t s) {
 }
 
 /* ---------------------------------------------------------------- update */
+/* LUCKY STRIKE. Each of your shots gets one roll when it reaches a car.
+   Winning doubles the damage, and a shot that was going to miss curves in.
+   Turbo and slides triple the odds, and a dry spell cannot last. */
+static uint8_t lucky_roll(void) {
+    Car *p = &cars[PLAYER];
+    uint8_t odds = p->boost_t || p->drift >= 3 ? LUCK_FAST : LUCK_BASE;
+    if (run.ride == RIDE_VOLT) odds += PERKS_VOLT_LUCK;
+    if (PMOD(MOD_DICE)) odds = odds > 127 ? 255 : odds << 1;
+    if (++unlucky < LUCK_PITY && rng() >= odds) return 0;
+    unlucky = 0;
+    return 1;
+}
+
+/* Your shots burn off slicks and set off mines, so shooting at the leader
+   also clears the road behind them. */
+static uint8_t clear_drop(Shot *s) {
+    uint8_t k;
+    Drop *d = drops;
+    for (k = 0; k < MAX_DROPS; k++, d++) {
+        if (!d->life || d->owner == PLAYER) continue;
+        if (iabs((int16_t)(d->x - s->x)) >= 9 * 16 || iabs((int16_t)(d->y - s->y)) >= 9 * 16) continue;
+        d->life = 0;
+        fx_spawn(d->x, d->y, FX_BOOM);
+        sfx(SFX_HIT);
+        return 1;
+    }
+    return 0;
+}
+
 static void update_shots(void) {
-    uint8_t k, j, desired, tile;
+    uint8_t k, j, desired, tile, dmg;
     int8_t diff;
     uint16_t nx, ny;
+    int16_t dx, dy, reach;
     Shot *s;
     Car *t;
     for (k = 0; k < MAX_SHOTS; k++) {
@@ -322,12 +382,39 @@ static void update_shots(void) {
             s->x = nx;
             s->y = ny;
         }
+        if (s->owner == PLAYER && clear_drop(s) && s->type != W_RAIL) {
+            s->life = 0;
+            move_sprite(SPR_SHOTS + k, 0, 0);
+            continue;
+        }
+        reach = s->owner == PLAYER && !s->rolled ? LUCK_REACH * 16 : 9 * 16;
         for (j = 0; j < MAX_CARS; j++) {
             t = &cars[j];
             if (j == s->owner || t->state != CS_RACING) continue;
             if (s->hitmask & (1 << j)) continue;
-            if (iabs((int16_t)(t->x - s->x)) >= 9 * 16 || iabs((int16_t)(t->y - s->y)) >= 9 * 16) continue;
-            damage_car(j, damage[s->type], s->owner);
+            dx = iabs((int16_t)(t->x - s->x));
+            if (dx >= reach) continue;
+            dy = iabs((int16_t)(t->y - s->y));
+            if (dy >= reach) continue;
+            dmg = damage[s->type];
+            if (s->owner == PLAYER && !s->rolled) {
+                s->rolled = 1;
+                reach = 9 * 16;
+                if (!t->invuln && lucky_roll()) {
+                    dmg *= LUCK_MULTIPLIER;
+                    s->x = t->x;
+                    s->y = t->y;
+                    dx = dy = 0;
+                    race_lucky++;
+                    lucky_event = 1;
+                    hitstop = 3;
+                    shake = 5;
+                    fx_spawn(t->x, t->y, FX_STAR);
+                    sfx(SFX_LUCKY);
+                }
+            }
+            if (dx >= 9 * 16 || dy >= 9 * 16) continue;
+            damage_car(j, dmg, s->owner);
             if (s->type == W_RAIL) s->hitmask |= 1 << j;
             else { s->life = 0; break; }
         }
@@ -343,6 +430,7 @@ static void update_drops(void) {
     uint8_t k, j;
     Drop *d;
     Car *t;
+    for (j = 0; j < MAX_CARS; j++) if (grip[j]) grip[j]--;
     for (k = 0; k < MAX_DROPS; k++) {
         d = &drops[k];
         if (!d->life) { hide2(SPR_DROPS + k * 2); continue; }
@@ -353,12 +441,14 @@ static void update_drops(void) {
             if (j == d->owner && d->life > 270) continue;
             if (iabs((int16_t)(t->x - d->x)) >= 10 * 16 || iabs((int16_t)(t->y - d->y)) >= 10 * 16) continue;
             if (d->type == W_MINES) {
-                fx_spawn(d->x, d->y, 1);
+                fx_spawn(d->x, d->y, FX_BOOM);
                 damage_car(j, damage[W_MINES], d->owner);
                 d->life = 0;
                 break;
-            } else if (!t->spin) {
-                t->boost_t = t->drift = 0;
+            } else if (!t->spin && !t->boost_t && !grip[j]) {
+                /* Turbo cuts straight through oil. */
+                grip[j] = OIL_SPIN + 45;
+                t->drift = 0;
                 t->spin = OIL_SPIN;
                 t->speed >>= 1;
                 if (j == PLAYER) sfx(SFX_WALL);
@@ -379,8 +469,6 @@ static void give_pickup(uint8_t j) {
     Car *c = &cars[j];
     uint8_t amt = 3;
     if (j == PLAYER) {
-        if (PMOD(MOD_MAGNET)) amt *= MODS_MAGNET_MULTIPLIER;
-        if (run.driver == DRV_HEX) amt += 2;
         sfx(SFX_PICKUP);
     }
     c->ammo[0] += amt;
@@ -452,10 +540,11 @@ void weapons_update(void) BANKED {
         f = &fx[k];
         if (!f->t) { hide2(SPR_FX + k * 2); continue; }
         f->t--;
-        if (f->big) {
+        if (f->big == FX_BOOM) {
             spr16(SPR_FX + k * 2, f->x, f->y, (f->t & 4) ? CELL_TILE(CELL_BOOM1) : CELL_TILE(CELL_BOOM2), SPAL_FX);
         } else {
-            spr8(SPR_FX + k * 2, f->x, f->y, SPARK_TILE, SPAL_FX);
+            spr8(SPR_FX + k * 2, f->x, f->y, f->big ? STAR_TILE : SPARK_TILE,
+                 f->big && (f->t & 2) ? SPAL_PICKUP : SPAL_FX);
             move_sprite(SPR_FX + k * 2 + 1, 0, 0);
         }
     }

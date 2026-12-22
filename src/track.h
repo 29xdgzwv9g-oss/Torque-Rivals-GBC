@@ -31,7 +31,7 @@ void track_copy_b(uint8_t idx) BANKED;
 void track_name_a(uint8_t idx, char *out) BANKED;
 void track_name_b(uint8_t idx, char *out) BANKED;
 
-void track_load(uint8_t idx) BANKED;
+void track_load(uint8_t track, uint8_t traps) BANKED;   /* accepts TRACK_REVERSE */
 void track_name(uint8_t idx, char *out) BANKED;
 void track_draw_all(uint16_t camx, uint16_t camy) BANKED;
 void track_scroll(uint16_t camx, uint16_t camy) BANKED;

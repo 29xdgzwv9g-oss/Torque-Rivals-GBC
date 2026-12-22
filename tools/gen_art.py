@@ -153,16 +153,20 @@ def gen_ui():
     d.line([x + 1, 1, x + 6, 6], fill=3, width=2); d.line([x + 6, 1, x + 1, 6], fill=3, width=2)
     # 8 pip full, 9 pip empty
     x = tile(8); d.ellipse([x + 1, 1, x + 6, 6], fill=3, outline=1)
-    x = tile(9); d.ellipse([x + 1, 1, x + 6, 6], fill=0, outline=1)
+    x = tile(9); d.ellipse([x + 1, 1, x + 6, 6], fill=0, outline=2)
     # 10 cred symbol (stylized C with bar)
     x = tile(10); d.arc([x + 1, 0, x + 6, 7], 40, 320, fill=3); d.line([x, 3, x + 5, 3], fill=2); d.line([x, 5, x + 5, 5], fill=2)
-    # 11 solid, 12 dither
+    # 11 solid, 12 empty heart, 15 full heart
     x = tile(11); d.rectangle([x, 0, x + 7, 7], fill=3)
-    x = tile(12)
-    for yy in range(8):
-        for xx in range(8):
-            if (xx + yy) % 2 == 0:
-                put(im, x + xx, yy, 1)
+    heart = (".##.##..", "#..#..#.", "#.....#.", "#.....#.", ".#...#..", "..#.#...", "...#....", "........")
+    for yy, row in enumerate(heart):
+        for xx, ch in enumerate(row):
+            if ch == "#":
+                put(im, tile(12) + xx, yy, 2)
+                put(im, tile(15) + xx, yy, 2)
+            elif "#" in row[:xx] and "#" in row[xx:] and (yy or xx != 3):
+                put(im, tile(15) + xx, yy, 2)
+    put(im, tile(15) + 2, 2, 3); put(im, tile(15) + 1, 2, 3); put(im, tile(15) + 2, 1, 3)
     # 14 neon line
     x = tile(14); d.line([x, 3, x + 7, 3], fill=3); d.line([x, 4, x + 7, 4], fill=2)
     save(im, "ui.png")
@@ -272,9 +276,13 @@ def gen_sprites():
     x, y = cell(16)
     d.ellipse([x + 0, y + 0, x + 15, y + 15], outline=3)
     d.ellipse([x + 2, y + 2, x + 13, y + 13], outline=2)
-    # 17 countdown light / spare
+    # 17 left: rain streak, right: Lucky Strike star
     x, y = cell(17)
-    d.ellipse([x + 3, y + 3, x + 12, y + 12], fill=1, outline=3)
+    d.line([x + 5, y + 3, x + 2, y + 11], fill=2)
+    put(im, x + 2, y + 11, 3)
+    cx = x + 8
+    d.line([cx + 3, y + 2, cx + 3, y + 13], fill=3); d.line([cx, y + 7, cx + 7, y + 7], fill=3)
+    d.line([cx + 4, y + 4, cx + 4, y + 11], fill=2); d.rectangle([cx + 2, y + 6, cx + 5, y + 9], fill=3)
     # Four cells: pairs of 8x8 navigation arrows above transparent padding.
     arrows = (
         ("...11...", "..1331..", ".133331.", "13333331",

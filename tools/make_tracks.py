@@ -214,7 +214,7 @@ def write_file(fname, suffix, items):
         out.append(";\n\n")
     out.append("static const TrackSrc tracks[] = {\n")
     for idx, (t, rows, ang, nwp) in items:
-        out.append('    { map%d, "%s", %d, %d, %d, 4 },\n' % (idx, t["name"], t["w"], t["h"], ang))
+        out.append('    { map%d, "%s", %d, %d, %d, 3 },\n' % (idx, t["name"], t["w"], t["h"], ang))
     out.append("};\n\n")
     out.append("""void track_copy_%s(uint8_t idx) BANKED {
     const TrackSrc *t = &tracks[idx];

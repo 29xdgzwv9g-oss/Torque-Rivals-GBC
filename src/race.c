@@ -9,6 +9,7 @@
 #include "race.h"
 #include "shop.h"
 #include "story.h"
+#include "screens.h"
 
 Car cars[MAX_CARS];
 uint16_t cam_x, cam_y;
@@ -24,6 +25,10 @@ static uint8_t msg_timer;
 static uint8_t last_passed, last_place, last_front, last_rear, last_armor, last_boost;
 static uint8_t hud_row0[20], hud_row1[20];
 uint8_t shake, hitstop, kill_victim;
+uint8_t drift_need, slide_chain, slide_window, slide_event, lucky_event;
+uint8_t race_heat, heat_call, siren, enf_ahead, fair_cd, sable_ally;
+static uint8_t last_heat, lonely;
+static uint16_t enf_time;
 static uint8_t wrong_ticks, pulse, snap_camera;
 static int8_t look_x, look_y;
 static uint8_t end_timer;
@@ -68,6 +73,7 @@ static void hud_put(uint8_t row, uint8_t *buf, uint8_t *prev) {
 
 /* Rebuilds one HUD row per frame and only uploads rows that changed. */
 static void hud_draw(uint8_t row) {
+    static const char * const places[] = { "1ST", "2ND", "3RD", "4TH" };
     Car *p = &cars[PLAYER];
     uint8_t i, lap, filled;
     if (!row) {
@@ -79,29 +85,27 @@ static void hud_draw(uint8_t row) {
             return;
         }
         if (msg_timer) return;
-        if (last_passed == p->passed && last_place == p->place &&
+        if (last_passed == p->passed && last_place == p->place && last_heat == race_heat &&
             last_front == p->ammo[FRONT] && last_rear == p->ammo[REAR]) return;
         last_passed = p->passed;
         last_place = p->place;
         last_front = p->ammo[FRONT];
         last_rear = p->ammo[REAR];
+        last_heat = race_heat;
         for (i = 0; i < 20; i++) hud_row0[i] = 0;
         lap = p->passed ? (p->passed - 1) / wp_count + 1 : 1;
         if (lap > track_laps) lap = track_laps;
+        /* L1/3 2ND B12 D12 and the flames */
         hud_text(hud_row0, 0, "L");
         hud_num(hud_row0, 1, lap, 1);
         hud_text(hud_row0, 2, "/");
         hud_num(hud_row0, 3, track_laps, 1);
-        hud_text(hud_row0, 5, "P");
-        hud_num(hud_row0, 6, p->place, 1);
-        hud_text(hud_row0, 8, "B");
-        hud_num(hud_row0, 9, p->ammo[FRONT], 2);
-        hud_text(hud_row0, 12, "D");
-        hud_num(hud_row0, 13, p->ammo[REAR], 2);
-        if (run.heat) {
-            hud_row0[16] = UI_HEAT;
-            hud_num(hud_row0, 17, run.heat, 1);
-        }
+        hud_text(hud_row0, 5, places[p->place - 1]);
+        hud_text(hud_row0, 9, "B");
+        hud_num(hud_row0, 10, p->ammo[FRONT], 1);
+        hud_text(hud_row0, 13, "D");
+        hud_num(hud_row0, 14, p->ammo[REAR], 1);
+        for (i = 0; i < race_heat; i++) hud_row0[17 + i] = UI_HEAT;
         hud_put(0, hud_row0, hud_prev0);
         return;
     }
@@ -123,7 +127,7 @@ static void hud_draw(uint8_t row) {
         else hud_row1[1 + i] = UI_BAR_EMPTY;
     }
     hud_row1[9] = 0;
-    hud_row1[10] = text_tile('B');
+    hud_row1[10] = text_tile('T');
     filled = (uint8_t)(((uint16_t)p->boost * 16) / p->boost_max);
     for (i = 0; i < 8; i++) {
         if (filled >= 2) { hud_row1[11 + i] = UI_BAR_FULL; filled -= 2; }
@@ -141,6 +145,7 @@ static void hud_init(void) {
     for (i = 0; i < 20; i++) hud_row0[i] = hud_row1[i] = hud_prev0[i] = hud_prev1[i] = 0;
     VBK_REG = 1;
     fill_win_rect(0, 0, 20, 2, PAL_UI);
+    fill_win_rect(17, 0, 3, 1, PAL_PIT);
     VBK_REG = 0;
     fill_win_rect(0, 0, 20, 2, 0);
     move_win(7, 128);
@@ -165,30 +170,32 @@ static void place_car(uint8_t i, uint8_t slot) {
 
 static void setup_player(void) {
     Car *c = &cars[PLAYER];
-    const DriverStats *st = &drivers[run.driver];
+    const RideStats *st = &rides[run.ride];
     uint8_t i;
     memset(c, 0, sizeof(Car));
     player_mods = 0;
     for (i = 0; i < MAX_MODS; i++)
         if (run.mods[i] != NO_ITEM) player_mods |= 1u << run.mods[i];
     c->state = CS_RACING;
-    c->top = CAR_BASE_SPEED + st->speed * CAR_SPEED_STEP + run.chassis[CH_ENGINE] * CAR_ENGINE_STEP;
+    c->top = CAR_BASE_SPEED + st->speed * CAR_SPEED_STEP + run.tune[CH_ENGINE] * CAR_ENGINE_STEP;
     if (PMOD(MOD_OVERDRIVE)) c->top += MODS_OVERDRIVE_SPEED;
+    if (class_count(CLASS_SPEED) >= 2) c->top += MODS_SET_SPEED;
     c->base_top = c->top;
     c->accel = CAR_ACCELERATION + (st->speed >= 4);
-    c->turn = 2 + st->handling + run.chassis[CH_TIRES];
+    c->turn = 2 + st->handling + run.tune[CH_TIRES];
     c->armor_max = player_armor();
     c->armor = c->armor_max;
-    c->ammo_max = CAR_BASE_AMMO + st->ammo * CAR_AMMO_STEP + run.chassis[CH_RACK] * CAR_RACK_STEP;
+    c->ammo_max = CAR_BASE_AMMO + st->ammo * CAR_AMMO_STEP + run.tune[CH_RACK] * CAR_RACK_STEP;
     c->weapon[0] = run.weapon[0];
     c->weapon[1] = run.weapon[1];
     c->ammo[0] = c->ammo[1] = c->ammo_max;
     c->aggr = 42;
     c->boost_max = PMOD(MOD_NITRO) ? MODS_NITRO_CAPACITY : 64;
-    c->boost = PARTNER(DRV_VANCE) ? 64 : 32;
-    c->ram = (run.driver == DRV_VANCE) || PMOD(MOD_SPIKE);
+    c->boost = 32;
+    c->ram = (run.ride == RIDE_BRUTE ? PERKS_BRUTE_RAM : 0) + (PMOD(MOD_SPIKE) ? MODS_SPIKE_DAMAGE : 0);
+    drift_need = run.ride == RIDE_STILETTO ? PERKS_STILETTO_CHARGE : CAR_DRIFT_CHARGE;
     c->pal = SPAL_PLAYER;
-    gfx_car_palette(SPAL_PLAYER, run.driver);
+    gfx_car_palette(SPAL_PLAYER, ride_color(run.ride));
     place_car(PLAYER, 0);
 }
 
@@ -197,40 +204,42 @@ static void setup_rival(uint8_t i, uint8_t id) {
     RivalStats rs;
     rival_stats(id, &rs);
     c->state = CS_RACING;
-    c->top = c->base_top = rs.speed + run.race * AI_SPEED_STEP + (run.hard ? AI_HARD_SPEED : 0);
+    c->top = c->base_top = rs.speed + run.race * AI_SPEED_STEP + (run.plus ? AI_PLUS_SPEED : 0);
     c->accel = CAR_ACCELERATION;
     c->turn = 6;
-    c->armor_max = c->armor = (run.race >> 1) + rs.armor;
+    c->armor_max = c->armor = run.race + rs.armor;
     c->weapon[FRONT] = rs.front;
     c->weapon[REAR] = rs.rear;
     c->ammo_max = 8;
     c->ammo[0] = c->ammo[1] = 6;
     c->boost_max = 64;
     c->boost = 32;
-    c->aggr = run.race * 2 + rs.aggr + (run.hard ? 8 : 0);
-    c->ram = (id == RIVAL_ZERO || id == DRV_VANCE);
+    c->aggr = run.race + rs.aggr + (run.plus ? 8 : 0);
+    c->ram = rs.ram;
     c->pal = i;
-    gfx_car_palette(i, rs.color);
+    gfx_car_palette(i, id == RIVAL_SABLE ? 1 : id + 2);
     place_car(i, i);
 }
 
+/* He drives on one gun, a siren and a clock. No EMP, no U-turns. */
 static void setup_enforcer(void) {
     Car *c = &cars[ENF];
-    uint8_t hunter = race_enforcer == 2;
+    memset(c, 0, sizeof(Car));
     c->state = CS_RACING;
-    c->top = c->base_top = cars[PLAYER].base_top - (hunter ? 0 : 6);
-    c->accel = 4;
+    c->top = c->base_top = cars[PLAYER].base_top;
+    c->accel = 5;
     c->turn = 6;
-    c->armor_max = c->armor = hunter ? AI_HUNTER_ARMOR : AI_ENFORCER_ARMOR;
-    c->weapon[0] = W_BLASTER;
-    c->weapon[REAR] = W_EMP;
+    c->armor_max = c->armor = AI_ENFORCER_ARMOR + run.race;
+    c->weapon[FRONT] = W_BLASTER;
+    c->weapon[REAR] = W_BLASTER;
     c->ammo_max = 99;
-    c->ammo[0] = c->ammo[1] = 99;
+    c->ammo[FRONT] = 99;
     c->boost_max = 64;
-    c->aggr = hunter ? 40 : 24;
+    c->aggr = 90;
     c->ram = 1;
     c->pal = SPAL_ENFORCER;
-    place_car(ENF, 4);
+    race_heat = AI_HEAT_LIMIT;
+    enf_time = AI_ENFORCER_STEPS;
 }
 
 void car_respawn(uint8_t i) BANKED {
@@ -247,6 +256,7 @@ void car_respawn(uint8_t i) BANKED {
     c->surf = SURF_ROAD;
     c->input = c->prev_input = 0;
     if (i == PLAYER) {
+        slide_window = slide_chain = 0;
         wrong_ticks = 0;
         pulse = 30;
         look_x = look_y = 0;
@@ -348,13 +358,103 @@ static void update_places(void) {
     }
 }
 
+/* Bring a car onto your tail: the nearest gate behind you that is off
+   screen, already at full speed. Used by the Enforcer and by rivals you
+   have left behind, so a lead never turns into an empty road. */
+static uint8_t drop_in(uint8_t i) {
+    Car *c = &cars[i], *p = &cars[PLAYER];
+    uint8_t n = p->next_wp, k, a;
+    int16_t sx, sy;
+    if (i != ENF && car_on_screen(i)) return 0;
+    for (k = 1; k < 5; k++) {
+        if (p->passed < k) return 0;
+        if (i != ENF && c->passed >= p->passed - k + 1) return 0;
+        n = n ? n - 1 : wp_count - 1;
+        sx = (int16_t)wp_x[n] - (int16_t)cam_x;
+        sy = (int16_t)wp_y[n] - (int16_t)cam_y;
+        if (sx > -16 && sx < 176 && sy > -16 && sy < 144) continue;
+        c->next_wp = n + 1 < wp_count ? n + 1 : 0;
+        if (i != ENF) c->passed = p->passed - k + 1;
+        car_respawn(i);
+        c->invuln = 0;
+        c->speed = c->top;
+        a = c->ang >> 3;
+        c->vx = (sin32[a] * c->speed) >> 8;
+        c->vy = -((sin32[a + 8] * c->speed) >> 8);
+        return 1;
+    }
+    return 0;
+}
+
+/* Runs every eighth step. Five seconds alone and the closest rival
+   behind you makes a move. */
+static void keep_pressure(void) {
+    Car *p = &cars[PLAYER];
+    uint8_t i, best = NO_CAR;
+    int16_t gap, least = 127;
+    char m[21];
+    if (p->state != CS_RACING || cars[ENF].state == CS_RACING) { lonely = 0; return; }
+    for (i = 1; i < 4; i++) {
+        if (cars[i].state != CS_RACING) continue;
+        gap = (int16_t)p->passed - cars[i].passed;
+        if (gap >= -1 && gap <= 1) { lonely = 0; return; }
+        if (gap > 0 && gap < least) { least = gap; best = i; }
+    }
+    if (lonely < AI_LONELY_CHECKS) { lonely++; return; }
+    if (best == NO_CAR || msg_timer || !drop_in(best)) return;
+    lonely = 0;
+    rival_name(race_rival[best - 1], m);
+    i = strlen(m);
+    str_copy(m + i, " ON YOUR TAIL!");
+    hud_message(m);
+    sfx(SFX_BEEP);
+}
+
+/* The Enforcer arrives behind you, warns with his siren, fires one burst,
+   then breathes. Outlast the clock or wreck him. */
+static void run_enforcer(void) {
+    Car *c = &cars[ENF], *p = &cars[PLAYER];
+    uint8_t phase = frame_count & 127;
+    int16_t d, dx, dy;
+    if (heat_call && !msg_timer && p->state == CS_RACING) {
+        setup_enforcer();
+        if (drop_in(ENF)) {
+            heat_call = 0;
+            hud_message("ENFORCER INBOUND!");
+            sfx(SFX_SIREN);
+        } else c->state = CS_OFF;
+    }
+    siren = 0;
+    if (c->state != CS_RACING) return;
+    d = (int16_t)p->next_wp - c->next_wp;
+    if (d < 0) d += wp_count;
+    enf_ahead = d ? d > (wp_count >> 1) : wp_dist(ENF) < wp_dist(PLAYER);
+    dx = iabs((int16_t)c->px - (int16_t)p->px);
+    dy = iabs((int16_t)c->py - (int16_t)p->py);
+    c->top = enf_ahead ? c->base_top - (c->base_top >> 2) :
+             dx + dy > 110 ? c->base_top + 28 : c->base_top;
+    if (enf_time) {
+        enf_time--;
+        siren = phase >= 8 && phase < 76 && !enf_ahead;
+        if (phase == 8 && siren && car_on_screen(ENF)) sfx(SFX_SIREN);
+    } else {
+        c->top = c->base_top >> 1;
+        if (!car_on_screen(ENF)) {
+            c->state = CS_OFF;
+            race_heat = 0;
+            hud_message("YOU LOST THE COPS!");
+            sfx(SFX_LAP);
+        }
+    }
+}
+
 static uint8_t solid_car(uint8_t i) {
     return cars[i].state == CS_RACING || cars[i].state == CS_FINISHED;
 }
 
 static void bump(Car *a, Car *b, uint8_t ia, uint8_t ib) {
     if (a->ram && !a->ram_cd && b->state == CS_RACING) {
-        damage_car(ib, MODS_RAM_DAMAGE, ia);
+        damage_car(ib, a->ram, ia);
         a->ram_cd = 30;
     }
 }
@@ -384,7 +484,7 @@ static void collide_cars(void) {
                 if (!blocked(b->x, b->y - t)) b->y -= t;
                 t = a->vy; a->vy = b->vy; b->vy = t;
             }
-            a->speed -= a->speed >> 3;
+            if (i != PLAYER || run.ride != RIDE_BRUTE) a->speed -= a->speed >> 3;
             b->speed -= b->speed >> 3;
             bump(a, b, i, j);
             bump(b, a, j, i);
@@ -496,7 +596,7 @@ static void draw_car(uint8_t i) {
         else if (d <= 8) { f = 8 - d; prop |= S_FLIPY; }
         else if (d < 12) { f = d - 8; prop |= S_FLIPX | S_FLIPY; }
         else { f = 16 - d; prop |= S_FLIPX; }
-        base = CELL_TILE((i == ENF ? CELL_ENFORCER : CELL_CAR) + f);
+        base = CELL_TILE((i == ENF || (i == PLAYER && run.ride == RIDE_BRUTE) ? CELL_ENFORCER : CELL_CAR) + f);
         if (prop & S_FLIPX) { t1 = base + 2; t2 = base; }
         else { t1 = base; t2 = base + 2; }
     }
@@ -526,10 +626,27 @@ static void draw_guide(void) {
     if (pulse) pulse--;
     if (p->state == CS_RACING && (p->boost_t || p->drift >= 3) && (frame_count & 1)) {
         set_sprite_tile(35, (uint8_t)(CELL_TILE(CELL_RAIL_SPARK) + 2));
-        set_sprite_prop(35, p->boost_t || p->drift == CAR_DRIFT_CHARGE ? SPAL_FX : SPAL_PICKUP);
+        set_sprite_prop(35, p->boost_t || p->drift == drift_need ? SPAL_FX : SPAL_PICKUP);
         move_sprite(35, p->px - cam_x + 4 - (sin32[a] >> 3),
                     p->py - cam_y + 8 + (sin32[a + 8] >> 3));
     } else move_sprite(35, 0, 0);
+}
+
+/* Four streaks are enough to read as rain. They use the last sprites, so
+   limit_sprites() drops them first on a busy line. */
+static uint8_t rain_x[4], rain_y[4];
+static void draw_rain(void) {
+    uint8_t i;
+    if (run.twist[run.race] != TW_RAIN) return;
+    for (i = 0; i < 4; i++) {
+        rain_x[i] -= 5;
+        rain_y[i] += 11;
+        if (rain_y[i] > 126) { rain_y[i] = 8; rain_x[i] = rng(); }
+        if (rain_x[i] > 168) rain_x[i] -= 88;
+        set_sprite_tile(36 + i, CELL_TILE(CELL_RAIN_STAR));
+        set_sprite_prop(36 + i, SPAL_PICKUP);
+        move_sprite(36 + i, rain_x[i], rain_y[i] + 16);
+    }
 }
 
 static void draw_all(void) {
@@ -546,7 +663,7 @@ static void limit_sprites(void) {
     volatile OAM_item_t *obj = shadow_OAM;
     uint8_t i, y, b;
     memset(bands, 0, sizeof(bands));
-    for (i = 0; i < 36; i++, obj++) {
+    for (i = 0; i < 40; i++, obj++) {
         y = obj->y;
         if (!y) continue;
         b = y >> 3;
@@ -578,19 +695,18 @@ static uint8_t pause_menu(uint8_t district) {
     screen_off();
     cls();
     gfx_menu_palettes();
-    print(0, 0, "PAUSED - CAR STATUS");
+    print(0, 0, "PAUSED");
+    print(10, 0, "ARMOR");
+    print_num(16, 0, cars[PLAYER].armor, 2);
     attr_rect(0, 0, 20, 1, 2);
-    print(0, 1, "ARMOR   /");
-    print_num(6, 1, cars[PLAYER].armor, 2);
-    print_num(9, 1, cars[PLAYER].armor_max, 2);
-    car_status(2, STATUS_PAUSE);
-    if (run.quest) {
-        print(0, 15, "HEX: TOP 2 VS LAW");
-        attr_rect(0, 15, 20, 1, 2);
+    car_sheet(1);
+    if (run.bet) {
+        bet_text(strbuf);
+        print(0, 15, strbuf);
+        attr_rect(0, 15, 20, 1, 5);
     }
-    print(0, 16, "START:RESUME");
-    print(0, 17, "SELECT:RETIRE");
-    attr_rect(0, 17, 20, 1, 5);
+    print(0, 17, "START:GO SELECT:QUIT");
+    attr_rect(0, 17, 20, 1, 3);
     screen_on();
     for (;;) {
         frame();
@@ -624,20 +740,23 @@ static uint8_t prof_f, prof_ly;
 
 void race_run(uint8_t track) BANKED {
     uint8_t i, rivals_done, tick, step, pressed;
-    uint8_t district = track >> 1;
+    uint8_t district = TRACK_ID(track) >> 1;
     Car *p = &cars[PLAYER];
     Car *c;
-    int16_t delta, dy;
+    int16_t pace, delta;
     if (district > 4) district = 4;
 
     screen_off();
     cls();
     gfx_load_race(district);
-    track_load(track);
+    track_load(track, run.twist[run.race] == TW_TRAPS);
     memset(cars, 0, sizeof(cars));
     setup_player();
     for (i = 0; i < 3; i++) setup_rival(i + 1, race_rival[i]);
-    if (race_enforcer) setup_enforcer();
+    race_heat = heat_call = siren = enf_ahead = fair_cd = lonely = 0;
+    slide_chain = slide_window = slide_event = lucky_event = race_lucky = 0;
+    sable_ally = run.hearts >= HEARTS_ALLY;
+    if (race_enforcer) { setup_enforcer(); place_car(ENF, 4); }
     weapons_reset();
     sync_pixels();
     laps_needed = track_laps * wp_count + 1;
@@ -663,7 +782,7 @@ void race_run(uint8_t track) BANKED {
     hud_draw(0);
     hud_draw(1);
     screen_on();
-    race_song = track == ZERO_POINT ? SONG_ZERO : SONG_RACE;
+    race_song = TRACK_ID(track) == ZERO_POINT ? SONG_ZERO : SONG_RACE;
     music_play(race_song);
     countdown();
 
@@ -685,7 +804,7 @@ void race_run(uint8_t track) BANKED {
         tick = (uint8_t)sys_time;
         frame_count = ++step;
         PM(0);
-        if (!(frame_count & 7)) gfx_race_anim(district, frame_count >> 3);
+        if (!(frame_count & 7)) gfx_race_anim(district, frame_count >> 3, siren);
         if (hitstop) { hitstop--; continue; }
 
         /* input */
@@ -720,24 +839,25 @@ void race_run(uint8_t track) BANKED {
             if (c->state != CS_RACING) continue;
             if (c->input & J_B) fire_weapon(i, FRONT);
             if (c->input & J_DOWN) fire_weapon(i, REAR);
-            /* rubber band: rivals far ahead ease off, rivals far behind push harder */
+            /* Rubber band: rivals far ahead ease off, rivals far behind push
+               harder. Both the pace beside you and the mercy ahead of you
+               tighten over the season, so your garage picks stay needed. */
             if (i != ENF) {
+                pace = p->base_top + run.race * AI_PACE_STEP - AI_PACE_START;
+                if (pace < c->base_top) pace = c->base_top;
                 delta = (int16_t)p->passed - c->passed;
                 if (delta > 0) {
                     c->top = c->base_top + (delta > 1 ? AI_CATCH_UP : AI_CATCH_UP / 2);
                     if (c->top < p->base_top + 24) c->top = p->base_top + 24;
                 } else if (delta < 0) {
-                    c->top = c->base_top - (delta < -1 ? AI_EASE_OFF : AI_EASE_OFF / 2);
+                    c->top = pace - (delta < -1 ? AI_EASE_OFF - run.race * AI_EASE_STEP : AI_EASE_OFF / 4);
                     c->input &= ~J_UP;
-                } else c->top = c->base_top;
-            } else {
-                delta = (int16_t)c->px - (int16_t)p->px;
-                if (delta < 0) delta = -delta;
-                dy = (int16_t)c->py - (int16_t)p->py;
-                if (dy < 0) dy = -dy;
-                c->top = delta + dy > 120 ? c->base_top + 28 : c->base_top;
+                } else c->top = pace;
             }
         }
+        if (fair_cd) fair_cd--;
+        if (slide_window) slide_window--;
+        run_enforcer();
 
         PM(1);
         /* simulate */
@@ -755,7 +875,7 @@ void race_run(uint8_t track) BANKED {
         DISABLE_OAM_DMA;
         weapons_update();
         PM(4);
-        if ((frame_count & 7) == 0) update_places();
+        if ((frame_count & 7) == 0) { update_places(); keep_pressure(); }
         PM(5);
 
         /* draw */
@@ -764,13 +884,28 @@ void race_run(uint8_t track) BANKED {
             if (kill_victim == ENF) str_copy(m + 8, "ENFORCER!");
             else {
                 uint8_t id = race_rival[kill_victim - 1];
-                if (id < NUM_LEADS || id == RIVAL_ZERO) wreck_banter(id, m);
+                if (id == RIVAL_SABLE || id == RIVAL_ZERO) wreck_banter(id, m);
                 else rival_name(id, m + 8);
             }
             hud_message(m);
             msg_timer = 36;
             kill_victim = NO_CAR;
+            lucky_event = slide_event = 0;
+        } else if (lucky_event && !end_timer) {
+            hud_message("LUCKY STRIKE!");
+            msg_timer = 24;
+            lucky_event = 0;
+        } else if (slide_event && !end_timer) {
+            if (slide_chain > 1 && !msg_timer) {
+                char m[12] = "SLIDE X2!";
+                m[7] = '0' + slide_chain;
+                hud_message(m);
+                msg_timer = 24;
+            }
+            if (PMOD(MOD_SHOCK)) { emp_blast(PLAYER); sfx(SFX_EMP); }
+            slide_event = 0;
         }
+        draw_rain();
         draw_all();
         limit_sprites();
         ENABLE_OAM_DMA;
