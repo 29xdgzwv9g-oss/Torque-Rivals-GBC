@@ -17,7 +17,7 @@ that doesn't serve that line was cut.
 | **Skill** | The slide boost was the best thing in the game, and it stopped at one | Slides chain to X4. Speed raises Lucky Strike odds, so good driving becomes good shooting |
 | **Fairness** | The Enforcer turned around and sat on you. Slicks piled up behind the leader | He chases from behind, warns, bursts, rests, leaves. One trap per rival, and you have two answers to it: turbo or a bullet |
 | **Chance** | Shots only ever hit or missed | Lucky Strike: a surprise that is always *good* for the player, with a limit on bad luck |
-| **Feedback** | Heat, Strikes and Bonds were three numbers with unclear effects | Flames bring the Enforcer. Hearts change the ending. Cred buys parts. One symbol, one meaning each. Strikes are gone |
+| **Feedback** | Heat, Strikes and Bonds were three numbers with unclear effects | Flames bring the Enforcer. Hearts change the ending. Cred buys parts. Strikes end the season. One symbol, one meaning each |
 | **Simplicity / Complexity** | Map nodes, elites, markets, busts, curses, chassis | All gone. Race, story, shop, race |
 | **Challenge** | Rivals quietly matched your car's speed, so upgrades felt like nothing | Rivals level up on their own fixed schedule. What you buy is a real lead over it |
 | **Story Machine** | Events were odd one-liners with a stat change | One story with a beginning, a turn (Zero takes her) and a choice. Four endings |
@@ -31,13 +31,18 @@ the start, and she breaks herself out. You don't carry her home. She picks you.
 
 ## How the difficulty behaves
 
-The game can drive itself, which gives a rough measure. In eight simulated
-seasons with random part and story choices:
+The game can drive itself, which gives a rough measure. In twelve simulated
+first seasons with the garage shop, three strikes and random choices:
 
-- six were won and two ended at three strikes, after 10–12 race starts each;
-- every lost race was in act 3 or the final;
+- six were won and six ended at three strikes, after 10–15 race starts each;
+- all six losing seasons ended at Zero, after three tries;
+- two races were lost before act 3; the rest were in act 3 or the final;
 - all four endings came up;
-- a season took 14 to 18 minutes of racing and menus.
+- a season took 13 to 22 minutes of racing and menus.
+
+New Game + was won in all three seasons at level 1 and two of three at level 3,
+starting from a car that was already tuned. Before strikes came back, one season
+in twelve never ended: it lost to Zero 33 times in a row.
 
 The autopilot drives cleanly but never plans. It says nothing about whether the
 game is *fun*. Only people can tell you that.
