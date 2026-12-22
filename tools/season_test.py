@@ -165,6 +165,9 @@ def garage():
         g.press("a", "b")
         g.expect("MY CAR", 0)
         assert name in g.text(1)
+        g.expect("SHOTS BOUNCE", 15)                # one mod explained at a time
+        g.press("down", "down")
+        g.expect("RAM CARS", 15)
         g.press("b")
         cred = g.run("cred")
         tune, step = PRICE["tune"], PRICE["tune_step"]

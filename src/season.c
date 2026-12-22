@@ -17,7 +17,7 @@ static const char * const acts[] = {
 };
 /* A name that already says what it does. */
 static const char * const twist_names[NUM_TWISTS] = {
-    "", "RAIN: SLIPPERY ROAD", "EXTRA SHOCK TRAPS", "TURBO FILLS 4X FAST", "WRECKS PAY TRIPLE", "THE ENFORCER IS OUT"
+    "", "RAIN: SLIPPERY ROAD", "EXTRA SHOCK TRAPS", "TURBO FILLS 4X FAST", "WRECKS PAY TRIPLE", "ENFORCER ON PATROL"
 };
 static const uint8_t place_cred[3] = { PAY_FIRST, PAY_SECOND, PAY_THIRD };
 

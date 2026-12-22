@@ -123,7 +123,7 @@ WHEN = {"any": "WHEN_ANY", "warm": "WHEN_WARM", "cold": "WHEN_COLD",
         "locked": "WHEN_LOCKED", "unlocked": "WHEN_UNLOCKED"}
 TUNES = {"engine": "CH_ENGINE", "armor": "CH_PLATING", "tires": "CH_TIRES", "ammo": "CH_RACK"}
 BETS = {  # bet: (constant, goal shown under the choice, prize)
-    "volt": ("BET_VOLT", "TOP 2 WITH COPS ON", "WIN: UNLOCK VOLT"),
+    "volt": ("BET_VOLT", "TOP 2 + ENFORCER", "WIN: UNLOCK VOLT"),
     "beat_sable": ("BET_SABLE", "BEAT HER NEXT RACE", "WIN: +2 HEARTS"),
     "wreck_two": ("BET_WRECKS", "WRECK 2 NEXT RACE", "WIN: +2 HEARTS"),
 }
