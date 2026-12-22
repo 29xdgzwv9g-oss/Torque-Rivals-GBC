@@ -26,7 +26,7 @@ No code changes are required.
 | File | Size | Layout |
 | --- | --- | --- |
 | `res/font.png` | 128x32 | 16x4 grid of 8x8 glyphs, ASCII 32 (space) to 95 (`_`). Text = index 3, shadow = index 1 |
-| `res/ui.png` | 128x8 | 16 UI tiles: bar full, bar empty, box corner (top-left), box top edge, box left edge, cursor, heat flame, strike X, pip full, pip empty, Cred sign, solid, dither, bar half, neon line, blank |
+| `res/ui.png` | 128x8 | 16 UI tiles: bar full, bar empty, box corner (top-left), box top edge, box left edge, cursor, heat flame, strike X, pip full, pip empty, Cred sign, solid, empty heart, bar half, neon line, heart |
 | `res/sprites.png` | 128x48 | 8x3 grid of 16x16 cells (see below) |
 | `res/tracktiles.png` | 128x32 | 8x2 grid of 16x16 track metatiles (see below) |
 | `res/title.png` | 160x48 | Title logo. Max 136 unique 8x8 tiles; repeated tiles are free |
@@ -38,15 +38,15 @@ Cells are numbered left to right, top to bottom, 8 per row.
 
 | Cell | Content |
 | --- | --- |
-| 0-4 | Player and rival car facing N, NNE, NE, ENE, E (each 22.5 degrees clockwise). The other 11 directions are made by flipping |
-| 5-9 | Enforcer car, same five angles |
+| 0-4 | Player and rival car (the Brute uses 5-9) facing N, NNE, NE, ENE, E (each 22.5 degrees clockwise). The other 11 directions are made by flipping |
+| 5-9 | Heavy car, same five angles: the Enforcer and the player's Brute |
 | 10, 11 | Explosion frames |
 | 12 | Oil slick |
 | 13 | Left half: mine (8x16). Right half: ammo crate (8x16) |
 | 14 | Left half: blaster shot. Right half: homing missile |
 | 15 | Left half: rail shot. Right half: hit spark |
 | 16 | EMP ring |
-| 17 | Spare |
+| 17 | Left half: rain streak. Right half: Lucky Strike star |
 | 18–21 | Navigation arrows N, NE, E, SE, S, SW, W, NW in pairs. Each 8×8 arrow sits above 8 transparent rows in an 8×16 sprite. |
 
 Cars point **up** in cell 0. Keep cars inside the 16x16 cell with a 1px margin.

@@ -60,6 +60,9 @@ static const Sfx sfx_table[NUM_SFX] = {
     {4, 15, 0xA3, 0x36,    0,   0},  /* SKID */
     {4, 10, 0x92, 0x65,    0,   0},  /* RUMBLE */
     {2,  8, 0x92, 0x40, 1620,  36},  /* PIT */
+    {2, 20, 0xF3, 0x40, 1640,  18},  /* LUCKY */
+    {2, 26, 0xB4, 0x80, 1720,   7},  /* SIREN */
+    {2, 24, 0xD4, 0x80, 1798,   4},  /* HEART */
 };
 
 static uint8_t cur_song;
@@ -115,7 +118,8 @@ static const hUGESong_t *song_ptr(uint8_t song, uint8_t *bank, uint8_t *voices) 
         return &appassionata_3_zero;
     case SONG_RACE:
         *voices = 2;
-        track = save.race_track;
+        /* AUTO gives each act its own theme. */
+        track = save.race_song ? save.race_song - 1 : run.race < 3 ? 0 : run.race < 6 ? 1 : 2;
         if (track == 1) {
             *bank = BANK(race_loop_mozart_v2);
             return &race_loop_mozart_v2;

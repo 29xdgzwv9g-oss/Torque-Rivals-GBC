@@ -1,77 +1,104 @@
 {
-  "intro": "SEVEN RACES TO ZERO POINT. PICK YOUR ROAD AND YOUR NEXT STOP. THE DRAFT IS FREE. ONLY I TAKE YOUR CRED.",
-  "defeat": "THREE STRIKES. THE CITY TAKES YOUR KEYS. GOOD THING I MADE COPIES.",
-  "finale": "ZERO: KEEP UP.",
-  "events": {
-    "vance": [
-      {
-        "line": "YOU LEFT A DENT IN MY DOOR. SIGN IT BEFORE I GET IT FIXED?",
-        "choices": [
-          {"label": "SIGN THE DENT", "preview": "[+1 BOND]", "bond": 1},
-          {"label": "SELL THE PHOTO", "preview": "[+60 CRED +1 HEAT]", "cred": 60, "heat": 1}
-        ]
-      },
-      {
-        "line": "THE PATROL WANTS MY PLATES. FEEL LIKE MAKING THEM SEE DOUBLE?",
-        "choices": [
-          {"label": "RUN HIS COLORS", "preview": "[+1 BOND +1 HEAT]", "bond": 1, "heat": 1},
-          {"label": "GO DARK", "preview": "[-1 HEAT]", "heat": -1}
-        ]
-      },
-      {
-        "line": "TWO SEATS ON THE ROOF. BEST VIEW OF THE CITY. RACE YOU UP THERE.",
-        "choices": [
-          {"label": "TAKE THE STAIRS", "preview": "[+1 BOND]", "bond": 1},
-          {"label": "WORK A SIDE JOB", "preview": "[+40 CRED]", "cred": 40}
-        ]
-      }
-    ],
-    "sable": [
-      {
-        "line": "THEY KEEP CALLING THAT LAST TURN A FLUKE. WANT TO DO IT AGAIN?",
-        "choices": [
-          {"label": "DRIFT IN TANDEM", "preview": "[+1 BOND]", "bond": 1},
-          {"label": "SELL THE REPLAY", "preview": "[+60 CRED +1 HEAT]", "cred": 60, "heat": 1}
-        ]
-      },
-      {
-        "line": "A CAMERA ON EVERY CORNER. I CAN ERASE ONE OF OUR TRAILS.",
-        "choices": [
-          {"label": "ERASE HERS", "preview": "[+1 BOND]", "bond": 1},
-          {"label": "ERASE MINE", "preview": "[-2 HEAT]", "heat": -2}
-        ]
-      },
-      {
-        "line": "I KNOW A SHORTCUT THROUGH THE OPERA HOUSE. TRY TO LOOK EXPENSIVE.",
-        "choices": [
-          {"label": "FOLLOW HER", "preview": "[+1 BOND +1 HEAT]", "bond": 1, "heat": 1},
-          {"label": "TAKE THE PAYOFF", "preview": "[+50 CRED]", "cred": 50}
-        ]
-      }
-    ]
-  },
-  "extraction": {
-    "after_race": 3,
-    "top": 2,
-    "line": "GET ME OUT. AN ENFORCER WILL FOLLOW. TOP 2 NEXT RACE AND I JOIN YOUR ROSTER.",
-    "choices": [
-      {"label": "EXTRACT HEX", "preview": "[TOP 2 VS ENFORCER]", "quest": true},
-      {"label": "LET HER WALK", "preview": "[NO CHANGE]"}
-    ],
-    "success": "HEX UNLOCKED!",
-    "failure": "EXTRACTION FAILED"
-  },
+  "intro": [
+    {"who": "static", "line": "CAR'S READY, VANCE. TEN RACES. THE LAST ONE IS ZERO. IN TEN YEARS NOBODY HAS SEEN HIS TAILLIGHTS GET SMALLER."},
+    {"who": "sable", "line": "SO YOU'RE THE NEW GUY. I'M SABLE. TRY TO KEEP ME IN SIGHT, HOTSHOT."}
+  ],
+  "defeat": "THREE STRIKES. THEY TOWED THE CAR. LUCKY FOR YOU I KEEP SPARE KEYS. GO AGAIN?",
+  "scenes": [
+    {
+      "after": 1, "when": "any", "who": "sable",
+      "line": "HUH. YOU ONLY HIT TWO WALLS. I'M ALMOST IMPRESSED.",
+      "choices": [
+        {"label": "BUY YOU A DRINK?", "cred": -60, "hearts": 1, "reply": "ONE DRINK. AND I PICK THE PLACE."},
+        {"label": "RACE ME FOR IT", "bet": "beat_sable", "reply": "LOSER WASHES BOTH CARS. HOPE YOU LIKE SOAP."},
+        {"label": "LESS TALK. DRIVE.", "cred": 60, "reply": "SUIT YOURSELF, HOTSHOT."}
+      ]
+    },
+    {
+      "after": 3, "when": "any", "who": "sable",
+      "line": "SOMEBODY CUT MY FUEL LINE. ZERO DOESN'T LIKE ME TALKING TO YOU.",
+      "choices": [
+        {"label": "FIX IT TOGETHER", "hearts": 1, "reply": "YOU'VE GOT GREASE ON YOUR FACE. NO, LEAVE IT."},
+        {"label": "TAKE MY SPARE MOD", "mod": -1, "hearts": 2, "reply": "THAT CAME OFF YOUR OWN CAR. WHO DOES THAT?"},
+        {"label": "STRIP HER ENGINE", "tune": "engine", "hearts": -1, "reply": "WOW. OKAY. SEE YOU ON THE TRACK."}
+      ]
+    },
+    {
+      "after": 4, "when": "locked", "who": "hex",
+      "line": "HEX. I BUILT A CAR THE COPS WANT BACK. SHAKE THEM NEXT RACE AND YOU CAN KEEP IT.",
+      "choices": [
+        {"label": "GIVE ME THE KEYS", "bet": "volt", "reply": "FINISH TOP 2 WITH THE COPS ON YOU. THEN IT'S YOURS."},
+        {"label": "TOO HOT FOR ME", "cred": 40, "reply": "THEN TAKE THIS AND FORGET MY FACE."}
+      ]
+    },
+    {
+      "after": 4, "when": "unlocked", "who": "hex",
+      "line": "HEARD THE VOLT FOUND A GOOD HOME. I OWE YOU ONE. PICK A TUNE-UP.",
+      "choices": [
+        {"label": "MORE SPEED", "tune": "engine", "reply": "DON'T BLINK."},
+        {"label": "MORE ARMOR", "tune": "armor", "reply": "HIT SOMETHING. YOU'LL LIKE IT."},
+        {"label": "MORE GRIP", "tune": "tires", "reply": "NOW IT TURNS WHEN YOU THINK."}
+      ]
+    },
+    {
+      "after": 6, "when": "warm", "who": "sable",
+      "line": "HERE'S THE TRUTH. ZERO OWNS MY DEBT AND MY CAR. IF I WALK AWAY, HE TAKES EVERYTHING.",
+      "choices": [
+        {"label": "I'LL WIN YOU FREE", "hearts": 1, "reply": "DON'T SAY THAT UNLESS YOU MEAN IT."},
+        {"label": "BEAT ME. HE'S NEXT", "bet": "beat_sable", "reply": "SHOW ME YOU'RE FAST ENOUGH TO TAKE HIM."},
+        {"label": "WHAT'S MY CUT?", "cred": 120, "hearts": -1, "reply": "I THOUGHT YOU WERE DIFFERENT."}
+      ]
+    },
+    {
+      "after": 6, "when": "cold", "who": "sable",
+      "line": "I DRIVE FOR ZERO. STAY OUT OF HIS WAY AND YOU MIGHT KEEP YOUR CAR. THAT'S FREE ADVICE.",
+      "choices": [
+        {"label": "BLINK IF YOU'RE OK", "hearts": 1, "reply": "...THAT WAS FUNNY. I HATE THAT IT WAS FUNNY."},
+        {"label": "LOSE TO ME. QUIT.", "bet": "beat_sable", "reply": "BIG WORDS. BACK THEM UP."},
+        {"label": "LESS TRAFFIC. GOOD", "tune": "tires", "reply": "COLD. ZERO WOULD LIKE YOU."}
+      ]
+    },
+    {
+      "after": 7, "when": "any", "who": "zero",
+      "line": "LOOKING FOR SABLE? SHE TALKED TO YOU ONCE TOO OFTEN. SHE'S AT ZERO POINT NOW. SHE CAN HEAR US.",
+      "choices": [
+        {"label": "HOLD ON, SABLE", "hearts": 1, "reply": "HOW SWEET. SHE'S SMILING. I'LL FIX THAT."},
+        {"label": "BREAK YOUR CREW", "bet": "wreck_two", "reply": "MY DRIVERS EAT BOYS LIKE YOU."},
+        {"label": "KEEP HER", "cred": 90, "hearts": -2, "reply": "HA! MAYBE YOU BELONG UP HERE WITH ME."}
+      ]
+    },
+    {
+      "after": 9, "when": "any", "who": "zero",
+      "line": "ONE RACE LEFT, AND ONE PRIZE. MY THRONE, OR THE GIRL. SAY IT OUT LOUD.",
+      "choices": [
+        {"label": "SABLE.", "prize": "sable", "note": "WIN HER BACK", "reply": "THEN COME AND TAKE HER."},
+        {"label": "THE THRONE.", "prize": "throne", "tune": "engine", "reply": "THERE IT IS. YOU'RE JUST LIKE ME."}
+      ]
+    }
+  ],
+  "final_ally": "IT'S ME. I HOTWIRED MY CAR AND I'M ON YOUR GRID. YOU TAKE ZERO. I'LL KEEP THE REST BUSY.",
+  "final_enemy": "HE SAID HE'D CLEAR MY DEBT IF I STOP YOU. NOTHING PERSONAL, HOTSHOT.",
   "banter": {
-    "vance": "VANCE: YOU OWE ME!",
-    "sable": "SABLE: LUCKY SHOT!",
-    "zero": "ZERO: NOT OVER YET!"
+    "sable": "SABLE: OH, IT'S ON!",
+    "zero": "ZERO: NOT POSSIBLE!"
   },
   "endings": {
-    "vance": "VANCE HANDS YOU THE TROPHY. YOU PULL HIM IN BY THE COLLAR. FOR ONCE, CROSSFIRE HAS NOTHING TO SAY. THE KISS SAYS ENOUGH.",
-    "sable": "SABLE SLIPS OFF HER GOLD FRAMES. 'YOU CAN STOP CHASING ME NOW.' SHE KISSES YOU AS THE SKYLINE TURNS TO GOLD.",
-    "crew": "HEX AND SABLE ERASE THE FINISH CAMERA FOOTAGE AND PUT TWO NAMES ON THE CROWN. RIDE OR DIE, FROM HERE TO THE COAST.",
-    "wanted": "YOUR FACE LIGHTS UP EVERY BILLBOARD. THE REWARD IS BIGGER THAN THE PURSE. YOU TAKE THE LONG WAY HOME.",
-    "ash": "ZERO'S ENGINE GOES QUIET. YOU DRIVE THROUGH THE LAST OF THE ASH, ALONE AT THE TOP OF THE CITY.",
-    "outlaw": "TWO OUTLAWS. ONE GETAWAY CAR. THE CITY NEVER STOOD A CHANCE."
-  }
+    "golden": {"title": "GOLDEN HOUR", "line": "ZERO'S ENGINE DIES BEHIND YOU. SABLE IS OUT OF HER CAR BEFORE YOU'VE STOPPED. 'YOU'RE LATE, HOTSHOT.' SHE FOLDS UP HER GOLD FRAMES AND KISSES YOU. THE SUN COMES UP OVER NEO-KAIDO. SHE HOLDS OUT HER HAND FOR THE KEYS. YOU LET HER DRIVE."},
+    "taillights": {"title": "TAILLIGHTS", "line": "ZERO IS DONE AND SABLE IS FREE. SHE TOSSES YOU HER GOLD FRAMES. 'CATCH ME AND I'LL LET YOU BUY DINNER.' THEN SHE'S TWO RED LIGHTS ON THE COAST ROAD. YOU'RE ALREADY TURNING THE KEY."},
+    "ash": {"title": "CROWN OF ASH", "line": "YOU WON. THE CROWD SCREAMS YOUR NAME. YOU LOOK FOR ONE FACE IN IT. HER GARAGE IS EMPTY. SHE DIDN'T THINK YOU'D COME FOR HER."},
+    "throne": {"title": "THE NEW ZERO", "line": "THE THRONE IS COLD AND THE VIEW IS PERFECT. DOWN ON THE GRID, SOME NEW KID IS REVVING TOO LOUD. YOU REMEMBER BEING HIM. YOU SEND YOUR FASTEST DRIVER TO STOP HIM."}
+  },
+  "hint": "GOOD DRIVE. BUT SABLE'S STORY CAN END BETTER. PICK HER, AND BRING 5 HEARTS TO ZERO POINT.",
+  "tips": [
+    "HOLD A TURN AT SPEED, THEN LET GO: SLIDE BOOST!",
+    "LINK SLIDES FOR A BIGGER BOOST. WALLS BREAK IT.",
+    "NEAR MISSES CAN CURVE IN: LUCKY STRIKE. GO FAST!",
+    "TURBO DRIVES RIGHT THROUGH OIL. SHOTS BURN IT AWAY.",
+    "3 WRECKS CALL THE ENFORCER. WRECK HIM FOR BIG CRED.",
+    "TWO MODS OF ONE COLOR GIVE A SET BONUS.",
+    "THE GOLD LANE BY THE FINISH FIXES ARMOR AND AMMO.",
+    "A WRECK FILLS YOUR TURBO. HUNT, THEN FLY.",
+    "THE ENFORCER FIRES AFTER HIS SIREN. SWERVE, THEN PASS.",
+    "THIS IS IT. FIRST PLACE OR NOTHING."
+  ]
 }

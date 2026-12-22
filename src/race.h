@@ -54,6 +54,16 @@ extern uint8_t shake, hitstop, kill_victim;
 extern uint8_t  race_rival[3];
 extern uint8_t  race_places[4];
 
+/* The player's flow: slides link into bigger boosts, speed brings luck, and
+   wrecks bring turbo, then heat, then the Enforcer. */
+extern uint8_t drift_need;               /* steps of slide for a boost */
+extern uint8_t slide_chain, slide_window, slide_event;
+extern uint8_t lucky_event;
+extern uint8_t race_heat, heat_call;     /* flames, and "send the Enforcer" */
+extern uint8_t siren, enf_ahead;
+extern uint8_t fair_cd;                  /* steps until an AI may shoot at you */
+extern uint8_t sable_ally;
+
 #define PMOD(m) (player_mods & (1u << (m)))
 
 /* race.c */
@@ -71,15 +81,17 @@ void weapons_reset(void) BANKED;
 void weapons_update(void) BANKED;
 void fire_weapon(uint8_t i, uint8_t slot) BANKED;
 void damage_car(uint8_t victim, uint8_t dmg, uint8_t attacker) BANKED;
+void emp_blast(uint8_t i) BANKED;
+uint8_t has_drop(uint8_t i) BANKED;
 
 /* rivals.c */
 typedef struct {
-    uint8_t speed, armor, aggr, color, front, rear;
+    uint8_t speed, armor, aggr, ram, front, rear;
 } RivalStats;
+enum { RIVAL_SABLE, RIVAL_RAZOR, RIVAL_JINX, RIVAL_KAGE, RIVAL_BLITZ, RIVAL_ZERO, NUM_RIVALS };
 void rival_stats(uint8_t id, RivalStats *out) BANKED;
 void rival_name(uint8_t id, char *out) BANKED;
-void choose_rivals(uint8_t race) BANKED;
-#define NUM_RIVALS  7
-#define RIVAL_ZERO  6
+void rival_trait(uint8_t id, char *out) BANKED;
+void choose_rivals(void) BANKED;
 
 #endif

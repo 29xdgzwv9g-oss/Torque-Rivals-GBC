@@ -1,3 +1,4 @@
 build/
 *.sav
 __pycache__/
+lib/*.rel

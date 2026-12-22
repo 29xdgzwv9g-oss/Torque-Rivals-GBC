@@ -67,8 +67,40 @@ static uint8_t parse_cell(uint8_t c, uint8_t x, uint8_t y) {
     return MT_ROOF;
 }
 
-void track_load(uint8_t idx) BANKED {
-    uint8_t x, y;
+/* Drive the same map the other way: keep the finish, reverse the gates, and
+   mirror the grid across the line. Boost pads work in any direction. */
+static void reverse_track(void) {
+    uint8_t i = 1, j = wp_count - 1;
+    uint16_t t;
+    while (i < j) {
+        t = wp_x[i]; wp_x[i] = wp_x[j]; wp_x[j] = t;
+        t = wp_y[i]; wp_y[i] = wp_y[j]; wp_y[j] = t;
+        i++; j--;
+    }
+    for (i = 0; i < GRID_SLOTS; i++) {
+        grid_x[i] = wp_x[0] * 2 - grid_x[i];
+        grid_y[i] = wp_y[0] * 2 - grid_y[i];
+    }
+    track_angle += 128;
+}
+
+/* LIVE WIRES: one shock tile beside the racing line on every other stretch.
+   The road is five cells wide, so there is always a clean way past. */
+static void add_traps(void) {
+    uint8_t i, j, x, y, *p;
+    for (i = 1; i < wp_count; i += 2) {
+        j = i + 1 < wp_count ? i + 1 : 0;
+        x = (wp_x[i] + wp_x[j]) >> 5;
+        y = (wp_y[i] + wp_y[j]) >> 5;
+        if (wp_x[i] == wp_x[j]) x += rng() & 1 ? 1 : -1;
+        else y += rng() & 1 ? 1 : -1;
+        p = &track_map[track_row[y] + x];
+        if (*p == MT_ROAD || *p == MT_MANHOLE || *p == MT_STUD) *p = MT_HAZARD;
+    }
+}
+
+void track_load(uint8_t track, uint8_t traps) BANKED {
+    uint8_t x, y, idx = TRACK_ID(track);
     uint8_t *p;
     if (idx < 5) track_copy_a(idx);
     else track_copy_b(idx - 5);
@@ -82,6 +114,8 @@ void track_load(uint8_t idx) BANKED {
             p++;
         }
     }
+    if (track & TRACK_REVERSE) reverse_track();
+    if (traps) add_traps();
 }
 
 /* Stream only the visible span (plus the partial edge tile). Expand

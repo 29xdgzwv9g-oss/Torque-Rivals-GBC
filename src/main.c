@@ -16,6 +16,7 @@ uint8_t  race_place;
 uint8_t  race_kills;
 uint8_t  race_wrecked;
 uint8_t  race_enforcer_down;
+uint8_t  race_lucky;
 uint16_t race_bounty;
 uint16_t race_best_lap;
 uint8_t  race_retired;
@@ -31,10 +32,6 @@ static void lcd_isr(void) {
     if (hud_split) HIDE_SPRITES;
 }
 
-void gain_bond(uint8_t lead) {
-    if (lead < NUM_LEADS && lead != run.driver && run.bond[lead] < 3) run.bond[lead]++;
-}
-
 static void checkpoint(void) {
     save.run = run;
     save.has_run = 1;
@@ -48,94 +45,112 @@ uint8_t has_mod(uint8_t mod) {
     return 0;
 }
 
-/* Fixed ROM: menus, saves and banked race code all read the same table. */
-const DriverStats drivers[NUM_DRIVERS] = DRIVERS_INIT;
+/* Fixed ROM: menus, saves and banked race code all read the same tables. */
+const RideStats rides[NUM_RIDES] = RIDES_INIT;
+static const uint8_t mod_classes[NUM_MODS] = {
+    CLASS_ATTACK, CLASS_ATTACK, CLASS_ATTACK, CLASS_SPEED, CLASS_SPEED, CLASS_SPEED,
+    CLASS_ARMOR, CLASS_ARMOR, CLASS_ARMOR,
+    CLASS_ATTACK, CLASS_ATTACK, CLASS_SPEED, CLASS_ARMOR,
+    CLASS_ATTACK, CLASS_SPEED, CLASS_ARMOR
+};
+
+uint8_t mod_class(uint8_t mod) {
+    return mod_classes[mod];
+}
+
+uint8_t class_count(uint8_t cls) {
+    uint8_t i, n = 0;
+    for (i = 0; i < MAX_MODS; i++)
+        if (run.mods[i] != NO_ITEM && mod_classes[run.mods[i]] == cls) n++;
+    return n;
+}
 
 uint8_t player_armor(void) {
-    return CAR_BASE_ARMOR + drivers[run.driver].armor * CAR_ARMOR_STEP +
-        run.chassis[CH_PLATING] * CAR_PLATING_STEP -
+    return CAR_BASE_ARMOR + rides[run.ride].armor * CAR_ARMOR_STEP +
+        run.tune[CH_PLATING] * CAR_PLATING_STEP +
+        (class_count(CLASS_ARMOR) >= 2 ? MODS_SET_ARMOR : 0) -
         (has_mod(MOD_PHANTOM) ? MODS_PHANTOM_PENALTY : 0);
 }
 
-static void new_run(uint8_t driver) {
-    uint8_t i, hard = run.hard;
+void change_hearts(int8_t n) {
+    n += run.hearts;
+    run.hearts = n < 0 ? 0 : n > MAX_HEARTS ? MAX_HEARTS : n;
+}
+
+void change_cred(int16_t n) {
+    if (n > 0) run.score += n;
+    n += run.cred;
+    run.cred = n < 0 ? 0 : n > MAX_CRED ? MAX_CRED : n;
+}
+
+/* Place needed to move on. Three acts, then Zero. */
+uint8_t goal_place(void) {
+    return run.race == FINAL_RACE ? 1 : run.race >= 6 ? 2 : 3;
+}
+
+static void new_run(uint8_t ride, uint8_t plus) {
+    uint8_t i;
     memset(&run, 0, sizeof(run));
-    run.hard = hard;
-    run.driver = driver;
-    run.weapon[FRONT] = drivers[driver].front;
-    run.weapon[REAR] = drivers[driver].rear;
+    run.plus = plus;
+    run.ride = ride;
+    run.weapon[FRONT] = rides[ride].front;
+    run.weapon[REAR] = rides[ride].rear;
     for (i = 0; i < MAX_MODS; i++) run.mods[i] = NO_ITEM;
     run.cred = 60;
+    season_start();
     run.seed = (uint16_t)rng() << 8;
     run.seed |= rng();
-    run.featured = NO_ITEM;
-    if (save.runs_won) {
-        run.cred += 100;
-    }
     if (save.runs_played < 255) save.runs_played++;
 }
 
 static void end_run(uint8_t won) {
     save.has_run = 0;
+    if (run.score > save.best_score) save.best_score = run.score;
     if (won) {
         if (save.runs_won < 255) save.runs_won++;
-        save.hard_unlocked = 1;
+        save.plus_unlocked = 1;
     }
     save_write();
 }
 
+/* Race, one garage choice, sometimes a scene, next race. A failed race goes
+   straight back to its own start line. */
 static void play_run(void) {
     for (;;) {
-        if (run.step != STEP_DRAFT) checkpoint();
-        /* Stable route, grid and reward rolls on Continue. */
+        checkpoint();
+        /* Stable grid and garage rolls on Continue. */
         rng_seed(run.seed ^ ((uint16_t)run.race << 8) ^ run.step);
         switch (run.step) {
-        case STEP_MAP:
-            hub_screen();
-            route_screen();
-            if (run.heat >= MAX_HEAT) bust_screen();
-            run.enforcer = run.gauntlet ? 2 :
-                (run.quest || run.mutator || rng_range(100) < run.heat * 18);
-            run.step = STEP_RACE;
-            break;
         case STEP_RACE:
-            race_enforcer = run.enforcer;
-            choose_rivals(run.race);
-            race_intro_screen(run.track);
-            race_run(run.track);
-            run.elite_reward = run.mutator && !race_retired && cars[PLAYER].finish;
-            run.result = results_screen(run.track);
+            race_enforcer = run.twist[run.race] == TW_PATROL || run.bet == BET_VOLT;
+            choose_rivals();
+            race_intro_screen();
+            race_run(run.track[run.race]);
+            run.result = results_screen();
             run.seed = (uint16_t)rng() << 8;
             run.seed |= rng();
-            run.step = STEP_DRAFT;
-            /* Persist the unlock and rewards while Results is visible,
-               even if the player powers off before pressing A. */
+            run.step = run.result == RESULT_RETRY ? STEP_RACE :
+                       run.result == RESULT_NEXT ? STEP_GARAGE : STEP_END;
+            /* Persist the outcome while Results is visible, even if the
+               player powers off before pressing A. */
             checkpoint();
             while (!(wait_button() & (J_A | J_START)));
             sfx(SFX_OK);
             break;
-        case STEP_DRAFT:
-            if (run.elite_reward) elite_reward();
-            draft_screen();
-            run.step = STEP_STOP;
+        case STEP_GARAGE:
+            garage_screen();
+            run.step = STEP_STORY;
             break;
-        case STEP_STOP:
-            if (run.result == RESULT_GAMEOVER) {
-                story_defeat();
-                end_run(0);
-                return;
-            }
-            if (run.result == RESULT_WON) {
-                story_ending();
-                end_run(1);
-                return;
-            }
-            if (run.stop == STOP_EVENT) story_event();
-            else if (run.stop == STOP_MARKET) black_market_screen();
-            else if (run.stop == STOP_PIT) pit_screen();
-            if (run.result == RESULT_NEXT) run.race++;
-            run.step = STEP_MAP;
+        case STEP_STORY:
+            story_event();
+            run.race++;
+            run.step = STEP_RACE;
             break;
+        default:
+            if (run.result == RESULT_WON) story_ending();
+            else story_defeat();
+            end_run(run.result == RESULT_WON);
+            return;
         }
     }
 }
@@ -164,18 +179,22 @@ void main(void) {
 
     save_load();
     while (1) {
-        switch (title_screen()) {
+        uint8_t pick = title_screen();
+        switch (pick) {
         case TITLE_NEW:
-            run.hard = 0;
-            i = driver_select();
-            if (i == 0xFF) break;
-            new_run(i);
+        case TITLE_PLUS:
+            i = ride_select();
+            if (i == NO_ITEM) break;
+            new_run(i, pick == TITLE_PLUS);
             story_intro();
             play_run();
             break;
         case TITLE_CONTINUE:
             run = save.run;
             play_run();
+            break;
+        case TITLE_HELP:
+            help_screen();
             break;
         case TITLE_RECORDS:
             records_screen();

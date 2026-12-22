@@ -7,39 +7,57 @@
 #include "balance.h"
 
 /* ---------------------------------------------------------------- game size */
-#define NUM_DRIVERS   3
-#define NUM_RACES     7
+#define NUM_RIDES     4
+#define NUM_RACES     10
 #define NUM_TRACKS    9
 #define FINAL_RACE    (NUM_RACES - 1)
 #define ZERO_POINT    (NUM_TRACKS - 1)
 #define MAX_STRIKES   3
-#define MAX_HEAT      5
+#define MAX_HEARTS    6
+#define HEARTS_ALLY   3      /* Sable stops shooting at you, and turns on Zero */
+#define HEARTS_LOVE   5      /* the best ending */
+#define MAX_CRED      9999
 #define NO_ITEM       0xFF
 
-/* Lead IDs also identify their Bond, portrait and AI car. */
-enum { DRV_VANCE, DRV_SABLE, DRV_HEX };
-#define NUM_LEADS 2
-#define PARTNER(id) (run.bond[id] >= 2)
-enum { STOP_EVENT, STOP_MARKET, STOP_PIT, STOP_NONE };
-enum { MUT_NONE, MUT_BOUNTY, MUT_REDLINE, MUT_RAIN };
-enum { STEP_MAP, STEP_RACE, STEP_DRAFT, STEP_STOP };
+/* You are always Vance. The car is the play style. */
+enum { RIDE_CROSSFIRE, RIDE_BRUTE, RIDE_STILETTO, RIDE_VOLT };
+
+/* One race, one choice, sometimes a scene. */
+enum { STEP_RACE, STEP_GARAGE, STEP_STORY, STEP_END };
+
+/* A twist changes one rule, so nine circuits can fill a longer season. */
+enum { TW_CLEAR, TW_RAIN, TW_TRAPS, TW_TURBO, TW_BOUNTY, TW_PATROL, NUM_TWISTS };
+#define TRACK_REVERSE 0x80   /* flag in run.track[] */
+#define TRACK_ID(t)   ((t) & 0x7F)
+
+/* Side goals taken in a story scene. They pay out on Results. */
+enum { BET_NONE, BET_SABLE, BET_WRECKS, BET_VOLT };
+#define BET_HEARTS    2
+enum { PRIZE_NONE, PRIZE_SABLE, PRIZE_THRONE };
+
 enum { W_BLASTER, W_MISSILE, W_MINES, W_EMP, W_OIL, W_RAIL, NUM_WEAPONS };
+
+/* Common, then rare, then risky: the garage rolls each range separately. */
 enum {
-    MOD_SCRAP, MOD_OVERCLOCK, MOD_RICOCHET, MOD_GHOST, MOD_JAMMER, MOD_NITRO,
-    MOD_MAGNET, MOD_SPIKE, MOD_LEECH, MOD_SLIPSTREAM, MOD_AUTOREPAIR, MOD_BOUNTY,
-    /* Cursed rewards: Elite or Black Market. */
-    MOD_GLASS, MOD_OVERDRIVE, MOD_BLOODMONEY, MOD_PHANTOM,
+    MOD_RICOCHET, MOD_DICE, MOD_OVERCLOCK, MOD_NITRO, MOD_SLIPSTREAM, MOD_LONGBURN,
+    MOD_SPIKE, MOD_SCRAP, MOD_GHOST,
+    MOD_TWIN, MOD_LEECH, MOD_SHOCK, MOD_AUTOREPAIR,
+    MOD_GLASS, MOD_OVERDRIVE, MOD_PHANTOM,
     NUM_MODS
 };
+#define MOD_FIRST_RARE  MOD_TWIN
+#define MOD_FIRST_RISKY MOD_GLASS
 #define MAX_MODS 3
-enum { CH_ENGINE, CH_PLATING, CH_TIRES, CH_RACK, NUM_CHASSIS };
-#define MAX_CHASSIS_LEVEL 3
+/* Two mods of one class switch on that class's set bonus. */
+enum { CLASS_ATTACK, CLASS_SPEED, CLASS_ARMOR, NUM_CLASSES };
 
-enum {
-    P_VANCE, P_SABLE, P_HEX, P_STATIC, P_ZERO, NUM_PORTRAITS
-};
+/* Tune-ups never use a slot. */
+enum { CH_ENGINE, CH_PLATING, CH_TIRES, CH_RACK, NUM_TUNES };
+#define MAX_TUNE_LEVEL 3
 
-enum { END_VANCE, END_SABLE, END_CREW, END_WANTED, END_ASH, NUM_ENDINGS };
+enum { P_VANCE, P_SABLE, P_HEX, P_STATIC, P_ZERO, NUM_PORTRAITS };
+
+enum { END_GOLDEN, END_TAILLIGHTS, END_ASH, END_THRONE, NUM_ENDINGS };
 
 enum { FRONT, REAR };
 #define WEAPON_SLOT(w) (((w) == W_MINES || (w) == W_EMP || (w) == W_OIL) ? REAR : FRONT)
@@ -48,36 +66,37 @@ enum { FRONT, REAR };
 
 typedef struct {
     uint8_t speed, armor, handling, ammo, front, rear;
-} DriverStats;
-extern const DriverStats drivers[NUM_DRIVERS];
+} RideStats;
+extern const RideStats rides[NUM_RIDES];
 uint8_t player_armor(void);
 
-/* Route state is saved at each decision boundary. Track IDs are not
-   race indices: any of the first eight tracks can be in a contract. */
+/* The whole season is rolled when it starts, then saved at every step. */
 typedef struct {
-    uint8_t driver, race, strikes, heat;
-    uint16_t cred;
-    uint8_t bond[NUM_LEADS], quest;
-    uint8_t weapon[2], mods[MAX_MODS], chassis[NUM_CHASSIS];
-    uint8_t hard, step, visited, track, stop, mutator, featured;
-    uint8_t enforcer, gauntlet, result, elite_reward;
+    uint8_t ride, race, strikes, hearts;
+    uint16_t cred, score;
+    uint8_t bet, prize;
+    uint8_t weapon[2], mods[MAX_MODS], tune[NUM_TUNES];
+    uint8_t plus, step, result, place;
+    uint8_t track[NUM_RACES], twist[NUM_RACES];
     uint16_t seed;
 } RunState;
 
 typedef struct {
     uint8_t  magic[4];
     uint8_t  version;
-    uint8_t  unlocked;             /* bit per driver */
+    uint8_t  unlocked;             /* bit per ride */
     uint8_t  endings;              /* bit per ending */
     uint8_t  runs_played;
     uint8_t  runs_won;
     uint8_t  music_on;
     uint8_t  sfx_on;
-    uint8_t  hard_unlocked;
+    uint8_t  plus_unlocked;
     uint16_t best_lap[NUM_TRACKS]; /* frames, 0 = none */
+    uint16_t best_rev[NUM_TRACKS]; /* the same circuits, reversed */
+    uint16_t best_score;
+    uint8_t  race_song;            /* 0 = changes every act, 1..3 = fixed */
     uint8_t  has_run;
     RunState run;
-    uint8_t  race_track;           /* 0..2 = race music 1..3 */
     uint8_t  checksum;
 } SaveData;
 
@@ -85,11 +104,12 @@ extern RunState run;
 extern SaveData save;
 
 /* Race inputs and results, shared between the run loop and the race. */
-extern uint8_t  race_enforcer;     /* 0 none, 1 enforcer joins, 2 gauntlet hunter */
+extern uint8_t  race_enforcer;     /* 1 = on the grid from the start */
 extern uint8_t  race_place;        /* player finish place 1..4 */
 extern uint8_t  race_kills;
 extern uint8_t  race_wrecked;
 extern uint8_t  race_enforcer_down;
+extern uint8_t  race_lucky;
 extern uint16_t race_bounty;
 extern uint16_t race_best_lap;
 extern uint8_t  race_retired;
@@ -145,6 +165,10 @@ enum { SURF_ROAD, SURF_SOLID, SURF_BOOST, SURF_SLOW, SURF_HAZARD, SURF_ROUGH, SU
 
 /* run helpers in main.c */
 uint8_t has_mod(uint8_t mod);
-void gain_bond(uint8_t lead);
+uint8_t mod_class(uint8_t mod);
+uint8_t class_count(uint8_t cls);
+void change_hearts(int8_t n);
+void change_cred(int16_t n);
+uint8_t goal_place(void);
 
 #endif
