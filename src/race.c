@@ -209,7 +209,7 @@ static void setup_rival(uint8_t i, uint8_t id) {
     /* Rivals level up every race, like you do. Zero's own crew, in the two
        races without Sable, is a step ahead. */
     c->top = c->base_top = rs.speed + run.race * AI_SPEED_STEP + run.plus * AI_PLUS_SPEED +
-        (run.race == 7 || run.race == 8 ? AI_CREW_SPEED : 0);
+        (CREW_RACE(run.race) ? AI_CREW_SPEED : 0);
     c->accel = CAR_ACCELERATION;
     c->turn = 6;
     c->armor_max = c->armor = rs.armor + run.race * AI_ARMOR_STEP + run.plus * 4;
