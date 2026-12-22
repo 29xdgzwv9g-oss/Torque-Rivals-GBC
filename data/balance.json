@@ -35,7 +35,7 @@
     "base": 24, "fast": 72, "pity": 10, "multiplier": 2, "reach": 22
   },
   "ai": {
-    "speed_step": 5, "armor_step": 2, "crew_speed": 8, "plus_speed": 8, "catch_up": 44,
+    "speed_step": 5, "armor_step": 2, "crew_speed": 8, "plus_speed": 5, "catch_up": 44,
     "ease_off": 66, "ease_step": 5, "slack": 24,
     "reload_ticks": 48, "drop_cooldown": 110, "fair_delay": 24, "lonely_checks": 19,
     "enforcer_armor": 18, "enforcer_steps": 750, "heat_limit": 3
