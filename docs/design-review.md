@@ -33,19 +33,23 @@ the start, and she breaks herself out. You don't carry her home. She picks you.
 
 ## How the difficulty behaves
 
-The game can drive itself, which gives a rough measure. Sixteen simulated first
-seasons were driven twice, with random shopping: once saying no to every dare and
-once taking one before every race that offers them.
+The game can drive itself, which gives a rough measure. Simulated first seasons
+were driven with random shopping, some saying no to every dare and some taking
+one before every race that offers them.
 
 | | No dares | Every dare |
 | --- | --- | --- |
-| Seasons won | 8 of 16 | 5 of 16 |
-| Lost before Zero | 4 | 10 |
-| Lost to Zero | 4 | 1 |
-| Dares won | - | 31 of 121 |
+| Seasons won | 9 of 12 | 3 of 8 |
+| Lost before Zero | 0 | 2 |
+| Lost to Zero | 3 | 3 |
+| Dares won | - | 18 of 56 |
+| Last-lap duels won | 27 of 39 | 17 of 22 |
+| Tune-ups fitted by race 9, of 24 | 16 | 17 |
 
 So the plain season stays the easier road, and dares are the hard mode. Saying
-no, races 1 to 6 were missed only 2 times in 98 starts.
+no, races 1 to 6 were missed only 2 times in 74 starts. Before duels and the
+extra pay in later acts, a season without dares reached race 9 with 13 tune-ups
+(8 seasons).
 
 The autopilot takes dares its car is bad at, and it never links slides on purpose.
 A simple test driver that hunts for slides, alone on the road, linked three on

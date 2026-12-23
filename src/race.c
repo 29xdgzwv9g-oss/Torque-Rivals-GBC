@@ -10,6 +10,7 @@
 #include "shop.h"
 #include "story.h"
 #include "screens.h"
+#include "duel.h"
 
 Car cars[MAX_CARS];
 uint16_t cam_x, cam_y;
@@ -35,8 +36,11 @@ static int8_t look_x, look_y;
 static uint8_t end_timer;
 static uint8_t race_song;
 static uint8_t dare_told;
+static uint8_t duel_due;         /* a duel to call before the next step */
 
 static uint8_t blocked(uint16_t x, uint16_t y);
+
+#define DUEL_CLOSE 80             /* pixels, either way: about as far as you can see */
 
 /* ---------------------------------------------------------------- helpers */
 static uint8_t text_tile(char c) {
@@ -198,11 +202,15 @@ static void setup_player(void) {
     c->ram = (run.ride == RIDE_BRUTE ? PERKS_BRUTE_RAM : 0) + (PMOD(MOD_SPIKE) ? MODS_SPIKE_DAMAGE : 0);
     drift_need = run.ride == RIDE_STILETTO ? PERKS_STILETTO_CHARGE : CAR_DRIFT_CHARGE;
     c->pal = SPAL_PLAYER;
+    gfx_load_body(PLAYER, run.ride);
     gfx_car_palette(SPAL_PLAYER, ride_color(run.ride));
     place_car(PLAYER, 0);
 }
 
 static void setup_rival(uint8_t i, uint8_t id) {
+    static const uint8_t bodies[NUM_RIVALS] = {
+        BODY_WEDGE, BODY_TRUCK, BODY_VOLT, BODY_COUPE, BODY_WEDGE, BODY_ZERO
+    };
     Car *c = &cars[i];
     RivalStats rs;
     rival_stats(id, &rs);
@@ -223,6 +231,7 @@ static void setup_rival(uint8_t i, uint8_t id) {
     c->aggr = run.race + rs.aggr + run.plus * 6;
     c->ram = rs.ram;
     c->pal = i;
+    gfx_load_body(i, bodies[id]);
     gfx_car_palette(i, id == RIVAL_SABLE ? 1 : id + 2);
     place_car(i, i);
 }
@@ -281,6 +290,20 @@ static uint16_t wp_dist(uint8_t i) {
     return iabs((int16_t)c->px - wp_x[c->next_wp]) + iabs((int16_t)c->py - wp_y[c->next_wp]);
 }
 
+/* You start the last lap. If you are in the top two and the other one is right
+   there on the screen, you both get faster and it is between you. */
+static void find_duel(void) {
+    uint8_t i, foe = 0, ahead = 0;
+    for (i = 1; i < 4; i++)
+        if (cars[i].passed > cars[PLAYER].passed) { foe = i; ahead++; }
+    if (ahead > 1) return;
+    if (!ahead)                 /* you lead: the best of the rest */
+        for (i = 1; i < 4; i++)
+            if (!foe || cars[i].place < cars[foe].place) foe = i;
+    if (cars[foe].state == CS_RACING && (uint16_t)(cars[foe].px - cars[PLAYER].px + DUEL_CLOSE) < 2 * DUEL_CLOSE &&
+        (uint16_t)(cars[foe].py - cars[PLAYER].py + DUEL_CLOSE) < 2 * DUEL_CLOSE) duel_due = foe;
+}
+
 static void lap_done(void) {
     Car *p = &cars[PLAYER];
     uint16_t t = race_frames - lap_start;
@@ -301,7 +324,7 @@ static void lap_done(void) {
         hud_message(m);
         sfx(SFX_LAP);
     }
-    else if (lap == track_laps) { hud_message("FINAL LAP!"); sfx(SFX_LAP); }
+    else if (lap == track_laps) { hud_message("FINAL LAP!"); sfx(SFX_LAP); find_duel(); }
 }
 
 /* The road can be wider than the gap between successive waypoint
@@ -461,8 +484,7 @@ static void run_enforcer(void) {
             sfx(SFX_SIREN);
         } else c->state = CS_OFF;
     }
-    siren = 0;
-    if (c->state != CS_RACING) return;
+    if (c->state != CS_RACING) { siren = 0; return; }
     d = (int16_t)p->next_wp - c->next_wp;
     if (d < 0) d += wp_count;
     enf_ahead = d ? d > (wp_count >> 1) : wp_dist(ENF) < wp_dist(PLAYER);
@@ -475,6 +497,7 @@ static void run_enforcer(void) {
         siren = phase >= 8 && phase < 76 && !enf_ahead;
         if (phase == 8 && siren && car_on_screen(ENF)) sfx(SFX_SIREN);
     } else {
+        siren = 0;
         c->top = c->base_top >> 1;
         if (!car_on_screen(ENF)) {
             c->state = CS_OFF;
@@ -633,7 +656,8 @@ static void draw_car(uint8_t i) {
         else if (d <= 8) { f = 8 - d; prop |= S_FLIPY; }
         else if (d < 12) { f = d - 8; prop |= S_FLIPX | S_FLIPY; }
         else { f = 16 - d; prop |= S_FLIPX; }
-        base = CELL_TILE((i == ENF || (i == PLAYER && run.ride == RIDE_BRUTE) ? CELL_ENFORCER : CELL_CAR) + f);
+        base = CAR_TILE(i) + (f << 2);
+        prop |= S_BANK;
         if (prop & S_FLIPX) { t1 = base + 2; t2 = base; }
         else { t1 = base; t2 = base + 2; }
     }
@@ -752,7 +776,10 @@ static uint8_t pause_menu(uint8_t district) {
     for (;;) {
         frame();
         if (joy_pressed & J_START) break;
-        if (joy_pressed & J_SELECT) return 1;
+        if (joy_pressed & J_SELECT) {
+            if (quit_screen(1)) return 1;
+            break;
+        }
     }
     screen_off();
     gfx_load_race(district);
@@ -793,6 +820,7 @@ void race_run(uint8_t track) BANKED {
     track_load(track, run.twist[run.race] == TW_TRAPS);
     memset(cars, 0, sizeof(cars));
     setup_player();
+    gfx_load_body(ENF, BODY_POLICE);     /* loaded now, so a siren never stalls the race */
     for (i = 0; i < 3; i++) setup_rival(i + 1, race_rival[i]);
     race_heat = heat_call = siren = enf_ahead = fair_cd = lonely = 0;
     slide_chain = slide_window = slide_event = lucky_event = race_lucky = 0;
@@ -810,6 +838,7 @@ void race_run(uint8_t track) BANKED {
     race_kills = race_wrecked = race_enforcer_down = race_retired = 0;
     race_bounty = race_damage = 0;
     race_slides = race_fired = race_turbo = race_trailed = 0;
+    race_duel = duel_due = 0;
     dare_told = !IS_DARE(run.bet);
     race_best_lap = 0;
     update_places();
@@ -849,7 +878,7 @@ void race_run(uint8_t track) BANKED {
         tick = (uint8_t)sys_time;
         frame_count = ++step;
         PM(0);
-        if (!(frame_count & 7)) gfx_race_anim(district, frame_count >> 3, siren);
+        if (!(frame_count & 7)) gfx_race_anim(frame_count >> 3, siren);
         if (hitstop) { hitstop--; continue; }
 
         /* input */
@@ -896,7 +925,7 @@ void race_run(uint8_t track) BANKED {
                 if (delta > 0) {
                     c->top = c->base_top + (delta > 1 ? AI_CATCH_UP : AI_CATCH_UP / 2);
                     if (c->top < p->base_top + 24) c->top = p->base_top + 24;
-                } else if (delta < 0) {
+                } else if (delta < 0 && i != race_duel) {    /* no mercy in a duel */
                     c->top = pace - (delta < -1 ? AI_EASE_OFF - run.race * AI_EASE_STEP : AI_EASE_OFF / 4);
                     c->input &= ~J_UP;
                 } else c->top = pace;
@@ -916,6 +945,15 @@ void race_run(uint8_t track) BANKED {
         collide_cars();
         sync_pixels();
         for (i = 0; i < MAX_CARS; i++) check_progress(i);
+        if (duel_due) {
+            race_duel = duel_due;
+            duel_due = 0;
+            p->top += DUEL_SPEED;
+            p->base_top += DUEL_SPEED;
+            cars[race_duel].base_top += DUEL_SPEED;
+            duel_call(race_rival[race_duel - 1]);
+            tick = (uint8_t)sys_time;           /* the clock stood still */
+        }
         PM(3);
         update_camera();
         PM(6);

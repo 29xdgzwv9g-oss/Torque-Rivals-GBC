@@ -27,6 +27,8 @@ uint8_t  race_slides;
 uint8_t  race_fired;
 uint8_t  race_turbo;
 uint8_t  race_trailed;
+uint8_t  race_duel;
+uint8_t  quit_title;
 uint8_t  dare_pay;
 uint8_t  dare_part;
 
@@ -141,6 +143,7 @@ static void end_run(uint8_t won) {
 /* Race, sometimes a scene, garage, next race. A failed race goes through
    the garage and back to its own start line, until the third strike. */
 static void play_run(void) {
+    quit_title = 0;
     for (;;) {
         checkpoint();
         /* Stable grid and garage rolls on Continue. */
@@ -150,6 +153,7 @@ static void play_run(void) {
             race_enforcer = run.twist[run.race] == TW_PATROL || run.bet == BET_VOLT;
             choose_rivals();
             race_intro_screen();
+            if (quit_title) return;
             race_run(run.track[run.race]);
             run.result = results_screen();
             run.seed = (uint16_t)rng() << 8;
@@ -162,9 +166,12 @@ static void play_run(void) {
             while (!(wait_button() & (J_A | J_START)));
             sfx(SFX_OK);
             if (race_record && !run.name[0]) lap_sign();
+            if (quit_title && run.step != STEP_END) { checkpoint(); return; }
             break;
         case STEP_GARAGE:
             garage_screen(run.result == RESULT_RETRY);
+            /* What you bought today is saved; the garage is still open. */
+            if (quit_title) { checkpoint(); return; }
             run.step = STEP_RACE;
             break;
         case STEP_STORY:

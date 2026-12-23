@@ -37,11 +37,12 @@ LIMITS = {
         "slipstream_range": 128, "lap_repair": 99, "glass_multiplier": 4,
         "overdrive_speed": 40, "phantom_penalty": 20, "set_speed": 30, "set_armor": 20,
     },
-    "pay": dict.fromkeys("first second third wreck enforcer".split(), 250),
+    "pay": dict.fromkeys("first second third wreck enforcer act".split(), 250),
     "dare": {
         "lose": 99, "lose_part": 99, "wreck_goal": 9, "lucky_goal": 9, "slide_goal": 4,
         **dict.fromkeys("pay_lead pay_wrecks pay_lucky pay_slides pay_safe pay_no_gun pay_no_turbo".split(), 250),
     },
+    "duel": {"speed": 24, "pay": 250},
     "price": dict.fromkeys("common rare risky gun drop tune tune_step restock".split(), 250),
 }
 
@@ -137,7 +138,8 @@ def export(data):
                 if car["base_armor"] + row["armor"] * car["armor_step"] <= mods["phantom_penalty"]:
                     raise ValueError(f"{name}: Phantom would leave no armor")
                 top = (car["base_speed"] + row["speed"] * car["speed_step"]
-                       + TUNE_LEVELS * car["engine_step"] + mods["overdrive_speed"] + mods["set_speed"])
+                       + TUNE_LEVELS * car["engine_step"] + mods["overdrive_speed"] + mods["set_speed"]
+                       + data["duel"]["speed"])
                 # Rivals and the Enforcer can add 28 before the 1.5x turbo;
                 # sin32 multiplies this by up to 64 in a signed 16-bit word.
                 if top + 28 > 341:
@@ -151,7 +153,7 @@ def export(data):
                 if ai["ease_step"] * (RACES - 1) >= ai["ease_off"]:
                     raise ValueError("ai: ease_step runs past ease_off before the last race")
                 if (row["speed"] + (RACES - 1) * ai["speed_step"] + ai["catch_up"]
-                        + PLUS_LEVELS * ai["plus_speed"] > 341):
+                        + PLUS_LEVELS * ai["plus_speed"] + data["duel"]["speed"] > 341):
                     raise ValueError(f"{name}: boosted catch-up speed would overflow")
             values.extend("W_" + row[slot].upper() for slot in ("front", "rear"))
             rows.append("{" + ", ".join(values) + "}")
@@ -247,7 +249,7 @@ def choice_row(choice, after):
 
 
 def export_story(data):
-    keys(data, ["intro", "defeat", "scenes", "final_ally", "final_greedy", "final_enemy", "banter",
+    keys(data, ["intro", "defeat", "scenes", "final_ally", "final_greedy", "final_enemy", "banter", "duels",
                 "endings", "hint", "tips"], "story")
     lines = ["/* Generated from data/story.json for story.c only. */"]
     lines.append("static const Page intro[] = {")
@@ -278,6 +280,13 @@ def export_story(data):
     keys(data["banter"], ("sable", "zero"), "banter")
     for name, line in data["banter"].items():
         lines.append(f"#define BANTER_{name.upper()} " + text(line, 20))
+    keys(data["duels"], RIVALS, "duels")
+    lines.append("static const char * const duels[] = {")
+    for name in RIVALS:
+        if rows_needed(data["duels"][name], 13) > 3:
+            raise ValueError(f"{name}: a duel line has three rows of 13")
+        lines.append("    " + text(data["duels"][name], 39) + ",")
+    lines.append("};")
     order = ("golden", "taillights", "ash", "throne")
     keys(data["endings"], order, "endings")
     lines.append("static const Ending endings[] = {")

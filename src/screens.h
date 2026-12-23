@@ -14,6 +14,8 @@ void season_start(void) BANKED;
 void race_intro_screen(void) BANKED;
 uint8_t results_screen(void) BANKED;
 void bet_text(char *out) BANKED;
+void draw_strikes(uint8_t x, uint8_t y) BANKED;
+uint8_t quit_screen(uint8_t racing) BANKED;   /* 0 = stay; sets quit_title */
 void options_screen(void) BANKED;
 uint8_t menu_select(uint8_t x, uint8_t y, uint8_t count, uint8_t start) BANKED;
 
