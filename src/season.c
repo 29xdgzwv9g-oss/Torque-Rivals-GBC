@@ -11,6 +11,7 @@
 #include "screens.h"
 #include "shop.h"
 #include "story.h"
+#include "boards.h"
 
 static const char * const acts[] = {
     "ACT 1: NEW GUY", "ACT 2: RIVALS", "ACT 3: THE CHASE", "FINAL: ZERO"
@@ -44,16 +45,6 @@ void season_start(void) BANKED {
     }
 }
 
-static void begin_screen(const char *s) {
-    screen_off();
-    cls();
-    gfx_menu_palettes();
-    fill_area(0, 0, 20, 1, UI_NEON);
-    attr_rect(0, 0, 20, 1, 3);
-    print((20 - strlen(s)) >> 1, 0, s);
-    attr_rect((20 - strlen(s)) >> 1, 0, strlen(s), 1, 2);
-}
-
 void bet_text(char *out) BANKED {
     if (IS_DARE(run.bet)) { dare_name(run.bet, out); return; }
     str_copy(out, run.bet == BET_SABLE ? "BET: BEAT SABLE" :
@@ -73,7 +64,7 @@ static void draw_intro(void) {
     uint8_t i, t = run.track[run.race];
     RivalStats rs;
     static const char * const goals[] = { "FINISH FIRST", "FINISH TOP 2", "FINISH TOP 3" };
-    begin_screen(acts[run.race < 3 ? 0 : run.race < 6 ? 1 : run.race < 9 ? 2 : 3]);
+    title_page(acts[run.race < 3 ? 0 : run.race < 6 ? 1 : run.race < 9 ? 2 : 3]);
     print(9, 1, "STRIKES");
     attr_rect(9, 1, 7, 1, 6);
     draw_strikes(17, 1);
@@ -90,6 +81,9 @@ static void draw_intro(void) {
     attr_rect(0, 3, 20, 1, 2);
     print(0, 4, twist_names[run.twist[run.race]]);
     attr_rect(0, 4, 20, 1, 3);
+    lap_text(t, strbuf);
+    print(0, 5, strbuf);
+    attr_rect(0, 5, 20, 1, 6);
     print(0, 6, goals[goal_place() - 1]);
     attr_rect(0, 6, 20, 1, 4);
 
@@ -143,18 +137,6 @@ void race_intro_screen(void) BANKED {
 }
 
 /* ---------------------------------------------------------------- results */
-static void fmt_time(uint16_t frames, char *out) {
-    uint16_t tenths = frames / 6;
-    uint8_t s = (tenths / 10) % 60;
-    out[0] = '0' + tenths / 600;
-    out[1] = ':';
-    out[2] = '0' + s / 10;
-    out[3] = '0' + s % 10;
-    out[4] = '.';
-    out[5] = '0' + tenths % 10;
-    out[6] = 0;
-}
-
 static uint8_t line_y;
 
 static void cred_line(const char *label, uint16_t amount) {
@@ -196,6 +178,7 @@ static void settle_bet(void) {
 /* Win or lose the race, a dare is settled on the spot. */
 static void settle_dare(void) {
     uint8_t won = dare_status(1) == DARE_WON;
+    if (won) run.dares++;
     if (won && dare_part != NO_ITEM) {
         run.won = dare_part + 1;
         mod_name(dare_part, strbuf);
@@ -216,13 +199,14 @@ static void settle_dare(void) {
 }
 
 uint8_t results_screen(void) BANKED {
-    uint8_t i, j, outcome, id = TRACK_ID(run.track[run.race]);
+    uint8_t i, j, outcome;
     uint8_t passed = !race_retired && race_place <= goal_place();
-    uint16_t bounty = race_bounty, *best;
-    char tbuf[8];
+    uint16_t bounty = race_bounty;
 
     run.place = race_place;
-    begin_screen(passed ? "RACE CLEARED!" : "NOT ENOUGH...");
+    run.time += race_frames;
+    run.damage += race_damage;
+    title_page(passed ? "RACE CLEARED!" : "NOT ENOUGH...");
     for (j = 1; j <= 4; j++)
         for (i = 0; i < 4; i++) {
             if (race_places[i] != j) continue;
@@ -234,15 +218,12 @@ uint8_t results_screen(void) BANKED {
         }
     /* The cut, drawn under the last qualifying place. */
     print(11, 1 + goal_place(), "< GOAL");
-    if (race_best_lap) {
-        best = run.track[run.race] & TRACK_REVERSE ? &save.best_rev[id] : &save.best_lap[id];
-        fmt_time(race_best_lap, tbuf);
-        if (!*best || race_best_lap < *best) {
-            *best = race_best_lap;
-            print(13, 7, tbuf);
-            print(1, 7, "LAP RECORD!");
-            attr_rect(1, 7, 18, 1, 3);
-        }
+    race_record = lap_submit(run.track[run.race], race_best_lap);
+    if (race_record) {
+        lap_text(run.track[run.race], strbuf);
+        print(1, 7, "LAP RECORD!");
+        print(15, 7, strbuf + 15);
+        attr_rect(1, 7, 18, 1, 3);
     }
 
     line_y = 8;
@@ -283,43 +264,4 @@ uint8_t results_screen(void) BANKED {
     music_play(SONG_SHOP);
     screen_on();
     return outcome;
-}
-
-/* ---------------------------------------------------------------- records */
-void records_screen(void) BANKED {
-    uint8_t i, rev = 0;
-    uint16_t lap;
-    char tbuf[8];
-    music_play(SONG_TITLE);
-    for (;;) {
-        begin_screen("RECORDS");
-        print(0, 1, "RUNS     WINS");
-        print_num(5, 1, save.runs_played, 3);
-        print_num(14, 1, save.runs_won, 3);
-        print(0, 2, "BEST TOTAL CRED");
-        print_num(16, 2, save.best_score, 4);
-        for (i = 0; i < NUM_ENDINGS; i++) {
-            ending_name(i, strbuf);
-            print(2, 3 + i, save.endings & (1 << i) ? strbuf : "ENDING: ???");
-            put_tile(0, 3 + i, save.endings & (1 << i) ? UI_HEART : UI_HEART_EMPTY);
-            attr_rect(0, 3 + i, 20, 1, save.endings & (1 << i) ? 5 : 6);
-        }
-        print(0, 7, rev ? "BEST LAPS, REVERSED" : "BEST LAPS");
-        attr_rect(0, 7, 20, 1, 3);
-        for (i = 0; i < NUM_TRACKS; i++) {
-            track_name(i, strbuf);
-            strbuf[13] = 0;
-            print(0, 8 + i, strbuf);
-            lap = rev ? save.best_rev[i] : save.best_lap[i];
-            if (lap) fmt_time(lap, tbuf);
-            print(14, 8 + i, lap ? tbuf : "-:--.-");
-            if (!lap) attr_rect(14, 8 + i, 6, 1, 6);
-        }
-        print(0, 17, "B:BACK     A:REVERSE");
-        if (rev) print(11, 17, "A:FORWARD");
-        screen_on();
-        if (wait_button() & J_B) return;
-        sfx(SFX_MOVE);
-        rev ^= 1;
-    }
 }

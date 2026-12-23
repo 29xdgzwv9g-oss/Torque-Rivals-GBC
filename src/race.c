@@ -802,7 +802,7 @@ void race_run(uint8_t track) BANKED {
     end_timer = 0;
     race_place = 4;
     race_kills = race_wrecked = race_enforcer_down = race_retired = 0;
-    race_bounty = 0;
+    race_bounty = race_damage = 0;
     race_slides = race_fired = race_turbo = 0;
     dare_told = !IS_DARE(run.bet);
     race_best_lap = 0;

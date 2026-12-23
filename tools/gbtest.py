@@ -18,12 +18,15 @@ for _line in ROM.with_suffix(".noi").read_text().splitlines():
 # Byte offsets in the packed structures of src/common.h and src/race.h.
 RUN = dict(ride=0, race=1, retries=2, hearts=3, cred=4, score=6, bet=8, prize=9,
            front=10, rear=11, mods=12, tune=15, plus=19, step=20, result=21,
-           place=22, track=23, twist=33, seed=43, strikes=45, won=46)
-RUN_SIZE = 47
-SAVE = dict(version=4, unlocked=5, endings=6, played=7, won=8, plus=11, best_lap=12,
-            best_rev=30, best_score=48, song=50, has_run=51)
-SAVE_SIZE = 53 + 2 * RUN_SIZE
-SRAM = 0x500            # offset of the current save slot in battery RAM
+           place=22, track=23, twist=33, seed=43, strikes=45, won=46,
+           name=47, dares=50, damage=51, time=53, unranked=57)
+RUN_SIZE = 58
+SAVE = dict(version=4, unlocked=5, endings=6, played=7, won=8, plus=11, song=12, has_run=13)
+SAVE_SIZE = 15 + 2 * RUN_SIZE
+SRAM = 0x600            # offset of the current save slot in battery RAM
+BOARDS = 0x1000         # the leaderboards, in the same RAM
+BOARDS_SIZE = 237
+TIME, DARES, DAMAGE, CRED = range(4)
 RACE, GARAGE, STORY, END = range(4)
 CLEAR, RAIN, TRAPS, TURBO, BOUNTY, PATROL = range(6)
 CROSSFIRE, BRUTE, STILETTO, VOLT = range(4)
@@ -50,7 +53,7 @@ def checksum(data):
 def battery(unlocked=7, won=0, plus_unlocked=0, champ=None, **run):
     """An 8KB save with a season in progress. Lists fill consecutive bytes."""
     save = bytearray(SAVE_SIZE)
-    save[:5] = b"TRQ1" + bytes([7])
+    save[:5] = b"TRQ1" + bytes([8])
     save[5] = unlocked
     save[SAVE["won"]] = won
     save[9] = save[10] = 1
@@ -67,7 +70,8 @@ def battery(unlocked=7, won=0, plus_unlocked=0, champ=None, **run):
 
 def pack(save, at, run):
     state = dict(front=0, rear=2, mods=[255] * 3, cred=[60, 0], place=2,
-                 track=list(range(8)) + [0x83, 8], seed=[17, 34])
+                 track=list(range(8)) + [0x83, 8], seed=[17, 34],
+                 name=list(b"TST"))      # signed, so a lap record asks for nothing
     state.update(run)
     for key, value in state.items():
         for i, v in enumerate(value if isinstance(value, (list, tuple)) else [value]):
@@ -128,7 +132,22 @@ class Game:
         addr = SYM["_run"] + RUN[key]
         if value is not None:
             self.mem[addr] = value
-        return self.word(addr) if key in ("cred", "score") else self.mem[addr]
+        return self.word(addr) if key in ("cred", "score", "damage", "time") else self.mem[addr]
+
+    def score(self, board, row):
+        """(initials, score, tenths of a second) on a leaderboard, from battery RAM."""
+        a = 0xA000 + BOARDS + 6 + (board * 5 + row) * 7
+        return bytes(self.mem[0, a:a + 3]).decode(), self.ram_word(a + 3), self.ram_word(a + 5)
+
+    def lap(self, track, reverse=0):
+        a = 0xA000 + BOARDS + 6 + 140 + (track + 9 * reverse) * 5
+        return bytes(self.mem[0, a:a + 3]).decode(), self.ram_word(a + 3)
+
+    def ram_word(self, addr):
+        return self.mem[0, addr] + (self.mem[0, addr + 1] << 8)
+
+    def ram(self):
+        return bytearray(self.mem[0, 0xA000:0xBFFF]) + bytearray(1)     # PyBoy cannot slice to the end
 
     def mods(self):
         a = SYM["_run"] + RUN["mods"]

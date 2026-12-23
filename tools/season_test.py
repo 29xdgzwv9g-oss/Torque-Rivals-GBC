@@ -13,6 +13,11 @@ from gbtest import *
 BALANCE = json.loads((Path(__file__).parents[1] / "data/balance.json").read_text())
 PRICE, PAY, AI, CAR_DATA, DARE = (BALANCE[k] for k in ("price", "pay", "ai", "car", "dare"))
 
+name, secs = BALANCE["boards"]["laps"][0]
+HOUSE_LAP = (name, round(secs * 60))
+# Enough to top every board: 1 minute on the clock, 90 dares, 60,000 damage.
+SEASON = dict(time=[16, 14, 0, 0], dares=90, damage=[96, 234], score=[96, 234])
+
 CURSOR = 69             # UI_CURSOR
 HEART, HEART_EMPTY = 79, 76     # UI_HEART, UI_HEART_EMPTY
 W_RAIL = 5
@@ -452,49 +457,206 @@ def saves():
     old[0x100:0x140] = v3
     with Game(old) as g:
         s = SYM["_save"]
-        assert g.mem[s + 4:s + 12] == [7, 15, 0, 10, 5, 0, 1, 1]
-        assert g.word(s + 12) == 1295 and not g.mem[s + SAVE["has_run"]]
+        assert g.mem[s + 4:s + 12] == [8, 15, 0, 10, 5, 0, 1, 1]
+        assert g.lap(0) == HOUSE_LAP and not g.mem[s + SAVE["has_run"]]
         assert bytes(g.mem[0, 0xA100:0xA140]) == bytes(v3)      # untouched
     v4 = bytearray(98)                          # the first public version
     v4[:12] = b"TRQ1" + bytes([4, 15, 5, 7, 2, 1, 1, 1])
-    v4[12:14] = bytes([15, 5])
+    v4[12:14] = bytes([15, 2])                  # 8.8 seconds: Vance's record now
+    v4[48:52] = bytes([15, 39, 2, 1])
     v4[50:52] = bytes([2, 1])
     v4[-1] = checksum(v4[:-1])
     old[0x200:0x200 + 98] = v4
     with Game(old) as g:
         s = SYM["_save"]
-        assert g.mem[s + 4:s + 12] == [7, 15, 5, 7, 2, 1, 1, 1] and g.word(s + 12) == 1295
-        assert g.mem[s + 50] == 2 and not g.mem[s + SAVE["has_run"]]
+        assert g.mem[s + 4:s + 12] == [8, 15, 5, 7, 2, 1, 1, 1] and g.lap(0) == ("VAN", 527)
+        assert g.score(CRED, 0)[:2] == ("VAN", 9999)
+        assert g.mem[s + SAVE["song"]] == 2 and not g.mem[s + SAVE["has_run"]]
     v1 = bytearray(55)
     v1[:12] = b"TRQ1" + bytes([1, 15, 7, 9, 2, 1, 1, 0])
     v1[-1] = checksum(v1[:-1])
     old = bytearray(8192)
     old[:55] = v1
     with Game(old) as g:
-        assert g.mem[SYM["_save"] + 4:SYM["_save"] + 12] == [7, 7, 0, 9, 2, 1, 1, 0]
+        assert g.mem[SYM["_save"] + 4:SYM["_save"] + 12] == [8, 7, 0, 9, 2, 1, 1, 0]
     new = battery(won=2, plus_unlocked=1, champ=dict(ride=STILETTO, cred=[44, 1]),
                  race=6, retries=7, hearts=4, cred=[99, 0], strikes=2)[SRAM:SRAM + SAVE_SIZE]
     run = SAVE["has_run"] + 1                   # the first garage version: no strikes yet
-    for version, slot, lacks, strikes in ((5, 0x300, 2, 0), (6, 0x400, 1, 2)):
-        size = RUN_SIZE - lacks                 # then strikes, but no won part
-        data = new[:run + size] + new[run + RUN_SIZE:run + RUN_SIZE + size]
+    for version, slot, size, strikes in ((5, 0x300, 45, 0), (6, 0x400, 46, 2), (7, 0x500, 47, 2)):
+        # Then strikes, then a won part. Best laps and score sat before the run.
+        data = new[:12] + bytes(38) + new[12:run + size] + new[run + RUN_SIZE:run + RUN_SIZE + size]
         data[4] = version
         data += bytes([checksum(data)])
         old[slot:slot + len(data)] = data
         with Game(old) as g:
             s = SYM["_save"]
             assert len(data) == 143 + 2 * (version - 5)
-            assert g.mem[s + 4] == 7 and g.mem[s + SAVE["won"]] == 2
+            assert g.mem[s + 4] == 8 and g.mem[s + SAVE["won"]] == 2
             assert g.mem[s + run + RUN_SIZE] == STILETTO
             assert bytes(g.mem[0, 0xA000 + slot:0xA000 + slot + len(data)]) == bytes(data)
             g.press("a")
             g.expect("RACE 7", 2)
             assert [g.run(k) for k in ("retries", "hearts", "cred", "strikes", "won")] == [7, 4, 99, strikes, 0]
+            assert g.run("unranked") and not g.run("name") and not g.run("time")
     shelves = []
     for _ in range(2):
         with resume(step=GARAGE, race=3, place=1) as g:
             shelves.append([g.text(y) for y in (2, 3, 4)])
     assert shelves[0] == shelves[1]
+
+
+def signed(g):
+    a = SYM["_run"] + RUN["name"]
+    return bytes(g.mem[a:a + 3])
+
+
+def to_season(g):
+    """From the last Results screen to the tally."""
+    for _ in range(20):
+        g.press("a")
+        if "YOUR SEASON" in g.text(0):
+            return
+    raise AssertionError(g.screen())
+
+
+def leaderboards():
+    """Records take initials once a season, rank fairly, and outlive the save."""
+    boards = BALANCE["boards"]
+    with Game() as g:                           # a new cartridge has the rivals' scores
+        for b, key in enumerate(("time", "dares", "damage", "cred")):
+            for row, (name, *value, secs) in enumerate(boards[key]):
+                assert g.score(b, row) == (name, *(value or [0]), round(secs * 10))
+        assert g.lap(0) == HOUSE_LAP
+        for _ in range(140):                    # left alone, the title shows them off
+            g.tick(10)
+            if "PRESS A BUTTON" in g.text(17):
+                break
+        g.expect("FASTEST SEASON", 0)
+        g.press("b")
+        g.expect("NEW GAME", 11)
+    # A lap record asks for initials; the next one the same season does not.
+    with resume(race=1, name=[0] * 3) as g:
+        g.expect("LAP RECORD", 5)
+        g.start_race()
+        g.finish(1)
+        g.expect("LAP RECORD!", 7)
+        g.press("a")
+        g.expect("YOUR INITIALS?", 7)
+        g.press("up", "a", "down", "a", "left", "right", "b", "a", "a")     # B, -, A
+        g.expect("GARAGE", 0)
+        assert g.lap(1)[0] == "B-A" and signed(g) == b"B-A"
+        leave(g)
+        g.start_race()
+        g.finish(1)
+        g.press("a")
+        assert "INITIALS" not in g.screen()
+        first = g.lap(0)
+        ram = g.ram()
+    with Game(ram) as g:                        # through a power cut
+        assert g.lap(1)[0] == "B-A" and g.lap(0) == first
+        g.press("a")
+        assert signed(g) == b"B-A"
+    with resume(race=1, track=[0x81] * 10, name=[0] * 3) as g:     # reversed is its own record
+        g.start_race()
+        forward = g.lap(1)
+        g.finish(1)
+        assert g.lap(1) == forward and g.lap(1, 1)[0] == "VAN"      # safe before you sign
+    # The race clock, dares and damage add up, win or lose, and quitting counts too.
+    with resume(race=1, cred=[200, 0], time=[100, 0, 0, 0], damage=[10, 0], dares=1) as g:
+        g.start_race(go=False)
+        g.sym("dare_part", 255)
+        g.run("bet", 4)                         # finish first
+        g.tick(135)
+        g.put(SYM["_race_damage"], 300)
+        g.finish(1)
+        assert g.run("dares") == 2 and g.run("damage") == 310
+        assert g.run("time") == 100 + g.word(SYM["_race_frames"]) > 200
+        time = g.run("time")
+        g.press("a")
+        leave(g)
+        g.start_race()
+        g.press("start", "select")
+        g.tick(30)
+        assert g.run("time") == time + g.word(SYM["_race_frames"]) and g.run("dares") == 2
+    # Armor you take off counts, and never more than the car had left.
+    with resume(race=0) as g:
+        g.start_race()
+        for hp, damage in ((9, 2), (1, 1)):
+            for i in range(2, 5):
+                g.car(i, "state", OFF)
+            x, y = g.gate(1)
+            g.warp(0, x, y, angle=0)
+            g.warp(1, x, y - 30, angle=0)
+            g.car(1, "invuln", 0)
+            g.car(1, "hp", hp)
+            g.put(SYM["_race_damage"], 0)
+            before = g.car(1, "hp")
+            g.sym("race_lucky", 0)
+            g.press("b")
+            g.tick(10)
+            dealt = g.word(SYM["_race_damage"])
+            assert dealt == before - g.car(1, "hp") and (dealt == 1 if hp == 1 else dealt in (2, 4)), dealt
+    # A whole season: every rank, one signature, and the order is right.
+    with resume(race=9, name=[0] * 3, prize=1, **SEASON) as g:
+        g.start_race()
+        g.put(SYM["_race_best_lap"], 60000)
+        g.mem[SYM["_race_record"]] = 0
+        g.finish(1)
+        g.press("a")
+        if "INITIALS" in g.screen():
+            g.press("start")
+        to_season(g)
+        assert g.screen().count("1ST PLACE!") == 4, g.screen()
+        assert not g.mem[SYM["_save"] + SAVE["has_run"]]
+        for title in ("FASTEST SEASON", "MOST DARES", "MOST DAMAGE", "MOST CRED"):
+            g.press("a")
+            g.expect(title, 0)
+            g.expect("1ST AAA", 4)
+        for b, key in enumerate(("time", "dares", "damage", "cred")):
+            assert [g.score(b, row)[0] for row in range(5)] == ["AAA"] + [r[0] for r in boards[key][:4]]
+        g.press("a")
+        ram = g.ram()
+    with Game(ram) as g:                        # erasing the save leaves the boards
+        g.press("up", "a")
+        g.expect("OPTIONS", 0)
+        g.press("down", "down", "down", "a", "down", "a")
+        g.expect("SAVE ERASED")
+        assert not g.mem[SYM["_save"] + SAVE["won"]] and g.score(CRED, 0)[0] == "AAA"
+        g.press("down", "a", "down", "a")       # and a reset brings the rivals back
+        g.expect("BOARDS RESET")
+        assert g.score(CRED, 0)[0] == boards["cred"][0][0] and g.lap(0) == HOUSE_LAP
+    # A lost season has no time but keeps the rest; ties go to whoever was first.
+    top = boards["dares"][0]
+    for faster, place in ((-1, 0), (0, 1)):
+        clock = round(top[2] * 60) + faster * 600
+        with resume(race=0, strikes=2, dares=top[1], name=[0] * 3) as g:
+            g.start_race()
+            g.finish(4)
+            a = SYM["_run"] + RUN["time"]
+            g.mem[a:a + 4] = list(clock.to_bytes(4, "little"))
+            g.press("a")
+            if "INITIALS" in g.screen():
+                g.press("start")
+            to_season(g)
+            assert "PLACE" not in g.text(4) and "BEAT ZERO" in g.text(15)
+            assert g.score(DARES, place)[:2] == ("AAA", top[1])
+            assert g.score(TIME, 4)[0] == boards["time"][4][0]
+    # New Game + and seasons from an older version play on, off the boards.
+    for kw, label in ((dict(plus=1), "NG+"), ({}, "OLD SAVE")):
+        with resume(race=9, prize=1, unranked=1, **SEASON, **kw) as g:
+            g.start_race()
+            g.finish(1)
+            to_season(g)
+            g.expect(label, 15)
+            assert "PLACE!" not in g.screen() and g.score(CRED, 0)[0] == boards["cred"][0][0]
+            g.press("a")
+            g.expect("NEW GAME", 11)
+    champ = dict(race=9, **SEASON)
+    with Game(battery(won=1, plus_unlocked=1, champ=champ)) as g:
+        g.mem[SYM["_save"] + SAVE["has_run"]] = 0
+        g.press("up", "a", "a")
+        assert g.run("unranked") == 1
+        assert not (g.run("name") or g.run("time") or g.run("dares") or g.run("damage"))
 
 
 def menu_music():
@@ -548,15 +710,26 @@ def text_fits():
             for _ in range(3):
                 clean(g)
                 g.press("down")
+    for won in (0, 1):
+        with resume(race=9 if won else 0, strikes=2, name=[0] * 3, **SEASON) as g:
+            g.start_race()
+            g.finish(1 if won else 4)
+            for _ in range(30):
+                clean(g)
+                if "NEW GAME" in g.text(11):
+                    break
+                g.press("a")
     with Game() as g:
         g.press("down", "down", "down", "a")
         for _ in range(4):
             clean(g)
             g.press("a")
         g.press("b", "down", "down", "down", "down", "a")
-        g.expect("RECORDS", 0)
-        clean(g)
+        for title in ("FASTEST SEASON", "DARES", "DAMAGE", "CRED", "LAPS", "REVERSED", "CAREER"):
+            g.expect(title, 0)
+            clean(g)
+            g.press("right")
 
 
 if __name__ == "__main__":
-    main([new_game, loop, strikes, garage, levels, story, bets, dares, endings, plus, saves, menu_music, text_fits])
+    main([new_game, loop, strikes, garage, levels, story, bets, dares, endings, plus, saves, leaderboards, menu_music, text_fits])

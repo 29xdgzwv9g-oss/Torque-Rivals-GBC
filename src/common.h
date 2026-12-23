@@ -87,6 +87,12 @@ typedef struct {
     uint16_t seed;
     uint8_t strikes;
     uint8_t won;                   /* a part won on a dare, waiting in the garage: id + 1 */
+    /* For the leaderboards. */
+    char name[3];                  /* initials, or 0 until you earn a place */
+    uint8_t dares;                 /* dares won */
+    uint16_t damage;               /* armor you took off other cars */
+    uint32_t time;                 /* race clock in frames, every start added up */
+    uint8_t unranked;              /* New Game +, or not counted from the start */
 } RunState;
 
 typedef struct {
@@ -99,9 +105,6 @@ typedef struct {
     uint8_t  music_on;
     uint8_t  sfx_on;
     uint8_t  plus_unlocked;
-    uint16_t best_lap[NUM_TRACKS]; /* frames, 0 = none */
-    uint16_t best_rev[NUM_TRACKS]; /* the same circuits, reversed */
-    uint16_t best_score;
     uint8_t  race_song;            /* 0 = changes every act, 1..3 = fixed */
     uint8_t  has_run;
     RunState run;
@@ -121,6 +124,8 @@ extern uint8_t  race_enforcer_down;
 extern uint8_t  race_lucky;
 extern uint16_t race_bounty;
 extern uint16_t race_best_lap;
+extern uint16_t race_damage;       /* armor the player shot, rammed or blew off */
+extern uint8_t  race_record;       /* the best lap is a track record */
 extern uint8_t  race_retired;
 extern uint8_t  race_slides;       /* longest slide chain */
 extern uint8_t  race_fired;        /* the player's gun */
@@ -155,6 +160,7 @@ void put_tile(uint8_t x, uint8_t y, uint8_t tile);
 void put_icon(uint8_t x, uint8_t y, uint8_t icon, uint8_t pal);
 void fill_area(uint8_t x, uint8_t y, uint8_t w, uint8_t h, uint8_t tile);
 void attr_rect(uint8_t x, uint8_t y, uint8_t w, uint8_t h, uint8_t attr);
+void title_page(const char *s);
 void draw_box(uint8_t x, uint8_t y, uint8_t w, uint8_t h);
 void draw_bar(uint8_t x, uint8_t y, uint8_t filled, uint8_t len);
 void hide_all_sprites(void);

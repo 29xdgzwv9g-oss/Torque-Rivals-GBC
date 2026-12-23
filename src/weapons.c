@@ -150,6 +150,8 @@ void damage_car(uint8_t victim, uint8_t dmg, uint8_t attacker) BANKED {
             if (p->boost > p->boost_max) p->boost = p->boost_max;
         }
     }
+    /* What the hit took off, so a big gun gains nothing on a dying car. */
+    if (attacker == PLAYER && victim != PLAYER) race_damage += dmg < c->armor ? dmg : c->armor;
     c->last_attacker = attacker;
     fx_spawn(c->x, c->y, 0);
     if (car_on_screen(victim)) {

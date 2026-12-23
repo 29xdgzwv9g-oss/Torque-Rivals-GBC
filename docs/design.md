@@ -184,9 +184,33 @@ spot. Greed makes the last race easier and costs you the girl.
 
 </details>
 
+## Leaderboards
+
+Everyone who plays the same cartridge competes on the same boards. Zero, Sable
+and the others hold them until somebody beats them.
+
+| Board | What counts | How to get on |
+| --- | --- | --- |
+| Fastest season | The race clock, every start added up. Pauses, menus and scenes are free | Beat Zero |
+| Most dares won | Dares from rivals, not bets from the story | Any season, even a lost one |
+| Most damage | Armor you took off other cars. Overkill doesn't count | Any season |
+| Most Cred | All the Cred you earned, spent or not | Any season |
+| Fastest laps | One holder per track and direction | Any lap, any car, New Game + too |
+
+- The first time you set a record in a season you enter three initials. They
+  sign everything else you set until that season ends.
+- Equal scores go to the faster race time, then to whoever was there first.
+- New Game + starts with a finished car, so it only counts for laps. So does a
+  season that began in an older version of the game.
+- Leave the title screen alone for 20 seconds and it shows the boards.
+- Options can erase your save or reset the boards. Neither touches the other.
+
+There is no board for damage taken. The way to win it would be to park in front
+of the guns, and driving badly shouldn't be the best plan.
+
 ## Saves
 
-The game saves between races; **Continue** brings you back. Records keeps your
-best lap on every track, both directions, and the endings you've seen. Saves
-from earlier versions keep lap records, counts, settings and Hex's car. A season
-that was already under way in an older version can't be continued.
+The game saves between races; **Continue** brings you back. Switching off during
+a race puts you back on its start line, and that lost time is not on the clock.
+Saves from earlier versions keep lap records that beat the rivals' (signed VAN),
+counts, settings, endings, Hex's car and, from all but the earliest versions, the season in progress.

@@ -14,6 +14,7 @@ that doesn't serve that line was cut.
 | --- | --- | --- |
 | **Essential Experience** | You could finish a race without meeting anyone. The game is about combat, so an empty road is a failed race | Leave the pack behind and one of them lands on your tail in seconds |
 | **Meaningful Choices** | Three race cards that looked different and played alike | No map. One shop per race, and not enough Cred for all of it: a mod now, a tune-up, or save for the rare one? |
+| **Competition** | You could finish the game once and be done. Records were a list of your own laps | Leaderboards with initials for time, dares, damage, Cred and laps. The base game stays easy to finish; the boards are the hard mode |
 | **Triangularity** | The safe way through a race was the only way | Dares: a sure race, or a harder one with Cred or a rare part on the line |
 | **Skill** | The slide boost was the best thing in the game, and it stopped at one | Slides chain to X4. Speed raises Lucky Strike odds, so good driving becomes good shooting |
 | **Fairness** | The Enforcer turned around and sat on you. Slicks piled up behind the leader | He chases from behind, warns, bursts, rests, leaves. One trap per rival, and you have two answers to it: turbo or a bullet |

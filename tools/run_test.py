@@ -13,6 +13,7 @@ import sys
 from gbtest import *
 
 NO_MOD = 255
+RIVALS = ("ZER", "SAB", "BLI", "KAG", "RAZ", "JIN")
 DARES = ["first", "wrecks", "lucky", "slides", "safe", "nogun", "noturbo"]   # * = for a part
 
 
@@ -83,8 +84,10 @@ def play(seed, plus):
         won = g.mem[SYM["_save"] + SAVE["won"]]
         print(f"seed {seed}{f' NG+{plus}' if plus else ''}: {'WON' if won else 'OUT'} after {len(races)} starts, "
               f"{frames / 3600:.0f} min, {wrecks} wrecks, hearts {g.run('hearts')}, "
-              f"tune-ups {spent[-1]}, cred {g.run('cred')}, score {g.run('score')}, endings {g.mem[SYM['_save'] + SAVE['endings']]:04b}, "
-              f"dares {' '.join(dares) or 'none'}, race:place {' '.join(races)}", flush=True)
+              f"tune-ups {spent[-1]}, cred {g.run('cred')}, score {g.run('score')}, race time {g.run('time') / 60:.0f}s, "
+              f"dares won {g.run('dares')}, damage {g.run('damage')}, endings {g.mem[SYM['_save'] + SAVE['endings']]:04b}, "
+              f"dares {' '.join(dares) or 'none'}, race:place {' '.join(races)}, "
+              f"lap records {sum(g.lap(t, r)[0] not in RIVALS for t in range(9) for r in (0, 1))}", flush=True)
 
 
 if __name__ == "__main__":

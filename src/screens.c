@@ -10,6 +10,7 @@
 #include "screens.h"
 #include "shop.h"
 #include "save.h"
+#include "boards.h"
 
 static void begin_screen(void) {
     screen_off();
@@ -23,6 +24,9 @@ static void title_bar(const char *s) {
     print((20 - strlen(s)) >> 1, 0, s);
     attr_rect((20 - strlen(s)) >> 1, 0, strlen(s), 1, 2);
 }
+
+#define IDLE_FRAMES 1200               /* 20 seconds on the title screen */
+static uint16_t idle;                 /* frames until select_rows returns 0xFE; 0 = never */
 
 /* Moves a cursor over `count` rows. `disabled` has a bit per grayed row.
    Returns the row, or 0xFF if B was pressed. */
@@ -39,6 +43,10 @@ static uint8_t select_rows(uint8_t x, uint8_t y, uint8_t count, uint8_t start, u
             old = sel;
         }
         frame();
+        if (idle) {
+            if (joy) idle = IDLE_FRAMES;
+            else if (!--idle) return 0xFE;
+        }
         if (joy_pressed & J_UP) { sel = sel ? sel - 1 : count - 1; sfx(SFX_MOVE); }
         if (joy_pressed & J_DOWN) { sel = sel + 1 < count ? sel + 1 : 0; sfx(SFX_MOVE); }
         if (joy_pressed & (J_A | J_START)) {
@@ -68,15 +76,18 @@ uint8_t title_screen(void) BANKED {
     print(6, 12, "NEW GAME +");
     print(6, 13, "CONTINUE");
     print(6, 14, "HOW TO PLAY");
-    print(6, 15, "RECORDS");
+    print(6, 15, "LEADERBOARDS");
     print(6, 16, "OPTIONS");
     if (off & (1 << TITLE_PLUS)) attr_rect(6, 12, 10, 1, 6);
     if (off & (1 << TITLE_CONTINUE)) attr_rect(6, 13, 8, 1, 6);
     music_play(SONG_TITLE);
     screen_on();
     for (;;) {
+        idle = IDLE_FRAMES;
         sel = select_rows(5, 11, 6, save.has_run ? TITLE_CONTINUE : TITLE_NEW, off);
+        idle = 0;
         if (sel == 0xFF) continue;
+        if (sel == 0xFE) return TITLE_IDLE;
         rng_seed(((uint16_t)DIV_REG << 8) ^ frame_count ^ ((uint16_t)save.runs_played << 4));
         return sel;
     }
@@ -216,7 +227,8 @@ static void draw_options(void) {
     print(3, 6, "RACE SONG");
     print(13, 6, songs[save.race_song]);
     print(3, 7, "ERASE SAVE");
-    print(3, 8, "BACK");
+    print(3, 8, "RESET BOARDS");
+    print(3, 9, "BACK");
 }
 
 void options_screen(void) BANKED {
@@ -227,8 +239,8 @@ void options_screen(void) BANKED {
     music_play(SONG_TITLE);
     screen_on();
     for (;;) {
-        sel = menu_select(2, 4, 5, sel);
-        if (sel == 0xFF || sel == 4) break;
+        sel = menu_select(2, 4, 6, sel);
+        if (sel == 0xFF || sel == 5) break;
         if (sel == 0) {
             save.music_on ^= 1;
             if (!save.music_on) music_stop(); else music_play(SONG_TITLE);
@@ -238,17 +250,19 @@ void options_screen(void) BANKED {
             save.race_song++;
             if (save.race_song > 3) save.race_song = 0;
         }
-        if (sel == 3) {
-            print(2, 10, "ERASE EVERYTHING?");
-            print(3, 11, "NO");
-            print(3, 12, "YES, ERASE");
-            attr_rect(2, 10, 17, 1, 5);
-            if (menu_select(2, 11, 2, 0) == 1) {
-                save_erase();
-                print(2, 14, "SAVE ERASED.");
+        if (sel == 3 || sel == 4) {
+            print(2, 11, sel == 3 ? "ERASE YOUR SAVE?" : "ERASE ALL RECORDS?");
+            print(3, 12, "NO");
+            print(3, 13, "YES, ERASE");
+            attr_rect(2, 11, 18, 1, 5);
+            fill_area(0, 15, 20, 1, 0);
+            if (menu_select(2, 12, 2, 0) == 1) {
+                if (sel == 3) save_erase();
+                else boards_reset();
+                print(2, 15, sel == 3 ? "SAVE ERASED." : "BOARDS RESET.");
             }
-            fill_area(0, 10, 20, 3, 0);
-            attr_rect(0, 10, 20, 3, PAL_UI);
+            fill_area(0, 11, 20, 3, 0);
+            attr_rect(0, 11, 20, 3, PAL_UI);
         }
         draw_options();
     }
