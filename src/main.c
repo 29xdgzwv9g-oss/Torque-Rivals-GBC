@@ -7,6 +7,7 @@
 #include "save.h"
 #include "shop.h"
 #include "story.h"
+#include "boards.h"
 
 RunState run;
 SaveData save;
@@ -19,7 +20,15 @@ uint8_t  race_enforcer_down;
 uint8_t  race_lucky;
 uint16_t race_bounty;
 uint16_t race_best_lap;
+uint16_t race_damage;
+uint8_t  race_record;
 uint8_t  race_retired;
+uint8_t  race_slides;
+uint8_t  race_fired;
+uint8_t  race_turbo;
+uint8_t  race_trailed;
+uint8_t  dare_pay;
+uint8_t  dare_part;
 
 static void vbl_isr(void) {
     SCX_REG = scx_shadow;
@@ -101,12 +110,15 @@ static void new_run(uint8_t ride) {
 static void plus_run(void) {
     uint8_t level = save.champ.plus < MAX_PLUS ? save.champ.plus + 1 : MAX_PLUS;
     run = save.champ;
-    run.race = run.retries = run.hearts = run.bet = run.prize = run.step = run.strikes = 0;
-    run.score = 0;
+    run.race = run.retries = run.hearts = run.bet = run.prize = run.step = run.strikes = run.won = 0;
+    run.score = run.damage = 0;
+    run.time = 0;
+    run.name[0] = run.dares = 0;
     run.plus = level;
 }
 
 static void begin_run(void) {
+    run.unranked = run.plus;
     season_start();
     run.seed = (uint16_t)rng() << 8;
     run.seed |= rng();
@@ -116,13 +128,14 @@ static void begin_run(void) {
 /* A lost season leaves the last winning car alone, so New Game + is still there. */
 static void end_run(uint8_t won) {
     save.has_run = 0;
-    if (run.score > save.best_score) save.best_score = run.score;
     if (won) {
         if (save.runs_won < 255) save.runs_won++;
         save.plus_unlocked = 1;
         save.champ = run;
     }
     save_write();
+    season_submit(won);
+    season_screen(won);
 }
 
 /* Race, sometimes a scene, garage, next race. A failed race goes through
@@ -148,6 +161,7 @@ static void play_run(void) {
             checkpoint();
             while (!(wait_button() & (J_A | J_START)));
             sfx(SFX_OK);
+            if (race_record && !run.name[0]) lap_sign();
             break;
         case STEP_GARAGE:
             garage_screen(run.result == RESULT_RETRY);
@@ -189,6 +203,7 @@ void main(void) {
     set_interrupts(VBL_IFLAG | LCD_IFLAG);
     gfx_load_common();
 
+    boards_load();
     save_load();
     while (1) {
         uint8_t pick = title_screen();
@@ -223,7 +238,10 @@ void main(void) {
             help_screen();
             break;
         case TITLE_RECORDS:
-            records_screen();
+            boards_screen(0);
+            break;
+        case TITLE_IDLE:
+            boards_screen(1);
             break;
         default:
             options_screen();

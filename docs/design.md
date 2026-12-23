@@ -30,6 +30,24 @@ There is no map and nothing to lose track of.
 - Win once and **New Game +** opens. You keep your car, mods, tune-ups and Cred.
   Every track runs backward and rivals are faster and tougher. It has three levels.
 
+**Dares.** Dares are the hard mode, one race at a time. Before races 2 to 9, two
+rivals on the grid each dare you to do something hard. One puts up Cred, the
+other a rare or risky part. Nothing is paid up front: fail and you lose 30 Cred,
+or 60 if a part was on the line. A dare lasts one race start and is settled even
+if you miss the goal. You can say no, and there are no dares while a bet from
+the story is on. A part you win waits in the next garage for free. Take it there
+or it's gone.
+
+| Dare | Who likes it | Cred |
+| --- | --- | --- |
+| Lead every lap: be first each time you cross the line | Sable, Blitz | 150 |
+| Link 3 slides (never on Arcology Ring, where corners are far apart) | Sable | 180 |
+| Wreck 5 cars | Razor | 150 |
+| 4 Lucky Strikes | Jinx | 150 |
+| Win with no turbo (slide boosts are fine) | Jinx, Blitz | 150 |
+| Win with no gun (traps are fine) | Kage | 150 |
+| Don't get wrecked | Razor, Kage | 180 |
+
 Each race has one twist, shown before you start.
 
 | Twist | What changes |
@@ -106,8 +124,8 @@ New Game + keeps the car you won with.
 ## The garage
 
 Everything costs Cred, and there is never enough for all of it. You earn 100,
-70 or 40 for first, second or third, 15 per wreck, and a few big sums in the
-story. Buy as much as you can pay for, or save up. **B** shows your
+70 or 40 for first, second or third, 15 per wreck, what you win on dares, and a
+few big sums in the story. Buy as much as you can pay for, or save up. **B** shows your
 car: point at a mod to read what it does.
 
 | On the shelf | Price | What it is |
@@ -167,9 +185,33 @@ spot. Greed makes the last race easier and costs you the girl.
 
 </details>
 
+## Leaderboards
+
+Everyone who plays the same cartridge competes on the same boards. Zero, Sable
+and the others hold them until somebody beats them.
+
+| Board | What counts | How to get on |
+| --- | --- | --- |
+| Fastest season | The race clock, every start added up. Pauses, menus and scenes are free | Beat Zero |
+| Most dares won | Dares from rivals, not bets from the story | Any season, even a lost one |
+| Most damage | Armor you took off other cars. Overkill doesn't count | Any season |
+| Most Cred | All the Cred you earned, spent or not | Any season |
+| Fastest laps | One holder per track and direction | Any lap, any car, New Game + too |
+
+- The first time you set a record in a season you enter three initials. They
+  sign everything else you set until that season ends.
+- Equal scores go to the faster race time, then to whoever was there first.
+- New Game + starts with a finished car, so it only counts for laps. So does a
+  season that began in an older version of the game.
+- Leave the title screen alone for 20 seconds and it shows the boards.
+- Options can erase your save or reset the boards. Neither touches the other.
+
+There is no board for damage taken. The way to win it would be to park in front
+of the guns, and driving badly shouldn't be the best plan.
+
 ## Saves
 
-The game saves between races; **Continue** brings you back. Records keeps your
-best lap on every track, both directions, and the endings you've seen. Saves
-from earlier versions keep lap records, counts, settings and Hex's car. A season
-that was already under way in an older version can't be continued.
+The game saves between races; **Continue** brings you back. Switching off during
+a race puts you back on its start line, and that lost time is not on the clock.
+Saves from earlier versions keep lap records that beat the rivals' (signed VAN),
+counts, settings, endings, Hex's car and, from all but the earliest versions, the season in progress.

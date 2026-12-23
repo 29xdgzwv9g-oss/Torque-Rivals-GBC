@@ -72,6 +72,7 @@ extern uint8_t sable_ally;
 void race_run(uint8_t track) BANKED;
 void car_respawn(uint8_t i) BANKED;
 uint8_t car_on_screen(uint8_t i) BANKED;
+uint8_t dare_status(uint8_t over) BANKED;   /* DARE_OPEN, DARE_WON or DARE_LOST */
 
 void car_physics(uint8_t i);
 

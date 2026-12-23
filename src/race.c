@@ -34,6 +34,7 @@ static uint8_t wrong_ticks, pulse, snap_camera;
 static int8_t look_x, look_y;
 static uint8_t end_timer;
 static uint8_t race_song;
+static uint8_t dare_told;
 
 static uint8_t blocked(uint16_t x, uint16_t y);
 
@@ -283,7 +284,10 @@ static uint16_t wp_dist(uint8_t i) {
 static void lap_done(void) {
     Car *p = &cars[PLAYER];
     uint16_t t = race_frames - lap_start;
-    uint8_t lap = p->passed / wp_count + 1;
+    uint8_t lap = p->passed / wp_count + 1, i;
+    /* Anyone who crossed this line first has already passed one gate more. */
+    for (i = 1; i < 4; i++)
+        if (cars[i].passed > p->passed) race_trailed = 1;
     if (!race_best_lap || t < race_best_lap) race_best_lap = t;
     lap_start = race_frames;
     if (PMOD(MOD_AUTOREPAIR)) {
@@ -413,6 +417,30 @@ static void keep_pressure(void) {
     str_copy(m + i, " ON YOUR TAIL!");
     hud_message(m);
     sfx(SFX_BEEP);
+}
+
+/* Counting dares are won on the spot; the others hold until the flag. You
+   have to finish the race to win one of those. */
+uint8_t dare_status(uint8_t over) BANKED {
+    uint8_t won = 0;
+    if (race_retired) return DARE_LOST;
+    switch (run.bet) {
+    case DARE_WRECKS: won = race_kills >= DARE_WRECK_GOAL; break;
+    case DARE_LUCKY: won = race_lucky >= DARE_LUCKY_GOAL; break;
+    case DARE_SLIDES: won = race_slides >= DARE_SLIDE_GOAL; break;
+    case DARE_LEAD:
+        if (race_trailed) return DARE_LOST;
+        won = over && race_place == 1;
+        break;
+    case DARE_SAFE:
+        if (race_wrecked) return DARE_LOST;
+        won = over && cars[PLAYER].finish;
+        break;
+    default:
+        if (run.bet == DARE_NO_GUN ? race_fired : race_turbo) return DARE_LOST;
+        won = over && race_place == 1;
+    }
+    return won ? DARE_WON : over ? DARE_LOST : DARE_OPEN;
 }
 
 /* The Enforcer arrives behind you, warns with his siren, fires one burst,
@@ -710,6 +738,10 @@ static uint8_t pause_menu(uint8_t district) {
     attr_rect(0, 0, 20, 1, 2);
     car_sheet(1);
     if (run.bet) {
+        if (IS_DARE(run.bet)) {
+            print(0, 14, "DARE:");
+            attr_rect(0, 14, 5, 1, 6);
+        }
         bet_text(strbuf);
         print(0, 15, strbuf);
         attr_rect(0, 15, 20, 1, 5);
@@ -776,7 +808,9 @@ void race_run(uint8_t track) BANKED {
     end_timer = 0;
     race_place = 4;
     race_kills = race_wrecked = race_enforcer_down = race_retired = 0;
-    race_bounty = 0;
+    race_bounty = race_damage = 0;
+    race_slides = race_fired = race_turbo = race_trailed = 0;
+    dare_told = !IS_DARE(run.bet);
     race_best_lap = 0;
     update_places();
     shake = hitstop = pulse = wrong_ticks = look_x = look_y = 0;
@@ -824,6 +858,8 @@ void race_run(uint8_t track) BANKED {
 #ifdef AUTOPILOT
         } else if (!(joy & J_SELECT)) {
             ai_update(PLAYER);
+            if (run.bet == DARE_NO_GUN) p->input &= ~J_B;
+            if (run.bet == DARE_NO_TURBO) p->input &= ~J_UP;
 #endif
         } else {
             if ((joy_pressed & J_START) && !end_timer) {
@@ -915,6 +951,14 @@ void race_run(uint8_t track) BANKED {
             }
             if (PMOD(MOD_SHOCK)) { emp_blast(PLAYER); sfx(SFX_EMP); }
             slide_event = 0;
+        }
+        if (!dare_told && !msg_timer && !end_timer && !(frame_count & 7)) {
+            i = dare_status(0);
+            if (i != DARE_OPEN) {
+                hud_message(i == DARE_WON ? "DARE WON!" : "DARE LOST!");
+                sfx(i == DARE_WON ? SFX_HEART : SFX_DENY);
+                dare_told = 1;
+            }
         }
         draw_rain();
         draw_all();

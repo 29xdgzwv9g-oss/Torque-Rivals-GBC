@@ -4,6 +4,7 @@
 #include <string.h>
 #include "common.h"
 #include "save.h"
+#include "boards.h"
 
 /* Each save layout has its own slot, so an older cartridge image can still
    find its own data. */
@@ -11,8 +12,10 @@
 #define SLOT_V2 ((uint8_t *)0xA100)   /* versions 2 and 3 */
 #define SLOT_V4 ((uint8_t *)0xA200)
 #define SLOT_V5 ((uint8_t *)0xA300)
-#define SRAM    ((uint8_t *)0xA400)
-#define SAVE_VERSION 6
+#define SLOT_V6 ((uint8_t *)0xA400)
+#define SLOT_V7 ((uint8_t *)0xA500)
+#define SRAM    ((uint8_t *)0xA600)   /* the leaderboards start at 0xB000 */
+#define SAVE_VERSION 8
 
 static uint8_t checksum(const uint8_t *p, uint16_t n) {
     uint8_t s = 0x5A;
@@ -44,53 +47,78 @@ void save_write(void) BANKED {
     DISABLE_RAM;
 }
 
-/* Version 4 keeps everything up to its run: records, endings, unlocks. */
-#define V4_KEEPS 51
+/* Every older layout starts alike: counts and settings, best laps forward,
+   then from version 4 best laps reversed and the best score. */
+#define COUNTS_AT    7
+#define COUNTS_BYTES 5
+#define LAPS_AT      12
+#define SCORE_AT     48
+#define SONG_AT      50
+
+static uint8_t valid(const uint8_t *old, uint8_t version, uint8_t last) {
+    return !memcmp(old, "TRQ1", 4) && old[4] == version && old[last] == checksum(old, last);
+}
+
+static void keep_counts(const uint8_t *old) {
+    memcpy(&save.runs_played, old + COUNTS_AT, COUNTS_BYTES);
+}
+
+static void keep_records(const uint8_t *old) {
+    keep_counts(old);
+    save.unlocked = old[5];
+    save.endings = old[6];
+    save.race_song = old[SONG_AT];
+    boards_import(old + LAPS_AT, 2 * NUM_TRACKS, old[SCORE_AT] | ((uint16_t)old[SCORE_AT + 1] << 8));
+}
+
+/* Version 4 keeps everything but its run. */
 #define V4_SIZE  98
 
-/* Version 5 only lacks the strikes at the end of each run, so a season in
-   progress carries on, with a clean sheet. */
-#define V5_SIZE  143
-#define V5_RUN   (sizeof(RunState) - 1)
-#define V5_CHAMP (V5_SIZE - 1 - V5_RUN)
+/* Versions 5 to 7 only lack the last fields of each run (strikes, a won part,
+   then the leaderboard counts), so a season in progress carries on. Its first
+   races were never timed, so it cannot rank. */
+#define V5_RUN   45
+#define V6_RUN   46
+#define V7_RUN   47
+#define OLD_RUN_AT 52
+#define OLD_SIZE(run) (OLD_RUN_AT + 2 * (run) + 1)
 
-/* Older saves keep play and win counts, sound settings, the win unlock and
-   best laps: the same 23 bytes in every layout. Runs and endings from the
-   old story do not carry over. */
-#define SHARED_AT    7
-#define SHARED_BYTES 23
+static uint8_t load_old(const uint8_t *slot, uint8_t version, uint8_t run_size) {
+    uint8_t old[OLD_SIZE(V7_RUN)], last = OLD_SIZE(run_size) - 1;
+    read_sram(old, slot, last + 1);
+    if (!valid(old, version, last)) return 0;
+    keep_records(old);
+    save.has_run = old[OLD_RUN_AT - 1];
+    memcpy(&save.run, old + OLD_RUN_AT, run_size);
+    memcpy(&save.champ, old + OLD_RUN_AT + run_size, run_size);
+    save.run.unranked = 1;
+    save_write();
+    return 1;
+}
 
+/* Versions 1 to 3 told another story: their runs and endings stay behind. */
 void save_load(void) BANKED {
-    uint8_t old[V5_SIZE], n;
-    read_sram((uint8_t *)&save, SRAM, sizeof(SaveData));
-    if (!memcmp(save.magic, "TRQ1", 4) && save.version == SAVE_VERSION &&
-        save.checksum == checksum((const uint8_t *)&save, sizeof(SaveData) - 1)) return;
+    uint8_t old[V4_SIZE], n;
+    read_sram((uint8_t *)&save, SRAM, (uint8_t)sizeof(SaveData));
+    if (valid((const uint8_t *)&save, SAVE_VERSION, (uint8_t)(sizeof(SaveData) - 1))) return;
     save_defaults();
-    read_sram(old, SLOT_V5, V5_SIZE);
-    if (!memcmp(old, "TRQ1", 4) && old[4] == 5 && old[V5_SIZE - 1] == checksum(old, V5_SIZE - 1)) {
-        memcpy(&save, old, V5_CHAMP);
-        memcpy(&save.champ, old + V5_CHAMP, V5_RUN);
-        save.version = SAVE_VERSION;
-        save_write();
-        return;
-    }
+    if (load_old(SLOT_V7, 7, V7_RUN) || load_old(SLOT_V6, 6, V6_RUN) || load_old(SLOT_V5, 5, V5_RUN)) return;
     read_sram(old, SLOT_V4, V4_SIZE);
-    if (!memcmp(old, "TRQ1", 4) && old[4] == 4 && old[V4_SIZE - 1] == checksum(old, V4_SIZE - 1)) {
-        memcpy(&save, old, V4_KEEPS);
-        save.version = SAVE_VERSION;
+    if (valid(old, 4, V4_SIZE - 1)) {
+        keep_records(old);
         save_write();
         return;
     }
     read_sram(old, SLOT_V2, 64);
     n = old[4] == 3 ? 63 : 62;
-    if (!memcmp(old, "TRQ1", 4) && (old[4] == 2 || old[4] == 3) && old[n] == checksum(old, n)) {
-        memcpy(&save.runs_played, old + SHARED_AT, SHARED_BYTES);
+    if (valid(old, 2, n) || valid(old, 3, n)) {
         if (old[5] & 4) save.unlocked |= 1 << RIDE_VOLT;   /* Hex was unlocked */
     } else {
         read_sram(old, SLOT_V1, 55);
-        if (!memcmp(old, "TRQ1", 4) && old[4] == 1 && old[54] == checksum(old, 54))
-            memcpy(&save.runs_played, old + SHARED_AT, SHARED_BYTES);
+        if (!valid(old, 1, 54)) { save_write(); return; }
     }
+    keep_counts(old);
+    boards_import(old + LAPS_AT, NUM_TRACKS, 0);
     save_write();
 }
 

@@ -80,7 +80,8 @@ The ROM is attached to each run as an artifact named `torquerivals-gbc`.
 | Path | What it is |
 | --- | --- |
 | `src/main.c` | Boot, interrupts, and the loop of race, garage, story |
-| `src/season.c` | Season setup, briefings, results, goals, strikes, records |
+| `src/season.c` | Season setup, briefings, results, goals, strikes |
+| `src/boards.c` | Leaderboards, lap records, initials, the season tally |
 | `src/race.c` | The race: laps, placing, HUD, countdown, pause, the Enforcer |
 | `src/physics.c` | Driving, slides, slide-boost chains, surfaces |
 | `src/race_ai.c` | Rival and enforcer driving and aiming |
@@ -116,7 +117,9 @@ The ROM is attached to each run as an artifact named `torquerivals-gbc`.
   | --- | --- |
   | `ai.speed_step`, `ai.armor_step` | How much rivals level up each race, whatever you buy |
   | `ai.crew_speed`, `ai.plus_speed` | Extra speed for Zero's crew in races 8 and 9, and per New Game + level |
+  | `boards.*` | The rivals' scores on a fresh leaderboard: initials, score, race time in seconds, best first |
   | `price.*`, `pay.*` | What the garage charges and what races pay |
+  | `dare.*` | What each dare asks for, pays, and costs when you fail |
   | `car.engine_step` and the other steps | What one tune-up level is worth |
   | `ai.ease_off`, `ai.ease_step` | How much rivals ahead slow down for you, and how fast that mercy fades |
   | `ai.fair_delay`, `ai.drop_cooldown` | Pause between shots at you, and between one rival's traps |
@@ -150,7 +153,7 @@ The test scripts use [PyBoy](https://github.com/Baekalfen/PyBoy) (`pip install p
 ```bash
 # Normal ROM. Add a name to run one check, e.g. "race_test.py lucky"
 python3 tools/race_test.py      # driving, music, Lucky Strike, oil, Enforcer, rivals
-python3 tools/season_test.py    # garage, strikes, story, bets, endings, New Game +, saves
+python3 tools/season_test.py    # garage, strikes, story, bets, dares, endings, New Game +, saves, leaderboards
 
 # Scripted input with screenshots in build/shots/
 python3 tools/play_test.py "wait 150;press a;wait 40;shot title"

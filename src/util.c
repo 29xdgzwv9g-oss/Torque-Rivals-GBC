@@ -172,6 +172,18 @@ void attr_rect(uint8_t x, uint8_t y, uint8_t w, uint8_t h, uint8_t attr) {
     VBK_REG = 0;
 }
 
+/* A blank menu page with a neon title bar. */
+void title_page(const char *s) {
+    uint8_t n = strlen(s), x = (20 - n) >> 1;
+    screen_off();
+    cls();
+    gfx_menu_palettes();
+    fill_area(0, 0, 20, 1, UI_NEON);
+    attr_rect(0, 0, 20, 1, 3);
+    print(x, 0, s);
+    attr_rect(x, 0, n, 1, 2);
+}
+
 void draw_box(uint8_t x, uint8_t y, uint8_t w, uint8_t h) {
     uint8_t x2 = x + w - 1, y2 = y + h - 1;
     fill_bkg_rect(x + 1, y, w - 2, 1, UI_HEDGE);
