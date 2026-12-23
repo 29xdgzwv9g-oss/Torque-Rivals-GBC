@@ -27,12 +27,6 @@
 #include "portrait_jinx.h"
 #include "portrait_kage.h"
 #include "portrait_blitz.h"
-#include "duel_sable.h"
-#include "duel_razor.h"
-#include "duel_jinx.h"
-#include "duel_kage.h"
-#include "duel_blitz.h"
-#include "duel_zero.h"
 #include "backdrop_harbor_loop.h"
 #include "backdrop_container_maze.h"
 #include "backdrop_lantern_alley.h"
@@ -42,33 +36,41 @@
 #include "backdrop_sludge_works.h"
 #include "backdrop_rust_spiral.h"
 #include "backdrop_zero_point.h"
+#include "ending_golden.h"
+#include "ending_taillights.h"
+#include "ending_ash.h"
+#include "ending_throne.h"
 
-/* Dark Deco: midnight ground, slate shadow, ice type and aged gold.
+/* Bard's brand colors, rounded to what the screen can show: blue-black #0e222d,
+   light blue #4fc5d5 and aged gold #c89b44. No purple or pink.
    Reserve mint and coral for positive and dangerous states. */
-#define NIGHT RGB8(8,16,32)
-#define SLATE RGB8(72,96,128)
-#define ICE   RGB8(216,240,255)
-#define GOLD  RGB8(232,184,88)
+#define NIGHT RGB8(16,32,48)
+#define INK   RGB8(8,24,32)       /* outlines and streets, a step darker */
+#define SLATE RGB8(80,128,144)
+#define ICE   RGB8(208,232,240)
+#define NEON  RGB8(80,200,216)
+#define GOLD  RGB8(200,152,64)
+#define SHINE RGB8(248,216,136)
 static const palette_color_t menu_pals[] = {
-    NIGHT, RGB8(40,56,80), SLATE, ICE,
+    NIGHT, RGB8(40,72,88), SLATE, ICE,
     NIGHT, SLATE, GOLD, ICE,
-    NIGHT, RGB8(88,64,32), GOLD, RGB8(255,216,128),
-    NIGHT, RGB8(32,48,72), SLATE, RGB8(144,192,224),
-    NIGHT, RGB8(24,64,64), RGB8(64,168,144), RGB8(144,240,200),
-    NIGHT, RGB8(80,24,32), RGB8(224,72,56), RGB8(255,128,104),
-    NIGHT, RGB8(32,40,56), RGB8(72,80,96), RGB8(128,144,160),
+    NIGHT, RGB8(88,64,32), GOLD, SHINE,
+    NIGHT, RGB8(32,72,96), RGB8(48,136,152), NEON,
+    NIGHT, RGB8(32,80,72), RGB8(80,168,136), RGB8(168,240,200),
+    NIGHT, RGB8(88,24,40), RGB8(216,56,56), RGB8(255,128,104),
+    NIGHT, RGB8(32,48,64), RGB8(64,88,104), RGB8(112,144,160),
 };
 
 /* Car body colors: outline, body, highlight. Index 0 of every sprite palette is transparent. */
 static const palette_color_t car_colors[][4] = {
-    { 0, NIGHT, RGB8(248,80,48), RGB8(255,224,136) }, /* Vance */
-    { 0, NIGHT, RGB8(64,200,248), ICE },             /* Sable */
-    { 0, NIGHT, RGB8(208,88,232), RGB8(255,216,248) }, /* Hex */
+    { 0, INK, RGB8(248,80,48), RGB8(255,224,136) }, /* Vance */
+    { 0, INK, RGB8(64,200,248), RGB8(216,240,255) }, /* Sable */
+    { 0, INK, RGB8(96,208,168), RGB8(224,255,232) }, /* Hex */
     { 0, RGB8(15, 15, 25),  RGB8(150, 150, 170), RGB8(255, 255, 255) }, /* 3 Razor */
-    { 0, RGB8(20, 0, 40),   RGB8(130, 60, 255),  RGB8(230, 210, 255) }, /* 4 Jinx */
+    { 0, RGB8(16, 40, 16),  RGB8(160, 224, 64),  RGB8(240, 255, 200) }, /* 4 Jinx */
     { 0, RGB8(0, 0, 0),     RGB8(60, 60, 70),    RGB8(255, 40, 40)   }, /* 5 Kage */
     { 0, RGB8(0, 0, 40),    RGB8(40, 90, 255),   RGB8(200, 220, 255) }, /* 6 Blitz */
-    { 0, RGB8(30, 0, 30),   RGB8(240, 240, 250), RGB8(255, 60, 160)  }, /* 7 Zero */
+    { 0, INK,               RGB8(240, 240, 240), RGB8(232, 176, 72)  }, /* 7 Zero */
     { 0, RGB8(0, 0, 25),    RGB8(30, 45, 100),   RGB8(255, 50, 50)   }, /* 8 Enforcer */
     { 0, RGB8(16,24,8),     RGB8(104,136,56),    RGB8(232,216,120)   }, /* 9 Brute */
     { 0, RGB8(40,16,0),     RGB8(255,208,40),    RGB8(255,255,232)   }, /* 10 Stiletto */
@@ -82,7 +84,7 @@ uint8_t ride_color(uint8_t ride) BANKED {
 static const palette_color_t fx_pals[] = {
     0, RGB8(60, 0, 0),   RGB8(255, 130, 0),  RGB8(255, 255, 120), /* explosions, shots */
     0, RGB8(0, 30, 60),  RGB8(0, 190, 255),  RGB8(255, 255, 255), /* pickups, EMP */
-    0, RGB8(15, 10, 20), RGB8(70, 60, 85),   RGB8(255, 70, 70),   /* mines, oil */
+    0, INK,              RGB8(64, 80, 96),   RGB8(255, 70, 70),   /* mines, oil */
 };
 
 static void picture_palette(uint8_t slot, uint8_t bank, const palette_color_t *colors) {
@@ -123,10 +125,12 @@ void gfx_car_palette(uint8_t slot, uint8_t colors) BANKED {
     set_sprite_palette(slot, 1, car_colors[colors]);
 }
 
-/* Rain cools and darkens the street, so you can see the twist at a glance. */
+/* Rain cools and darkens the street, so you can see the twist at a glance.
+   Warm colors lose some blue as well, or red roofs would turn purple. */
 static palette_color_t weather(palette_color_t c) {
     uint8_t r = c & 31, g = (c >> 5) & 31, b = (c >> 10) & 31;
     if (run.twist[run.race] != TW_RAIN) return c;
+    if (r > g) b = (b >> 1) + (b >> 2);
     r = (r >> 1) + (r >> 3);
     g = (g >> 1) + (g >> 2);
     return r | ((uint16_t)g << 5) | ((uint16_t)b << 10);
@@ -249,11 +253,6 @@ void gfx_portrait(uint8_t id, uint8_t x, uint8_t y) BANKED {
     portrait(id, x, y, PORTRAIT_BASE, PAL_PORTRAIT, 1);
 }
 
-/* Second face, for the one scene that needs two. */
-void gfx_portrait_two(uint8_t id, uint8_t x, uint8_t y) BANKED {
-    portrait(id, x, y, SPR_BASE, PAL_PORTRAIT2, 3);
-}
-
 /* ---------------------------------------------------------------- track screen */
 #define LOAD_BACKDROP(name) \
     load_tiles_banked(BANK(name), name##_tiles, BACKDROP_TILE, 140); \
@@ -286,6 +285,40 @@ void gfx_backdrop(uint8_t track) BANKED {
     set_bkg_palette(PAL_PORTRAIT2, 2, colors);
 }
 
+/* ---------------------------------------------------------------- endings */
+#define ENDING_ROWS 12
+#define LOAD_ENDING(name) \
+    load_tiles_banked(BANK(name), name##_tiles, BACKDROP_TILE, 240); \
+    attrs = name##_map_attributes; \
+    colors = name##_palettes; \
+    bank = BANK(name)
+
+/* A picture with six palettes. Text keeps palettes 0 and 2. */
+void gfx_ending(uint8_t id) BANKED {
+    static const uint8_t slots[6] = { 1, 3, 4, 5, 6, 7 };
+    const unsigned char *attrs;
+    const palette_color_t *colors;
+    uint8_t row[20], x, y, tile = BACKDROP_TILE, bank;
+    VBK_REG = 1;
+    switch (id) {
+    case END_GOLDEN:     LOAD_ENDING(ending_golden); break;
+    case END_TAILLIGHTS: LOAD_ENDING(ending_taillights); break;
+    case END_ASH:        LOAD_ENDING(ending_ash); break;
+    default:             LOAD_ENDING(ending_throne); break;
+    }
+    for (y = 0; y < ENDING_ROWS; y++) {
+        VBK_REG = 1;
+        copy_banked(bank, attrs, row, 20);
+        for (x = 0; x < 20; x++) row[x] = slots[row[x] & 7] | 8;
+        set_bkg_tiles(0, y, 20, 1, row);
+        VBK_REG = 0;
+        for (x = 0; x < 20; x++) row[x] = tile++;
+        set_bkg_tiles(0, y, 20, 1, row);
+        attrs += 20;
+    }
+    for (x = 0; x < 6; x++) picture_palette(slots[x], bank, colors + x * 4);
+}
+
 /* ---------------------------------------------------------------- rivals */
 void gfx_face(uint8_t rival, uint8_t x, uint8_t y, uint8_t slot) BANKED {
     static const uint8_t faces[NUM_RIVALS] = { P_SABLE, P_RAZOR, P_JINX, P_KAGE, P_BLITZ, P_ZERO };
@@ -296,33 +329,6 @@ void gfx_face(uint8_t rival, uint8_t x, uint8_t y, uint8_t slot) BANKED {
 
 /* Gold text and coral hearts in one palette, for a screen full of faces. */
 void gfx_accent_palette(void) BANKED {
-    static const palette_color_t accent[4] = { NIGHT, RGB8(88,64,32), RGB8(224,72,56), RGB8(255,216,128) };
+    static const palette_color_t accent[4] = { NIGHT, RGB8(88,64,32), RGB8(216,56,56), SHINE };
     set_bkg_palette(PAL_PORTRAIT, 1, accent);
-}
-
-#define LOAD_DUEL(name) \
-    load_tiles_banked(BANK(name), name##_tiles, DUEL_TILE, 36); \
-    picture_palette(PAL_SLUDGE, BANK(name), name##_palettes)
-
-/* Rows 2 to 7 of the window, under the status bar. A race has one palette to
-   lend, so these faces have four colors. */
-void gfx_duel_face(uint8_t rival) BANKED {
-    uint8_t map[36], i;
-    VBK_REG = 1;
-    switch (rival) {
-    case RIVAL_SABLE: LOAD_DUEL(duel_sable); break;
-    case RIVAL_RAZOR: LOAD_DUEL(duel_razor); break;
-    case RIVAL_JINX:  LOAD_DUEL(duel_jinx); break;
-    case RIVAL_KAGE:  LOAD_DUEL(duel_kage); break;
-    case RIVAL_BLITZ: LOAD_DUEL(duel_blitz); break;
-    default:          LOAD_DUEL(duel_zero); break;
-    }
-    fill_win_rect(0, 2, 6, 6, 0x08 | PAL_SLUDGE);
-    VBK_REG = 0;
-    for (i = 0; i < 36; i++) map[i] = DUEL_TILE + i;
-    set_win_tiles(0, 2, 6, 6, map);
-}
-
-void gfx_duel_over(void) BANKED {
-    street_palette(PAL_SLUDGE, BANK(tracktiles), tracktiles_palettes + 4);
 }

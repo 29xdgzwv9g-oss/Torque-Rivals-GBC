@@ -25,18 +25,26 @@ static void pit_service(Car *c, uint8_t i) {
     if (i == PLAYER) sfx(SFX_PIT);
 }
 
-/* A slide boost landed. Link another before the window closes and it grows. */
-static void slide_boost(Car *c) {
+/* Steps a tap on turbo stays good for: through a spin, sludge or another boost. */
+#define TURBO_WAIT 20
+#define MAX_BOOST_T 120      /* boosts add up, to a point */
+uint8_t turbo_ask;
+
+/* A slide boost landed. Link another before the window closes and it grows.
+   Returns how long it lasts. */
+static uint8_t slide_boost(Car *c) {
+    uint8_t gain = CAR_MINI_TURBO;
     if (slide_window && slide_chain < PERKS_CHAIN_MAX) slide_chain++;
     else if (!slide_window) slide_chain = 1;
     slide_window = PERKS_CHAIN_WINDOW;
     slide_event = 1;
     if (slide_chain > race_slides) race_slides = slide_chain;
-    c->boost_t += (slide_chain - 1) * PERKS_CHAIN_BONUS;
-    if (PMOD(MOD_LONGBURN)) c->boost_t <<= 1;
+    gain += (slide_chain - 1) * PERKS_CHAIN_BONUS;
+    if (PMOD(MOD_LONGBURN)) gain <<= 1;
     c->boost += slide_chain * 4;
     if (c->boost > c->boost_max) c->boost = c->boost_max;
     sfx(SFX_BOOST);
+    return gain;
 }
 
 void car_physics(uint8_t i) {
@@ -44,10 +52,15 @@ void car_physics(uint8_t i) {
     uint8_t need = i == PLAYER ? drift_need : CAR_DRIFT_CHARGE;
     uint8_t in = c->input, steer, a, turn = c->turn, shift = 2;
     uint8_t overdrive = i == PLAYER && PMOD(MOD_OVERDRIVE);
-    uint8_t old = c->surf, wall = 0;
+    uint8_t old = c->surf, wall = 0, ask = (in & J_UP) && !(c->prev_input & J_UP);
     int16_t top = c->top, tx, ty;
     uint16_t nx, ny, edge, cross;
 
+    if (i == PLAYER) {
+        if (ask) turbo_ask = TURBO_WAIT;
+        else if (turbo_ask) turbo_ask--;
+        ask = turbo_ask;
+    }
     c->surf = surf_at(c->px, c->py);
     if (c->surf == SURF_PIT) {
         top >>= 1;
@@ -64,6 +77,7 @@ void car_physics(uint8_t i) {
         damage_car(i, 2, NO_CAR);
         if (c->state == CS_WRECKED) return;
         if (c->emp < 30) c->emp = 30;
+        c->boost_t = 0;
         if (i == PLAYER) { shake = 4; sfx(SFX_ZAP); }
     }
     if (c->surf != SURF_PIT) c->pit_tick = 0;
@@ -76,13 +90,13 @@ void car_physics(uint8_t i) {
     }
 
     steer = in & (J_LEFT | J_RIGHT);
-    if (c->emp || c->surf == SURF_PIT || c->surf == SURF_SLOW || c->spin) {
-        c->boost_t = c->drift = 0;
-        if (c->speed > top) {
-            c->speed = top;
-            c->vx = c->vy = 0;
-            shift = 0;
-        }
+    if (c->surf == SURF_PIT || c->surf == SURF_SLOW || c->spin) c->boost_t = c->drift = 0;
+    if ((c->emp || c->surf == SURF_PIT || c->surf == SURF_SLOW || c->spin) && c->speed > top) {
+        c->speed = top;
+        c->vx = c->vy = 0;
+        shift = 0;
+    }
+    if (c->surf == SURF_PIT || c->surf == SURF_SLOW || c->spin) {
         if (c->emp) c->emp--;
     } else {
         if (c->speed >= c->top - (c->top >> 2)) {
@@ -99,9 +113,9 @@ void car_physics(uint8_t i) {
                     turn += overdrive ? 1 : 2;
                 }
             } else {
-                if (c->drift == need && !c->boost_t) {
-                    c->boost_t = CAR_MINI_TURBO;
-                    if (i == PLAYER) slide_boost(c);
+                if (c->drift == need) {
+                    if (i == PLAYER) c->boost_t += slide_boost(c);
+                    else if (!c->boost_t) c->boost_t = CAR_MINI_TURBO;
                 }
                 c->drift = 0;
             }
@@ -113,14 +127,21 @@ void car_physics(uint8_t i) {
             if (c->boost_t < 30) c->boost_t = 30;
             c->speed = top + (top >> 1);
             if (i == PLAYER) sfx(SFX_BOOST);
-        } else if ((in & J_UP) && !(c->prev_input & J_UP) && c->boost >= BOOST_COST && !c->boost_t) {
+        } else if (ask && c->boost >= BOOST_COST && (i == PLAYER || !c->boost_t)) {
             c->boost -= BOOST_COST;
-            c->boost_t = 40;
+            c->boost_t += 40;
             if (i == PLAYER) {
+                turbo_ask = 0;
                 sfx(SFX_BOOST);
                 if (c->state == CS_RACING) race_turbo = 1;
             }
         }
+        if (c->boost_t > MAX_BOOST_T) c->boost_t = MAX_BOOST_T;
+        /* A shock slows you until you boost out of it. */
+        if (c->boost_t && c->emp) {
+            c->emp = 0;
+            top = c->top;
+        } else if (c->emp) c->emp--;
     }
     if (c->speed < 48) turn >>= 1;
     if (in & J_LEFT) c->ang -= turn;

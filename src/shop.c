@@ -172,7 +172,7 @@ enum { ROW_GUN = 3, ROW_TUNE, ROW_RESTOCK = ROW_TUNE + NUM_TUNES, ROW_RACE, NUM_
 static const uint8_t row_y[NUM_ROWS] = { 2, 3, 4, 5, 7, 8, 9, 10, 12, 13 };
 static uint8_t shelf[ROW_GUN + 1];      /* three mods and a weapon; NO_ITEM = sold */
 
-static uint8_t free_slot(void) {
+uint8_t free_slot(void) BANKED {
     uint8_t i;
     for (i = 0; i < MAX_MODS; i++)
         if (run.mods[i] == NO_ITEM) return i;
@@ -302,9 +302,9 @@ static void draw_shop(uint8_t sel, uint8_t again) {
 }
 
 /* Slots full: choose which mod comes off. B backs out and nothing is spent. */
-static uint8_t swap_slot(uint8_t incoming) {
+static uint8_t swap_slot(uint8_t incoming, uint8_t leaving) {
     uint8_t i;
-    header("SWAP A MOD");
+    header(leaving ? "YOU WON THIS" : "SWAP A MOD");
     print(3, 2, mod_names[incoming]);
     put_icon(1, 2, ICON_CLASS + mod_class(incoming), class_pal[mod_class(incoming)]);
     attr_rect(3, 2, 17, 1, class_pal[mod_class(incoming)]);
@@ -312,7 +312,7 @@ static uint8_t swap_slot(uint8_t incoming) {
     print(0, 6, "TAKE OFF:");
     attr_rect(0, 6, 20, 1, 6);
     for (i = 0; i < MAX_MODS; i++) mod_row(7 + i, i);
-    print(0, 17, "A:SWAP        B:BACK");
+    print(0, 17, leaving ? "A:SWAP    B:LEAVE IT" : "A:SWAP        B:BACK");
     return pick_mod(7, 0);
 }
 
@@ -322,7 +322,7 @@ static uint8_t buy(uint8_t row) {
     if (row < ROW_GUN) {
         id = shelf[row];
         slot = free_slot();
-        if (slot == NO_ITEM) slot = swap_slot(id);
+        if (slot == NO_ITEM) slot = swap_slot(id, 0);
         if (slot == NO_ITEM) return 0;
         run.mods[slot] = id;
         shelf[row] = NO_ITEM;
@@ -357,7 +357,15 @@ void garage_screen(uint8_t again) BANKED {
             if (my_car_screen()) { shelf_keep(shelf); return; }
             draw_shop(sel, again);
         } else if (joy_pressed & J_A) {
-            if (sel == ROW_RACE) { sfx(SFX_OK); run.won = 0; return; }
+            if (sel == ROW_RACE) {
+                sfx(SFX_OK);
+                if (run.won) {          /* nobody forgets a prize on the shelf */
+                    old = swap_slot(run.won - 1, 1);
+                    if (old != NO_ITEM) { run.mods[old] = run.won - 1; sfx(SFX_BUY); }
+                    run.won = 0;
+                }
+                return;
+            }
             if (gone(sel) || run.cred < price(sel)) { sfx(SFX_DENY); continue; }
             sfx(buy(sel) ? SFX_BUY : SFX_MOVE);
             draw_shop(sel, again);

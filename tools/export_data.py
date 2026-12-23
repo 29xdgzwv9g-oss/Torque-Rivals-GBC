@@ -249,7 +249,7 @@ def choice_row(choice, after):
 
 
 def export_story(data):
-    keys(data, ["intro", "defeat", "scenes", "final_ally", "final_greedy", "final_enemy", "banter", "duels",
+    keys(data, ["intro", "defeat", "scenes", "final_ally", "final_greedy", "final_enemy", "banter",
                 "endings", "hint", "tips"], "story")
     lines = ["/* Generated from data/story.json for story.c only. */"]
     lines.append("static const Page intro[] = {")
@@ -280,13 +280,6 @@ def export_story(data):
     keys(data["banter"], ("sable", "zero"), "banter")
     for name, line in data["banter"].items():
         lines.append(f"#define BANTER_{name.upper()} " + text(line, 20))
-    keys(data["duels"], RIVALS, "duels")
-    lines.append("static const char * const duels[] = {")
-    for name in RIVALS:
-        if rows_needed(data["duels"][name], 13) > 3:
-            raise ValueError(f"{name}: a duel line has three rows of 13")
-        lines.append("    " + text(data["duels"][name], 39) + ",")
-    lines.append("};")
     order = ("golden", "taillights", "ash", "throne")
     keys(data["endings"], order, "endings")
     lines.append("static const Ending endings[] = {")

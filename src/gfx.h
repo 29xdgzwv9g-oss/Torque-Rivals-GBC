@@ -12,14 +12,13 @@
  *           res/tracktiles.png)                                 -- races
  *   216-231 navigation arrows (races only; reuse menu portrait tiles)
  *   216-251 portrait, 6x6 tiles (res/portraits/NAME.png)        -- menus
- *   80-115  second portrait
  *   80-187  three faces on the rivals screen; 80-229 the map on the track screen
  * Bank 1:
  *   0-15    icons (res/icons.png), always loaded
  *   16-115  car shapes, 5 cells for each car (res/cars.png)     -- races, car select
- *   16-175  title picture (res/title.png)                       -- title screen
+ *   16-215  title picture (res/title.png)                       -- title screen
+ *   16-255  the picture of an ending (res/endings/NAME.png)
  *   16-155  the picture on the track screen (res/backdrops/NAME.png)
- *   116-151 the face in a last-lap duel (res/duel/NAME.png)     -- races
  */
 #define FONT_BASE      0
 #define UI_BASE        64
@@ -71,7 +70,7 @@ enum { ICON_WEAPON = 0, ICON_CLASS = 6, ICON_ENGINE = 9, ICON_TIRES, ICON_AMMO, 
 #define PAL_PIT        7
 /* A face uses two palettes. */
 #define PAL_PORTRAIT   7      /* and 1 */
-#define PAL_PORTRAIT2  6      /* second face in the last scene, and 3 */
+#define PAL_PORTRAIT2  6      /* the picture on the track screen, with 7 */
 
 /* Car shapes, in the order of the rows in res/cars.png. The first four match RIDE_*. */
 enum { BODY_COUPE, BODY_TRUCK, BODY_WEDGE, BODY_VOLT, BODY_POLICE, BODY_ZERO };
@@ -89,19 +88,16 @@ void gfx_load_race(uint8_t district) BANKED;
 void gfx_race_anim(uint8_t phase, uint8_t siren) BANKED;
 void gfx_load_title(void) BANKED;
 void gfx_portrait(uint8_t id, uint8_t x, uint8_t y) BANKED;
-void gfx_portrait_two(uint8_t id, uint8_t x, uint8_t y) BANKED;
 void gfx_car_show(uint8_t ride, uint8_t x, uint8_t y, uint8_t dir) BANKED;
 void gfx_load_cars(void) BANKED;
 uint8_t ride_color(uint8_t ride) BANKED;
 void gfx_menu_palettes(void) BANKED;
-/* The track screen, the grid and the duel. */
-#define BACKDROP_TILE 16                /* both in VRAM bank 1 */
-#define DUEL_TILE     116
+/* The track screen and the rivals screen. */
+#define BACKDROP_TILE 16                /* VRAM bank 1 */
 void gfx_backdrop(uint8_t track) BANKED;
+void gfx_ending(uint8_t id) BANKED;                                        /* END_*, rows 0-11 */
 void gfx_face(uint8_t rival, uint8_t x, uint8_t y, uint8_t slot) BANKED;   /* slot 0-2 */
 void gfx_accent_palette(void) BANKED;
-void gfx_duel_face(uint8_t rival) BANKED;
-void gfx_duel_over(void) BANKED;        /* gives the borrowed palette back */
 void gfx_load_body(uint8_t slot, uint8_t body) BANKED;
 void gfx_car_palette(uint8_t slot, uint8_t colors) BANKED;
 

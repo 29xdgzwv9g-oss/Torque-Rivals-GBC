@@ -56,7 +56,7 @@ def new_game():
         g.press("b")
         g.expect("MISSILE", 1)
         g.press("b")
-        g.expect("FINISH TOP 3", 11)
+        g.expect("TOP 3", 1)
 
 
 def loop():
@@ -81,7 +81,7 @@ def loop():
         assert g.run("race") == 1
     with resume(race=6, cred=[0, 0]) as g:      # act three wants the top two
         g.to_grid()
-        g.expect("FINISH TOP 2", 11)
+        g.expect("TOP 2", 1)
         g.start_race()
         g.mem[SYM["_race_bounty"]] = 40
         g.finish(3, 2)
@@ -147,6 +147,8 @@ def leave(g):
     while g.mem[0, 0x9800 + 13 * 32] != CURSOR:
         g.press("up")
     g.press("a")
+    if "YOU WON" in g.text(0):
+        g.press("b")
     g.to_track()
 
 
@@ -261,12 +263,16 @@ def story():
         g.to_grid()
         g.mem[0xFF68] = 7 * 8 + 6               # six face palettes leave the gold text alone
         assert g.mem[0xFF69] == 0x7F
-        for i in range(3):                      # a name and two weapons under each face
-            assert [g.mem[1, 0x9800 + 9 * 32 + i * 7 + x] & 8 for x in (1, 4)] == [8, 8]
+        rows = [g.text(y) for y in (9, 10, 11)]             # a word after each weapon icon
+        assert all(len(re.findall("[A-Z]+", r)) == 3 for r in rows), rows
+        assert ["SABLE", "MISSILE", "OIL"] in [re.findall("[A-Z]+", r) for r in rows], rows
+        assert all(g.mem[1, 0x9800 + y * 32 + x] & 8 for y in (9, 10, 11) for x in (5, 13))
     for race in range(10):                      # hearts always; the crew only in races 8 and 9
         with resume(race=race, hearts=4) as g:
             g.to_grid()
-            hearts = list(g.mem[0, 0x9800 + 32 + 14:0x9800 + 32 + 20])
+            row = 12 if race in (7, 8) else 13
+            hearts = list(g.mem[0, 0x9800 + row * 32 + 14:0x9800 + row * 32 + 20])
+            g.expect("SABLE'S HEART", row)
             assert hearts == [HEART] * 4 + [HEART_EMPTY] * 2, race
             crew = race in (7, 8)
             assert ("ZERO'S CREW: FASTER" in g.screen()) == crew
@@ -422,22 +428,54 @@ def dares():
             assert not g.run("won")
             g.expect("SOLD", 3)
             leave(g)
+    # With a free slot it goes on the car at once, and stays there.
+    with resume(race=1, cred=[200, 0], mods=[RICOCHET, 255, 255]) as g:
+        g.start_race(dare=2)
+        part = g.sym("dare_part")
+        g.run("bet", lead)
+        g.finish(1)
+        assert g.mods() == [RICOCHET, part, 255] and not g.run("won")
+        g.expect("WON:", 14)
+        for _ in range(2):                      # through the garage and another race
+            g.press("a")
+            for _ in range(12):
+                if "GARAGE" in g.text(0):
+                    break
+                g.press("a")
+                g.tick(30)
+            leave(g)
+            assert g.mods()[:2] == [RICOCHET, part]
+            g.start_race()
+            g.finish(1)
+    # With a full car, the garage will not let you drive off without choosing.
+    for take in (0, 1):
+        with Game(battery(step=GARAGE, race=2, mods=[RICOCHET, NITRO, SPIKE])) as g:
+            g.mem[SYM["_save"] + SAVE["has_run"] + 1 + RUN["won"]] = LEECH + 1
+            g.resume()
+            g.expect("WON", 3)
+            g.press("up", "a")
+            g.expect("YOU WON THIS", 0)
+            g.press("a" if take else "b")
+            g.to_track()
+            assert g.mods() == ([LEECH, NITRO, SPIKE] if take else [RICOCHET, NITRO, SPIKE])
+            assert not g.run("won")
 
 
 def endings():
     """Four endings, and she kisses you only if you earned it."""
-    for hearts, prize, bit, label in ((5, 1, 0, None), (4, 1, 1, "TAILLIGHTS"),
+    for hearts, prize, bit, label in ((5, 1, 0, "GOLDEN HOUR"), (4, 1, 1, "TAILLIGHTS"),
                                       (2, 1, 2, "CROWN OF ASH"), (6, 2, 3, "THE NEW ZERO")):
         with resume(race=9, hearts=hearts, prize=prize) as g:
             g.to_grid()
-            g.expect("FINISH FIRST", 11)
+            g.expect("WIN!", 1)
             g.start_race()
             assert 5 in g.mem[SYM["_race_rival"]:SYM["_race_rival"] + 3]
             g.finish(1)
             g.expect("ZERO IS BEATEN", 15)
             g.press("a")
-            if label:
-                g.expect(label, 1)
+            g.expect(label, 14)                 # the picture, then its words
+            assert [g.mem[0, 0x9800 + i] for i in range(20)] == list(range(16, 36))
+            assert all(g.mem[1, 0x9800 + i] & 8 for i in range(20))
             assert song_speed(g) == (6 if bit < 2 else 3)
             for _ in range(12):
                 if "CHAMPION" in g.text(4):
