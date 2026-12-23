@@ -23,6 +23,7 @@ uint8_t  race_retired;
 uint8_t  race_slides;
 uint8_t  race_fired;
 uint8_t  race_turbo;
+uint8_t  race_trailed;
 uint8_t  dare_pay;
 uint8_t  dare_part;
 

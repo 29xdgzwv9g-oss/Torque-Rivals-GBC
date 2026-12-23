@@ -50,9 +50,9 @@
     "first": 100, "second": 70, "third": 40, "wreck": 15, "enforcer": 60
   },
   "dare": {
-    "lose": 40, "lose_part": 80, "wreck_goal": 4, "lucky_goal": 3, "slide_goal": 3,
-    "pay_first": 90, "pay_wrecks": 110, "pay_lucky": 110, "pay_slides": 110,
-    "pay_safe": 180, "pay_no_gun": 130, "pay_no_turbo": 110
+    "lose": 30, "lose_part": 60, "wreck_goal": 5, "lucky_goal": 4, "slide_goal": 3,
+    "pay_lead": 150, "pay_wrecks": 150, "pay_lucky": 150, "pay_slides": 180,
+    "pay_safe": 180, "pay_no_gun": 150, "pay_no_turbo": 150
   },
   "price": {
     "common": 120, "rare": 180, "risky": 220, "gun": 140, "drop": 100,

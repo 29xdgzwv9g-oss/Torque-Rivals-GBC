@@ -39,7 +39,7 @@ LIMITS = {
     "pay": dict.fromkeys("first second third wreck enforcer".split(), 250),
     "dare": {
         "lose": 99, "lose_part": 99, "wreck_goal": 9, "lucky_goal": 9, "slide_goal": 4,
-        **dict.fromkeys("pay_first pay_wrecks pay_lucky pay_slides pay_safe pay_no_gun pay_no_turbo".split(), 250),
+        **dict.fromkeys("pay_lead pay_wrecks pay_lucky pay_slides pay_safe pay_no_gun pay_no_turbo".split(), 250),
     },
     "price": dict.fromkeys("common rare risky gun drop tune tune_step restock".split(), 250),
 }

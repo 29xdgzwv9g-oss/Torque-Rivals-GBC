@@ -32,25 +32,24 @@ the start, and she breaks herself out. You don't carry her home. She picks you.
 
 ## How the difficulty behaves
 
-The game can drive itself, which gives a rough measure. In 28 simulated first
-seasons with random shopping and random dares:
+The game can drive itself, which gives a rough measure. Sixteen simulated first
+seasons were driven twice, with random shopping: once saying no to every dare and
+once taking one before every race that offers them.
 
-- thirteen were won and fifteen ended at three strikes, after 10-15 race starts each;
-- six of the losing seasons ended at Zero and nine in races 8 and 9;
-- a season took 13 to 21 minutes of racing and menus.
+| | No dares | Every dare |
+| --- | --- | --- |
+| Seasons won | 8 of 16 | 5 of 16 |
+| Lost before Zero | 4 | 10 |
+| Lost to Zero | 4 | 1 |
+| Dares won | - | 31 of 121 |
 
-New Game +, two seasons each at level 1 and level 3 from a car that was already
-tuned: three of four won.
+So the plain season stays the easier road, and dares are the hard mode. Saying
+no, races 1 to 6 were missed only 2 times in 98 starts.
 
-Before dares, seven of twelve seasons were won and all five losses were at Zero.
-In those twelve, only two of the 74 starts in races 1 to 6 missed the goal, so
-the first half had little at stake. That is what dares are for: they put
-something on the line without making the early goals harder.
-
-The autopilot takes dares at random, even ones its car is bad at. It loses about
-two in three, and the lost Cred leaves it short of tune-ups for races 8 and 9.
-Watch whether losing dares does the same to people. It never links
-slides on purpose, so its results say little about how hard that dare is.
+The autopilot takes dares its car is bad at, and it never links slides on purpose.
+A simple test driver that hunts for slides, alone on the road, linked three on
+every circuit that offers that dare, with at least one car. Arcology Ring never
+offers it: three links worked there with only one car, and not in reverse.
 
 The autopilot drives cleanly but never plans. It says nothing about whether the
 game is *fun*. Only people can tell you that.
