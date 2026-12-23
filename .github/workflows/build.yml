@@ -17,6 +17,13 @@ jobs:
           tar xzf gbdk.tar.gz
           echo "GBDK_HOME=$PWD/gbdk/" >> "$GITHUB_ENV"
 
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Python tools
+        run: pip install pyboy pillow
+
       - name: Build
         run: make
 
@@ -26,12 +33,7 @@ jobs:
           name: torquerivals-gbc
           path: build/torquerivals.gbc
 
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-
       - name: Check the game
         run: |
-          pip install pyboy pillow
           python3 tools/season_test.py
           python3 tools/race_test.py

@@ -61,7 +61,8 @@ enum { CLASS_ATTACK, CLASS_SPEED, CLASS_ARMOR, NUM_CLASSES };
 enum { CH_ENGINE, CH_PLATING, CH_TIRES, CH_RACK, NUM_TUNES };
 #define MAX_TUNE_LEVEL 6
 
-enum { P_VANCE, P_SABLE, P_HEX, P_STATIC, P_ZERO, NUM_PORTRAITS };
+enum { P_VANCE, P_SABLE, P_HEX, P_STATIC, P_ZERO, P_RAZOR, P_JINX, P_KAGE, P_BLITZ,
+       P_SABLE_WARM, NUM_PORTRAITS };
 
 enum { END_GOLDEN, END_TAILLIGHTS, END_ASH, END_THRONE, NUM_ENDINGS };
 
@@ -170,6 +171,7 @@ void str_copy(char *dst, const char *src);
 
 void load_tiles_banked(uint8_t bank, const uint8_t *data, uint8_t first, uint8_t count);
 void load_sprite_cells(uint8_t bank, const uint8_t *data, uint8_t first, uint8_t cells, uint8_t cells_per_row);
+void copy_banked(uint8_t bank, const void *src, void *dst, uint8_t size);
 void load_map_banked(uint8_t bank, const uint8_t *map, uint8_t x, uint8_t y, uint8_t w, uint8_t h);
 
 /* ---------------------------------------------------------------- track map (WRAM) */

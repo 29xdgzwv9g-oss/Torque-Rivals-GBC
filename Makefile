@@ -24,19 +24,29 @@ LCCFLAGS := -Wm-yC -Wl-yt0x1B -Wm-ya1 -autobank -Wb-ext=.rel -Wl-j \
             -Wm-yn"TORQUERIVAL" -Wm-yk"TR" -Wm-yl0x33
 CFLAGS   := -Isrc -Ibuild/gen $(EXTRA_CFLAGS)
 
-TILEFLAGS := -map -tiles_only -keep_duplicate_tiles -noflip -keep_palette_order -no_palettes -b 255
+# Tiles only, or a picture whose 8x8 squares each pick one row of the PNG's palette.
+TILEFLAGS := -map -tiles_only -keep_duplicate_tiles -noflip -keep_palette_order -b 255
+PICFLAGS  := -map -keep_duplicate_tiles -noflip -keep_palette_order -use_map_attributes -b 255
 
 SRC_C     := $(wildcard src/*.c)
 SONG_C    := $(wildcard src/songs/*.c)
-PORTRAITS := $(addprefix res/portraits/,vance.png sable.png hex.png static.png zero.png)
-GEN_C     := build/gen/font.c build/gen/ui.c build/gen/icons.c build/gen/sprites.c build/gen/tracktiles.c \
-             build/gen/title.c $(patsubst res/portraits/%.png,build/gen/portrait_%.c,$(PORTRAITS))
+PORTRAITS := vance sable sable_warm hex static zero razor jinx kage blitz
+DISTRICTS := docks kabuki skyline undersink zero
+GEN_C     := build/gen/font.c build/gen/ui.c build/gen/icons.c build/gen/sprites.c build/gen/cars.c build/gen/tracktiles.c \
+             build/gen/title.c $(PORTRAITS:%=build/gen/portrait_%.c) $(DISTRICTS:%=build/gen/district_%.c)
 OBJS      := $(patsubst src/%.c,build/obj/%.o,$(SRC_C)) \
              $(patsubst src/songs/%.c,build/obj/songs_%.o,$(SONG_C)) \
              $(patsubst build/gen/%.c,build/obj/gen_%.o,$(GEN_C)) \
              lib/hUGEDriver.o
 
 all: $(ROM)
+
+# Runs again whenever a picture changes, and stops the build if one is wrong.
+build/art.ok: $(wildcard res/*.png res/*/*.png) tools/check_art.py | build/gen
+	$(PYTHON) tools/check_art.py
+	@touch $@
+
+$(GEN_C): build/art.ok
 
 build/gen build/obj:
 	mkdir -p $@
@@ -50,9 +60,12 @@ build/gen/story_data.h: data/story.json tools/export_data.py | build/gen
 build/obj/story.o: build/gen/story_data.h
 
 build/gen/title.c: res/title.png | build/gen
-	$(PNG2ASSET) $< -o $@ -map -noflip -keep_palette_order -no_palettes -tile_origin 80 -b 255
+	$(PNG2ASSET) $< -o $@ $(PICFLAGS) -tile_origin 16
 
 build/gen/portrait_%.c: res/portraits/%.png | build/gen
+	$(PNG2ASSET) $< -o $@ $(PICFLAGS)
+
+build/gen/district_%.c: res/districts/%.png | build/gen
 	$(PNG2ASSET) $< -o $@ $(TILEFLAGS)
 
 build/gen/%.c: res/%.png | build/gen

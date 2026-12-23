@@ -198,11 +198,15 @@ static void setup_player(void) {
     c->ram = (run.ride == RIDE_BRUTE ? PERKS_BRUTE_RAM : 0) + (PMOD(MOD_SPIKE) ? MODS_SPIKE_DAMAGE : 0);
     drift_need = run.ride == RIDE_STILETTO ? PERKS_STILETTO_CHARGE : CAR_DRIFT_CHARGE;
     c->pal = SPAL_PLAYER;
+    gfx_load_body(PLAYER, run.ride);
     gfx_car_palette(SPAL_PLAYER, ride_color(run.ride));
     place_car(PLAYER, 0);
 }
 
 static void setup_rival(uint8_t i, uint8_t id) {
+    static const uint8_t bodies[NUM_RIVALS] = {
+        BODY_WEDGE, BODY_TRUCK, BODY_VOLT, BODY_COUPE, BODY_WEDGE, BODY_ZERO
+    };
     Car *c = &cars[i];
     RivalStats rs;
     rival_stats(id, &rs);
@@ -223,6 +227,7 @@ static void setup_rival(uint8_t i, uint8_t id) {
     c->aggr = run.race + rs.aggr + run.plus * 6;
     c->ram = rs.ram;
     c->pal = i;
+    gfx_load_body(i, bodies[id]);
     gfx_car_palette(i, id == RIVAL_SABLE ? 1 : id + 2);
     place_car(i, i);
 }
@@ -461,8 +466,7 @@ static void run_enforcer(void) {
             sfx(SFX_SIREN);
         } else c->state = CS_OFF;
     }
-    siren = 0;
-    if (c->state != CS_RACING) return;
+    if (c->state != CS_RACING) { siren = 0; return; }
     d = (int16_t)p->next_wp - c->next_wp;
     if (d < 0) d += wp_count;
     enf_ahead = d ? d > (wp_count >> 1) : wp_dist(ENF) < wp_dist(PLAYER);
@@ -475,6 +479,7 @@ static void run_enforcer(void) {
         siren = phase >= 8 && phase < 76 && !enf_ahead;
         if (phase == 8 && siren && car_on_screen(ENF)) sfx(SFX_SIREN);
     } else {
+        siren = 0;
         c->top = c->base_top >> 1;
         if (!car_on_screen(ENF)) {
             c->state = CS_OFF;
@@ -633,7 +638,8 @@ static void draw_car(uint8_t i) {
         else if (d <= 8) { f = 8 - d; prop |= S_FLIPY; }
         else if (d < 12) { f = d - 8; prop |= S_FLIPX | S_FLIPY; }
         else { f = 16 - d; prop |= S_FLIPX; }
-        base = CELL_TILE((i == ENF || (i == PLAYER && run.ride == RIDE_BRUTE) ? CELL_ENFORCER : CELL_CAR) + f);
+        base = CAR_TILE(i) + (f << 2);
+        prop |= S_BANK;
         if (prop & S_FLIPX) { t1 = base + 2; t2 = base; }
         else { t1 = base; t2 = base + 2; }
     }
@@ -793,6 +799,7 @@ void race_run(uint8_t track) BANKED {
     track_load(track, run.twist[run.race] == TW_TRAPS);
     memset(cars, 0, sizeof(cars));
     setup_player();
+    gfx_load_body(ENF, BODY_POLICE);     /* loaded now, so a siren never stalls the race */
     for (i = 0; i < 3; i++) setup_rival(i + 1, race_rival[i]);
     race_heat = heat_call = siren = enf_ahead = fair_cd = lonely = 0;
     slide_chain = slide_window = slide_event = lucky_event = race_lucky = 0;
@@ -849,7 +856,7 @@ void race_run(uint8_t track) BANKED {
         tick = (uint8_t)sys_time;
         frame_count = ++step;
         PM(0);
-        if (!(frame_count & 7)) gfx_race_anim(district, frame_count >> 3, siren);
+        if (!(frame_count & 7)) gfx_race_anim(frame_count >> 3, siren);
         if (hitstop) { hitstop--; continue; }
 
         /* input */

@@ -53,7 +53,7 @@ def controls():
         g.warp(0, x, y)
         g.car(0, "invuln", 0)
         hp = g.car(0, "hp")
-        g.mem[SYM["_track_map"] + (y // 16) * g.sym("track_w") + x // 16] = 7
+        g.mem[SYM["_track_map"] + (y // 16) * g.sym("track_w") + x // 16] = 19
         g.tick(20)
         assert g.car(0, "hp") == hp - 2         # once, not every step
 

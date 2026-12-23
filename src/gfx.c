@@ -1,4 +1,5 @@
-/* Loads tiles and sets Game Boy Color palettes. All colors live here. */
+/* Loads tiles and sets Game Boy Color palettes. Pictures and streets bring their
+   colors with them from res/; menu, car and effect colors live here. */
 #pragma bank 255
 
 #include "common.h"
@@ -8,12 +9,23 @@
 #include "icons.h"
 #include "sprites.h"
 #include "tracktiles.h"
+#include "cars.h"
 #include "title.h"
+#include "district_docks.h"
+#include "district_kabuki.h"
+#include "district_skyline.h"
+#include "district_undersink.h"
+#include "district_zero.h"
 #include "portrait_vance.h"
 #include "portrait_sable.h"
+#include "portrait_sable_warm.h"
 #include "portrait_hex.h"
 #include "portrait_static.h"
 #include "portrait_zero.h"
+#include "portrait_razor.h"
+#include "portrait_jinx.h"
+#include "portrait_kage.h"
+#include "portrait_blitz.h"
 
 /* Dark Deco: midnight ground, slate shadow, ice type and aged gold.
    Reserve mint and coral for positive and dangerous states. */
@@ -29,21 +41,6 @@ static const palette_color_t menu_pals[] = {
     NIGHT, RGB8(24,64,64), RGB8(64,168,144), RGB8(144,240,200),
     NIGHT, RGB8(80,24,32), RGB8(224,72,56), RGB8(255,128,104),
     NIGHT, RGB8(32,40,56), RGB8(72,80,96), RGB8(128,144,160),
-};
-
-/* District architecture varies, but boost chevrons, electric arcs,
-   sludge and the finish keep the same cues across every route. */
-#define ROAD NIGHT, RGB8(40,56,80), RGB8(88,112,136), ICE
-#define SIGNALS NIGHT, RGB8(24,88,104), RGB8(64,208,216), ICE, \
-    NIGHT, RGB8(104,24,48), RGB8(255,72,64), RGB8(255,232,184), \
-    NIGHT, RGB8(48,88,64), RGB8(120,176,72), RGB8(216,248,128), \
-    NIGHT, SLATE, RGB8(160,192,208), RGB8(255,255,255)
-static const palette_color_t district_pals[5][24] = {
-    { ROAD, NIGHT, RGB8(24,40,72), SLATE, RGB8(120,200,208), SIGNALS },
-    { ROAD, NIGHT, RGB8(56,40,56), RGB8(144,80,80), GOLD, SIGNALS },
-    { ROAD, NIGHT, RGB8(40,64,96), RGB8(112,144,176), ICE, SIGNALS },
-    { ROAD, NIGHT, RGB8(32,48,48), RGB8(80,112,104), RGB8(200,152,88), SIGNALS },
-    { ROAD, NIGHT, RGB8(40,32,64), RGB8(128,104,152), GOLD, SIGNALS },
 };
 
 /* Car body colors: outline, body, highlight. Index 0 of every sprite palette is transparent. */
@@ -72,14 +69,11 @@ static const palette_color_t fx_pals[] = {
     0, RGB8(15, 10, 20), RGB8(70, 60, 85),   RGB8(255, 70, 70),   /* mines, oil */
 };
 
-/* Portraits: background, outline, hair, skin. */
-static const palette_color_t portrait_pals[NUM_PORTRAITS][4] = {
-    { SLATE, NIGHT, RGB8(200,72,48), RGB8(255,208,152) }, /* Vance */
-    { SLATE, NIGHT, GOLD, ICE },                           /* Sable */
-    { SLATE, NIGHT, RGB8(208,104,216), ICE },              /* Hex */
-    { SLATE, NIGHT, RGB8(88,200,176), RGB8(240,200,160) }, /* Static */
-    { SLATE, NIGHT, ICE, GOLD },                           /* Zero */
-};
+static void picture_palette(uint8_t slot, uint8_t bank, const palette_color_t *colors) {
+    palette_color_t pal[4];
+    copy_banked(bank, colors, pal, sizeof(pal));
+    set_bkg_palette(slot, 1, pal);
+}
 
 void gfx_menu_palettes(void) BANKED {
     set_bkg_palette(0, 7, menu_pals);
@@ -95,9 +89,18 @@ void gfx_load_common(void) BANKED {
 }
 
 void gfx_load_title(void) BANKED {
+    static const uint8_t slots[4] = { 1, 4, 5, 7 };
+    uint8_t i, x, row[20];
+    VBK_REG = 1;
     load_tiles_banked(BANK(title), title_tiles, TITLE_BASE, title_TILE_COUNT);
-    load_map_banked(BANK(title), title_map, 0, 1, title_WIDTH / 8, title_HEIGHT / 8);
-    attr_rect(0, 1, title_WIDTH / 8, title_HEIGHT / 8, PAL_TITLE);
+    for (i = 0; i < title_HEIGHT / 8; i++) {
+        copy_banked(BANK(title), title_map_attributes + i * 20, row, 20);
+        for (x = 0; x < 20; x++) row[x] = slots[row[x] & 3] | 8;
+        set_bkg_tiles(0, i, 20, 1, row);
+    }
+    VBK_REG = 0;
+    load_map_banked(BANK(title), title_map, 0, 0, 20, title_HEIGHT / 8);
+    for (i = 0; i < 4; i++) picture_palette(slots[i], BANK(title), title_palettes + i * 4);
 }
 
 void gfx_car_palette(uint8_t slot, uint8_t colors) BANKED {
@@ -115,36 +118,64 @@ static palette_color_t weather(palette_color_t c) {
 
 /* Blinks the neon signs, electric hazards and the Enforcer's light bar.
    Call right after vblank. */
-void gfx_race_anim(uint8_t district, uint8_t phase, uint8_t siren) BANKED {
-    const palette_color_t *p = district_pals[district];
+void gfx_race_anim(uint8_t phase, uint8_t siren) BANKED {
+    palette_color_t p[12];
     uint8_t on = phase & 1;
-    set_bkg_palette_entry(PAL_NEON, 2, weather(p[8 + 2 + on]));
-    set_bkg_palette_entry(PAL_NEON, 3, weather(p[8 + 3 - on]));
-    set_bkg_palette_entry(PAL_HAZARD, 2, p[12 + 2 + on]);
+    copy_banked(BANK(tracktiles), tracktiles_palettes, p, sizeof(p));
+    set_bkg_palette_entry(PAL_NEON, 2, weather(p[2 + on]));
+    set_bkg_palette_entry(PAL_NEON, 3, weather(p[3 - on]));
+    set_bkg_palette_entry(PAL_HAZARD, 2, p[8 + 2 + on]);
     set_sprite_palette_entry(SPAL_ENFORCER, 2, siren && on ? RGB8(255,32,32) :
                              siren ? RGB8(64,96,255) : car_colors[8][2]);
     set_sprite_palette_entry(SPAL_ENFORCER, 3, siren ? RGB8(255,255,255) : car_colors[8][3]);
 }
 
-void gfx_load_race(uint8_t district) BANKED {
-    uint8_t i, j;
+static void street_palette(uint8_t slot, uint8_t bank, const palette_color_t *colors) {
     palette_color_t pal[4];
-    load_sprite_cells(BANK(sprites), sprites_tiles, SPR_BASE, 18, 8);
-    load_sprite_cells(BANK(sprites), sprites_tiles + 64 * 16 + 4 * 16, PORTRAIT_BASE, 4, 8);
-    load_sprite_cells(BANK(tracktiles), tracktiles_tiles, TRACK_BASE, 16, 8);
+    uint8_t i;
+    copy_banked(bank, colors, pal, sizeof(pal));
+    for (i = 0; i < 4; i++) pal[i] = weather(pal[i]);
+    set_bkg_palette(slot, 1, pal);
+}
+
+/* The district brings its road and walls. Boost, traps, sludge and the finish
+   look the same on every track, so you learn them once. */
+#define LOAD_DISTRICT(name) \
+    load_sprite_cells(BANK(name), name##_tiles, TRACK_BASE, 16, 8); \
+    street_palette(PAL_ROAD, BANK(name), name##_palettes); \
+    street_palette(PAL_WALL, BANK(name), name##_palettes + 4)
+
+void gfx_load_race(uint8_t district) BANKED {
+    static const uint8_t signals[4] = { PAL_NEON, PAL_SLUDGE, PAL_HAZARD, PAL_FINISH };
+    uint8_t i;
+    load_sprite_cells(BANK(sprites), sprites_tiles, SPR_BASE, 8, 8);
+    load_sprite_cells(BANK(sprites), sprites_tiles + 32 * 16, PORTRAIT_BASE, 4, 8);
+    load_sprite_cells(BANK(tracktiles), tracktiles_tiles, TRACK_BASE + 16 * 4, 8, 8);
     set_bkg_palette(0, 1, menu_pals);
-    for (i = 0; i < 6; i++) {
-        for (j = 0; j < 4; j++) pal[j] = weather(district_pals[district][i * 4 + j]);
-        set_bkg_palette(1 + i, 1, pal);
+    switch (district) {
+    case 0:  LOAD_DISTRICT(district_docks); break;
+    case 1:  LOAD_DISTRICT(district_kabuki); break;
+    case 2:  LOAD_DISTRICT(district_skyline); break;
+    case 3:  LOAD_DISTRICT(district_undersink); break;
+    default: LOAD_DISTRICT(district_zero); break;
     }
+    for (i = 0; i < 4; i++) street_palette(signals[i], BANK(tracktiles), tracktiles_palettes + i * 4);
     set_bkg_palette(7, 1, &menu_pals[8]);
     set_sprite_palette(SPAL_ENFORCER, 1, car_colors[8]);
     set_sprite_palette(SPAL_FX, 3, fx_pals);
 }
 
+/* Five drawings of one car. Slots are the cars of a race, or the four rides. */
+void gfx_load_body(uint8_t slot, uint8_t body) BANKED {
+    VBK_REG = 1;
+    load_sprite_cells(BANK(cars), cars_tiles + (uint16_t)body * (20 * 16), CAR_TILE(slot), 5, 5);
+    VBK_REG = 0;
+}
+
 /* The garage turntable: one car, any of 16 directions, two sprites. */
 void gfx_load_cars(void) BANKED {
-    load_sprite_cells(BANK(sprites), sprites_tiles, SPR_BASE, 10, 8);
+    uint8_t i;
+    for (i = 0; i < NUM_RIDES; i++) gfx_load_body(i, i);
 }
 
 void gfx_car_show(uint8_t ride, uint8_t x, uint8_t y, uint8_t dir) BANKED {
@@ -154,7 +185,8 @@ void gfx_car_show(uint8_t ride, uint8_t x, uint8_t y, uint8_t dir) BANKED {
     else if (dir <= 8) { f = 8 - dir; prop = S_FLIPY; }
     else if (dir < 12) { f = dir - 8; prop = S_FLIPX | S_FLIPY; }
     else { f = 16 - dir; prop = S_FLIPX; }
-    base = CELL_TILE((ride == RIDE_BRUTE ? CELL_ENFORCER : CELL_CAR) + f);
+    base = CAR_TILE(ride) + (f << 2);
+    prop |= S_BANK;
     if (prop & S_FLIPX) k = 2;
     set_sprite_tile(0, base + k);
     set_sprite_tile(1, base + 2 - k);
@@ -164,26 +196,44 @@ void gfx_car_show(uint8_t ride, uint8_t x, uint8_t y, uint8_t dir) BANKED {
     move_sprite(1, x + 16, y + 16);
 }
 
-static void portrait(uint8_t id, uint8_t x, uint8_t y, uint8_t tile, uint8_t pal) {
-    uint8_t map[36], i;
+#define LOAD_FACE(name) \
+    load_tiles_banked(BANK(name), name##_tiles, tile, 36); \
+    copy_banked(BANK(name), name##_map_attributes, attr, 36); \
+    copy_banked(BANK(name), name##_palettes, colors, sizeof(colors))
+
+/* Each 8x8 square of a face uses one of its two palettes. */
+static void portrait(uint8_t id, uint8_t x, uint8_t y, uint8_t tile, uint8_t pal, uint8_t pal2) {
+    uint8_t map[36], attr[36], i;
+    palette_color_t colors[8];
     switch (id) {
-    case P_VANCE:  load_tiles_banked(BANK(portrait_vance),  portrait_vance_tiles,  tile, 36); break;
-    case P_SABLE:  load_tiles_banked(BANK(portrait_sable),  portrait_sable_tiles,  tile, 36); break;
-    case P_HEX:    load_tiles_banked(BANK(portrait_hex),    portrait_hex_tiles,    tile, 36); break;
-    case P_STATIC: load_tiles_banked(BANK(portrait_static), portrait_static_tiles, tile, 36); break;
-    default:       load_tiles_banked(BANK(portrait_zero),   portrait_zero_tiles,   tile, 36); break;
+    case P_VANCE:      LOAD_FACE(portrait_vance); break;
+    case P_SABLE:      LOAD_FACE(portrait_sable); break;
+    case P_SABLE_WARM: LOAD_FACE(portrait_sable_warm); break;
+    case P_HEX:        LOAD_FACE(portrait_hex); break;
+    case P_STATIC:     LOAD_FACE(portrait_static); break;
+    case P_RAZOR:      LOAD_FACE(portrait_razor); break;
+    case P_JINX:       LOAD_FACE(portrait_jinx); break;
+    case P_KAGE:       LOAD_FACE(portrait_kage); break;
+    case P_BLITZ:      LOAD_FACE(portrait_blitz); break;
+    default:           LOAD_FACE(portrait_zero); break;
     }
-    for (i = 0; i < 36; i++) map[i] = tile + i;
+    for (i = 0; i < 36; i++) {
+        map[i] = tile + i;
+        attr[i] = attr[i] & 1 ? pal2 : pal;
+    }
+    set_bkg_palette(pal, 1, colors);
+    set_bkg_palette(pal2, 1, colors + 4);
+    VBK_REG = 1;
+    set_bkg_tiles(x, y, 6, 6, attr);
+    VBK_REG = 0;
     set_bkg_tiles(x, y, 6, 6, map);
-    attr_rect(x, y, 6, 6, pal);
-    set_bkg_palette(pal, 1, portrait_pals[id]);
 }
 
 void gfx_portrait(uint8_t id, uint8_t x, uint8_t y) BANKED {
-    portrait(id, x, y, PORTRAIT_BASE, PAL_PORTRAIT);
+    portrait(id, x, y, PORTRAIT_BASE, PAL_PORTRAIT, 1);
 }
 
-/* Second face, for the one scene that needs two. Borrows the car tiles. */
+/* Second face, for the one scene that needs two. */
 void gfx_portrait_two(uint8_t id, uint8_t x, uint8_t y) BANKED {
-    portrait(id, x, y, SPR_BASE, PAL_PORTRAIT2);
+    portrait(id, x, y, SPR_BASE, PAL_PORTRAIT2, 3);
 }
