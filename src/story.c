@@ -57,24 +57,28 @@ static void frame_face(uint8_t face, const char *title) {
     attr_rect(0, 7, 20, 1, 3);
 }
 
-/* Prints a line in the lower half, over as many pages as it needs. */
-static void say(const char *line) {
+static void next_page(uint8_t more) {
+    print(14, 17, more ? "A:MORE" : "A:NEXT");
+    attr_rect(14, 17, 6, 1, 2);
+    screen_on();
+    while (!(wait_button() & (J_A | J_START)));
+    sfx(SFX_MOVE);
+}
+
+/* Prints a line below the picture, over as many pages as it needs. */
+static void say(const char *line, uint8_t y, uint8_t rows) {
     do {
-        fill_area(0, 8, 20, 10, 0);
-        attr_rect(0, 8, 20, 10, PAL_UI);
-        line = print_wrap(1, 9, 18, 7, line);
-        print(14, 17, line ? "A:MORE" : "A:NEXT");
-        attr_rect(14, 17, 6, 1, 2);
-        screen_on();
-        while (!(wait_button() & (J_A | J_START)));
-        sfx(SFX_MOVE);
+        fill_area(0, y - 1, 20, 19 - y, 0);
+        attr_rect(0, y - 1, 20, 19 - y, PAL_UI);
+        line = print_wrap(1, y, 18, rows, line);
+        next_page(line != 0);
     } while (line);
 }
 
 static void scene(uint8_t face, const char *title, const char *line, uint8_t song) {
     music_play(song);
     frame_face(face, title);
-    say(line);
+    say(line, 9, 7);
 }
 
 /* Sable has her own theme; everyone else shares one. */
@@ -182,8 +186,8 @@ void story_event(void) BANKED {
         if (c->hearts > 0) gfx_portrait(P_SABLE_WARM, 1, 1);
     }
     print(8, 5, "         ");
-    say(c->reply);
-    if (wary && run.hearts >= HEARTS_ALLY) say("SABLE LIKES YOU. SHE WON'T SHOOT AT YOU ANYMORE.");
+    say(c->reply, 9, 7);
+    if (wary && run.hearts >= HEARTS_ALLY) say("SABLE LIKES YOU. SHE WON'T SHOOT AT YOU ANYMORE.", 9, 7);
     /* The last talk before Zero Point: did she come, and did you sell her out? */
     if (c->prize)
         scene(P_SABLE, "SABLE", run.hearts < HEARTS_ALLY ? FINAL_ENEMY :
@@ -199,31 +203,22 @@ void ending_name(uint8_t id, char *out) BANKED {
 }
 
 void story_ending(void) BANKED {
-    uint8_t id = END_ASH, song;
+    uint8_t id = END_ASH, n;
     if (run.prize == PRIZE_THRONE) id = END_THRONE;
     else if (run.hearts >= HEARTS_LOVE) id = END_GOLDEN;
     else if (run.hearts >= HEARTS_ALLY) id = END_TAILLIGHTS;
     save.endings |= 1 << id;
-    song = id == END_GOLDEN || id == END_TAILLIGHTS ? SONG_SABLE_WARM : SONG_ENDING;
-    music_play(song);
-    if (id == END_GOLDEN) {
-        /* The only scene with both of them in frame. */
-        screen_off();
-        cls();
-        gfx_menu_palettes();
-        gfx_portrait(P_VANCE, 2, 1);
-        gfx_portrait_two(P_SABLE_WARM, 12, 1);
-        put_tile(9, 2, UI_HEART);
-        put_tile(10, 4, UI_HEART);
-        put_tile(9, 6, UI_HEART);
-        attr_rect(9, 1, 2, 6, 5);
-        fill_area(0, 7, 20, 1, UI_NEON);
-        attr_rect(0, 7, 20, 1, 2);
-        say(endings[id].line);
-    } else {
-        scene(id == END_TAILLIGHTS ? P_SABLE_WARM : id == END_ASH ? P_VANCE : P_ZERO,
-              endings[id].title, endings[id].line, song);
-    }
+    music_play(id == END_GOLDEN || id == END_TAILLIGHTS ? SONG_SABLE_WARM : SONG_ENDING);
+    /* The picture has the screen to itself first, then the words play under it. */
+    screen_off();
+    cls();
+    gfx_menu_palettes();
+    gfx_ending(id);
+    for (n = 0; endings[id].title[n]; n++);
+    print((20 - n) >> 1, 14, endings[id].title);
+    attr_rect(0, 14, 20, 1, 2);
+    next_page(0);
+    say(endings[id].line, 13, 4);
     screen_off();
     cls();
     gfx_menu_palettes();

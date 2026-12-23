@@ -463,7 +463,7 @@ def dares():
 
 def endings():
     """Four endings, and she kisses you only if you earned it."""
-    for hearts, prize, bit, label in ((5, 1, 0, None), (4, 1, 1, "TAILLIGHTS"),
+    for hearts, prize, bit, label in ((5, 1, 0, "GOLDEN HOUR"), (4, 1, 1, "TAILLIGHTS"),
                                       (2, 1, 2, "CROWN OF ASH"), (6, 2, 3, "THE NEW ZERO")):
         with resume(race=9, hearts=hearts, prize=prize) as g:
             g.to_grid()
@@ -473,8 +473,9 @@ def endings():
             g.finish(1)
             g.expect("ZERO IS BEATEN", 15)
             g.press("a")
-            if label:
-                g.expect(label, 1)
+            g.expect(label, 14)                 # the picture, then its words
+            assert [g.mem[0, 0x9800 + i] for i in range(20)] == list(range(16, 36))
+            assert all(g.mem[1, 0x9800 + i] & 8 for i in range(20))
             assert song_speed(g) == (6 if bit < 2 else 3)
             for _ in range(12):
                 if "CHAMPION" in g.text(4):
