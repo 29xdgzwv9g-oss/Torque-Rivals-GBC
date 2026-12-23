@@ -30,21 +30,22 @@ There is no map and nothing to lose track of.
 - Win once and **New Game +** opens. You keep your car, mods, tune-ups and Cred.
   Every track runs backward and rivals are faster and tougher. It has three levels.
 
-**Dares.** Before races 2 to 9, two rivals on the grid each dare you to do
-something. One puts up Cred, the other a rare or risky part. Nothing is paid up
-front: fail and you lose 40 Cred, or 80 if a part was on the line. A dare lasts
-one race start and is settled even if you miss the goal. You can say no, and
-there are no dares while a bet from the story is on. A part you win waits in the
-next garage for free. Take it there or it's gone.
+**Dares.** Dares are the hard mode, one race at a time. Before races 2 to 9, two
+rivals on the grid each dare you to do something hard. One puts up Cred, the
+other a rare or risky part. Nothing is paid up front: fail and you lose 30 Cred,
+or 60 if a part was on the line. A dare lasts one race start and is settled even
+if you miss the goal. You can say no, and there are no dares while a bet from
+the story is on. A part you win waits in the next garage for free. Take it there
+or it's gone.
 
 | Dare | Who likes it | Cred |
 | --- | --- | --- |
-| Finish first | Sable, Blitz | 90 |
-| Link 3 slides | Sable | 110 |
-| Wreck 4 cars | Razor | 110 |
-| 3 Lucky Strikes | Jinx | 110 |
-| Top 2, no turbo (slide boosts are fine) | Jinx, Blitz | 110 |
-| Top 2, no gun (traps are fine) | Kage | 130 |
+| Lead every lap: be first each time you cross the line | Sable, Blitz | 150 |
+| Link 3 slides (never on Arcology Ring, where corners are far apart) | Sable | 180 |
+| Wreck 5 cars | Razor | 150 |
+| 4 Lucky Strikes | Jinx | 150 |
+| Win with no turbo (slide boosts are fine) | Jinx, Blitz | 150 |
+| Win with no gun (traps are fine) | Kage | 150 |
 | Don't get wrecked | Razor, Kage | 180 |
 
 Each race has one twist, shown before you start.

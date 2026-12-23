@@ -284,7 +284,10 @@ static uint16_t wp_dist(uint8_t i) {
 static void lap_done(void) {
     Car *p = &cars[PLAYER];
     uint16_t t = race_frames - lap_start;
-    uint8_t lap = p->passed / wp_count + 1;
+    uint8_t lap = p->passed / wp_count + 1, i;
+    /* Anyone who crossed this line first has already passed one gate more. */
+    for (i = 1; i < 4; i++)
+        if (cars[i].passed > p->passed) race_trailed = 1;
     if (!race_best_lap || t < race_best_lap) race_best_lap = t;
     lap_start = race_frames;
     if (PMOD(MOD_AUTOREPAIR)) {
@@ -425,14 +428,17 @@ uint8_t dare_status(uint8_t over) BANKED {
     case DARE_WRECKS: won = race_kills >= DARE_WRECK_GOAL; break;
     case DARE_LUCKY: won = race_lucky >= DARE_LUCKY_GOAL; break;
     case DARE_SLIDES: won = race_slides >= DARE_SLIDE_GOAL; break;
-    case DARE_FIRST: won = over && race_place == 1; break;
+    case DARE_LEAD:
+        if (race_trailed) return DARE_LOST;
+        won = over && race_place == 1;
+        break;
     case DARE_SAFE:
         if (race_wrecked) return DARE_LOST;
         won = over && cars[PLAYER].finish;
         break;
     default:
         if (run.bet == DARE_NO_GUN ? race_fired : race_turbo) return DARE_LOST;
-        won = over && race_place <= 2;
+        won = over && race_place == 1;
     }
     return won ? DARE_WON : over ? DARE_LOST : DARE_OPEN;
 }
@@ -803,7 +809,7 @@ void race_run(uint8_t track) BANKED {
     race_place = 4;
     race_kills = race_wrecked = race_enforcer_down = race_retired = 0;
     race_bounty = race_damage = 0;
-    race_slides = race_fired = race_turbo = 0;
+    race_slides = race_fired = race_turbo = race_trailed = 0;
     dare_told = !IS_DARE(run.bet);
     race_best_lap = 0;
     update_places();

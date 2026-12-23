@@ -50,17 +50,17 @@
     "first": 100, "second": 70, "third": 40, "wreck": 15, "enforcer": 60
   },
   "dare": {
-    "lose": 40, "lose_part": 80, "wreck_goal": 4, "lucky_goal": 3, "slide_goal": 3,
-    "pay_first": 90, "pay_wrecks": 110, "pay_lucky": 110, "pay_slides": 110,
-    "pay_safe": 180, "pay_no_gun": 130, "pay_no_turbo": 110
+    "lose": 30, "lose_part": 60, "wreck_goal": 5, "lucky_goal": 4, "slide_goal": 3,
+    "pay_lead": 150, "pay_wrecks": 150, "pay_lucky": 150, "pay_slides": 180,
+    "pay_safe": 180, "pay_no_gun": 150, "pay_no_turbo": 150
   },
   "price": {
     "common": 120, "rare": 180, "risky": 220, "gun": 140, "drop": 100,
     "tune": 50, "tune_step": 25, "restock": 30
   },
   "boards": {
-    "time":   [["ZER", 740], ["SAB", 830], ["BLI", 930], ["KAG", 1040], ["RAZ", 1200]],
-    "dares":  [["SAB", 6, 900], ["BLI", 5, 960], ["JIN", 3, 1020], ["RAZ", 2, 1080], ["KAG", 1, 1140]],
+    "time":   [["ZER", 720], ["SAB", 830], ["BLI", 930], ["KAG", 1040], ["RAZ", 1200]],
+    "dares":  [["SAB", 5, 900], ["BLI", 4, 960], ["JIN", 3, 1020], ["RAZ", 2, 1080], ["KAG", 1, 1140]],
     "damage": [["RAZ", 1500, 900], ["ZER", 1200, 960], ["KAG", 900, 1020], ["JIN", 600, 1080], ["SAB", 300, 1140]],
     "cred":   [["ZER", 3200, 900], ["JIN", 2700, 960], ["BLI", 2200, 1020], ["RAZ", 1600, 1080], ["KAG", 900, 1140]],
     "laps": [["SAB", 18.0], ["RAZ", 27.0], ["JIN", 22.5], ["BLI", 30.0], ["KAG", 21.5], ["SAB", 25.0], ["RAZ", 26.5], ["KAG", 19.5], ["ZER", 22.0]],

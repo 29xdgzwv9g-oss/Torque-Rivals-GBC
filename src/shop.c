@@ -367,43 +367,48 @@ void garage_screen(uint8_t again) BANKED {
 /* Two rivals on the grid each dare you to do something. One puts up Cred, the
    other a rare part. Nothing is paid up front, so an empty wallet after the
    garage never locks you out. You can always say no. */
+#define NO_LINK_TRACK 4
 #define DARE_ROW(n) ((n) == 1 ? 6 : 10)     /* where each dare's goal sits */
 
 static const char * const dare_names[] = {
-    "FINISH FIRST", "WRECK " STR(DARE_WRECK_GOAL) " CARS", STR(DARE_LUCKY_GOAL) " LUCKY STRIKES",
-    "LINK " STR(DARE_SLIDE_GOAL) " SLIDES", "DON'T GET WRECKED", "TOP 2, NO GUN", "TOP 2, NO TURBO"
+    "LEAD EVERY LAP", "WRECK " STR(DARE_WRECK_GOAL) " CARS", STR(DARE_LUCKY_GOAL) " LUCKY STRIKES",
+    "LINK " STR(DARE_SLIDE_GOAL) " SLIDES", "DON'T GET WRECKED", "WIN WITH NO GUN", "WIN WITH NO TURBO"
 };
 /* The rule or the trick behind each one. At most two rows of 18. */
 static const char * const dare_hints[] = {
-    "NOBODY REMEMBERS SECOND PLACE.", "3 WRECKS BRING THE ENFORCER.", "GO FAST. SPEED BRINGS LUCK.",
+    "CROSS THE LINE FIRST EVERY LAP.", "3 WRECKS BRING THE ENFORCER.", "GO FAST. SPEED BRINGS LUCK.",
     "LET GO ON GOLD, THEN SLIDE AGAIN.", "ONE WRECK AND IT'S OVER.", "DROP ALL THE TRAPS YOU LIKE.",
     "SLIDE BOOSTS ARE ALLOWED."
 };
 static const uint8_t dare_pays[] = {
-    DARE_PAY_FIRST, DARE_PAY_WRECKS, DARE_PAY_LUCKY, DARE_PAY_SLIDES, DARE_PAY_SAFE, DARE_PAY_NO_GUN, DARE_PAY_NO_TURBO
+    DARE_PAY_LEAD, DARE_PAY_WRECKS, DARE_PAY_LUCKY, DARE_PAY_SLIDES, DARE_PAY_SAFE, DARE_PAY_NO_GUN, DARE_PAY_NO_TURBO
 };
 /* What each rival is proud of. */
 static const uint8_t rival_dares[NUM_RIVALS][2] = {
-    { DARE_SLIDES, DARE_FIRST },        /* Sable */
+    { DARE_SLIDES, DARE_LEAD },        /* Sable */
     { DARE_WRECKS, DARE_SAFE },         /* Razor */
     { DARE_LUCKY, DARE_NO_TURBO },      /* Jinx */
     { DARE_SAFE, DARE_NO_GUN },         /* Kage */
-    { DARE_FIRST, DARE_NO_TURBO },      /* Blitz */
-    { DARE_FIRST, DARE_FIRST }          /* Zero never dares anyone */
+    { DARE_LEAD, DARE_NO_TURBO },      /* Blitz */
+    { DARE_LEAD, DARE_LEAD }          /* Zero never dares anyone */
 };
 static uint8_t offer_who[2], offer[2], offer_part;
 
 void dare_name(uint8_t dare, char *out) BANKED {
-    str_copy(out, dare_names[dare - DARE_FIRST]);
+    str_copy(out, dare_names[dare - DARE_LEAD]);
 }
 
 void roll_dares(void) BANKED {
     uint8_t i = rng_range(3), j = rng_range(2);
     offer_who[0] = race_rival[i];
     offer_who[1] = race_rival[(i + 1 + j) % 3];
-    offer[0] = rival_dares[offer_who[0]][rng() & 1];
-    do offer[1] = rival_dares[offer_who[1]][rng() & 1];
-    while (offer[1] == offer[0]);
+    do {
+        for (i = 0; i < 2; i++) {
+            offer[i] = rival_dares[offer_who[i]][rng() & 1];
+            /* Arcology Ring's corners are too far apart to link three. */
+            if (offer[i] == DARE_SLIDES && TRACK_ID(run.track[run.race]) == NO_LINK_TRACK) offer[i] = DARE_LEAD;
+        }
+    } while (offer[1] == offer[0]);
     memset(shelf, NO_ITEM, sizeof(shelf));
     offer_part = roll_mod(MOD_FIRST_RARE, NUM_MODS);
 }
@@ -414,11 +419,11 @@ static void draw_dare(uint8_t n) {
     print(2, y - 1, strbuf);
     print(3 + strlen(strbuf), y - 1, "DARES YOU:");
     attr_rect(0, y - 1, 20, 1, 6);
-    print(2, y, dare_names[offer[n - 1] - DARE_FIRST]);
+    print(2, y, dare_names[offer[n - 1] - DARE_LEAD]);
     print(2, y + 1, "WIN");
     attr_rect(2, y + 1, 18, 1, 4);
     if (n == 1) {
-        print_num(6, y + 1, dare_pays[offer[0] - DARE_FIRST], 1);
+        print_num(6, y + 1, dare_pays[offer[0] - DARE_LEAD], 1);
         print(11, y + 1, "LOSE " STR(DARE_LOSE));
         attr_rect(11, y + 1, 9, 1, 5);
     } else {
@@ -449,7 +454,7 @@ uint8_t dare_screen(void) BANKED {
             attr_rect(0, rows[i], 20, 1, i == sel ? 2 : PAL_UI);
         }
         fill_area(0, 15, 20, 2, 0);
-        if (sel) print_wrap(1, 15, 18, 2, sel == 2 ? mod_desc[offer_part] : dare_hints[offer[0] - DARE_FIRST]);
+        if (sel) print_wrap(1, 15, 18, 2, sel == 2 ? mod_desc[offer_part] : dare_hints[offer[0] - DARE_LEAD]);
         screen_on();
         do { frame(); } while (!(joy_pressed & (J_UP | J_DOWN | J_A | J_B | J_START)));
         if (joy_pressed & J_B) { sfx(SFX_MOVE); return 0; }
@@ -460,7 +465,7 @@ uint8_t dare_screen(void) BANKED {
     }
     if (sel) {
         run.bet = offer[sel - 1];
-        dare_pay = sel == 1 ? dare_pays[offer[0] - DARE_FIRST] : 0;
+        dare_pay = sel == 1 ? dare_pays[offer[0] - DARE_LEAD] : 0;
         dare_part = sel == 2 ? offer_part : NO_ITEM;
     }
     sfx(SFX_OK);

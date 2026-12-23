@@ -1,11 +1,11 @@
 """Plays whole seasons headless on an AUTOPILOT build, from title to ending.
 
     make clean && make EXTRA_CFLAGS=-DAUTOPILOT
-    python3 tools/run_test.py [seed ...] [--plus1]
+    python3 tools/run_test.py [seed ...] [--plus1] [--dares=never|always]
 
 The game drives itself. Menus are answered at random, so different seeds see
 different garages, story choices and endings. --plus1 to --plus3 start in that level
-of New Game + with a tuned car.
+of New Game + with a tuned car. Dares are taken at random unless --dares says otherwise.
 """
 import random
 import sys
@@ -14,7 +14,8 @@ from gbtest import *
 
 NO_MOD = 255
 RIVALS = ("ZER", "SAB", "BLI", "KAG", "RAZ", "JIN")
-DARES = ["first", "wrecks", "lucky", "slides", "safe", "nogun", "noturbo"]   # * = for a part
+POLICY = next((a[8:] for a in sys.argv if a.startswith("--dares=")), "")
+DARES = ["lead", "wrecks", "lucky", "slides", "safe", "nogun", "noturbo"]   # * = for a part
 
 
 def shop(g, rnd):
@@ -60,7 +61,7 @@ def play(seed, plus):
                 races.append(f"{index + 1}:{g.sym('race_place')}")
                 wrecks += g.sym("race_kills")
                 spent.append(sum(g.mem[SYM["_run"] + RUN["tune"] + i] for i in range(4)))
-                if bet > 3:                     # DARE_FIRST and up
+                if bet > 3:                     # DARE_LEAD and up
                     won = "DARE WON" in g.text(14) or "WON:" in g.text(14)
                     dares.append(DARES[bet - 4] + ("*" if part != 255 else "") + "-+"[won])
                 bad = [r for r in g.screen().split("\n") if any(ord(c) < 32 for c in r)]
@@ -73,7 +74,7 @@ def play(seed, plus):
                 shop(g, rnd)
                 continue
             if g.text(0).startswith("ANY DARES"):
-                g.press(*["down"] * rnd.randrange(3), "a", "up", "up", "a")
+                g.press(*["down"] * {"never": 0, "always": rnd.randint(1, 2)}.get(POLICY, rnd.randrange(3)), "a")
                 continue
             if rnd.random() < 0.35:
                 g.press(rnd.choice(("down", "up", "right")))

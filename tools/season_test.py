@@ -4,8 +4,9 @@
     python3 tools/season_test.py garage     one test by name
 """
 import io
-
 import json
+import re
+import textwrap
 from pathlib import Path
 
 from gbtest import *
@@ -290,16 +291,16 @@ def bets():
 
 def dares():
     """A rival's dare pays Cred or a part, costs Cred if you fail, and lasts one race."""
-    first, wrecks, lucky, slides, safe, no_gun, no_turbo = range(4, 11)
+    lead, wrecks, lucky, slides, safe, no_gun, no_turbo = range(4, 11)
     pays = dict(zip(range(4, 11), (DARE["pay_" + k] for k in
-                                   ("first", "wrecks", "lucky", "slides", "safe", "no_gun", "no_turbo"))))
+                                   ("lead", "wrecks", "lucky", "slides", "safe", "no_gun", "no_turbo"))))
     # What happens on the road, the place, and whether each dare is won by it.
-    cases = ((first, {}, 1, 1), (first, {}, 2, 0),
+    cases = ((lead, {}, 1, 1), (lead, {}, 2, 0), (lead, dict(race_trailed=1), 1, 0),
              (wrecks, dict(race_kills=DARE["wreck_goal"]), 3, 1), (wrecks, dict(race_kills=1), 1, 0),
              (lucky, dict(race_lucky=DARE["lucky_goal"]), 4, 1), (slides, dict(race_slides=DARE["slide_goal"]), 2, 1),
              (slides, dict(race_slides=1), 1, 0), (safe, {}, 4, 1), (safe, dict(race_wrecked=1), 1, 0),
-             (no_gun, {}, 2, 1), (no_gun, {}, 3, 0), (no_gun, dict(race_fired=1), 1, 0),
-             (no_turbo, {}, 2, 1), (no_turbo, dict(race_turbo=1), 1, 0))
+             (no_gun, {}, 1, 1), (no_gun, {}, 2, 0), (no_gun, dict(race_fired=1), 1, 0),
+             (no_turbo, {}, 1, 1), (no_turbo, dict(race_turbo=1), 1, 0))
     for bet, road, place, won in cases:
         with resume(race=3, cred=[200, 0]) as g:
             g.start_race(go=False)              # say no, then plant the dare under test
@@ -324,6 +325,24 @@ def dares():
         assert not g.sym("race_fired")          # traps are allowed
         g.press("b", "up")
         assert g.sym("race_fired") and g.sym("race_turbo")
+    # Leading a lap means crossing the line before every rival.
+    for behind in (0, 1):
+        with resume(race=3) as g:
+            g.start_race()
+            for i in range(1, 5):
+                g.car(i, "state", OFF)
+            count = g.sym("wp_count")
+            g.car(1, "passed", count + behind)
+            g.car(0, "passed", count)
+            g.car(0, "next", 0)
+            g.warp(0, *g.gate(0))
+            g.tick(12)
+            assert g.car(0, "passed") > count and g.sym("race_trailed") == behind
+    # No linked slides where the corners are too far apart.
+    for seed in range(8):
+        with resume(race=3, track=[4] * 10, seed=[seed * 31 + 2, seed]) as g:
+            g.press("a")
+            assert "SLIDES" not in g.screen()
     # Offers: two rivals from this grid, two different dares, B goes back to the same ones.
     names = ["SABLE", "RAZOR", "JINX", "KAGE", "BLITZ"]
     seen = set()
@@ -339,6 +358,10 @@ def dares():
             g.press("b", "a")
             assert [g.text(y) for y in (5, 6, 7, 9, 10, 11, 12)] == offer
     assert len(seen) >= 5, seen
+    # The whole hint fits in its two rows.
+    source = (Path(__file__).parents[1] / "src/shop.c").read_text()
+    hints = re.findall(r'"([^"]+)"', source.split("dare_hints[] = {")[1].split("};")[0])
+    assert len(hints) == 7 and all(len(textwrap.wrap(h, 18)) <= 2 for h in hints), hints
     # None on the first night, against Zero, or on top of a bet from the story.
     for kw in (dict(race=0), dict(race=9), dict(race=2, bet=1)):
         with resume(**kw) as g:
@@ -353,7 +376,7 @@ def dares():
             g.press("start")
             g.expect("DARE:", 14)
             g.press("start")
-            g.run("bet", first)
+            g.run("bet", lead)
             g.finish(place)
             if place == 4:
                 assert g.run("cred") == 200 - DARE["lose_part"] and not g.run("won")

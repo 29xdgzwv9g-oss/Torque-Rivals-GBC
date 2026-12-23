@@ -35,8 +35,8 @@ enum { TW_CLEAR, TW_RAIN, TW_TRAPS, TW_TURBO, TW_BOUNTY, TW_PATROL, NUM_TWISTS }
 /* Side goals taken in a story scene. They pay out on Results. */
 enum { BET_NONE, BET_SABLE, BET_WRECKS, BET_VOLT,
 /* A rival's dare is a bet too, but it lasts for one race start, win or lose. */
-       DARE_FIRST, DARE_WRECKS, DARE_LUCKY, DARE_SLIDES, DARE_SAFE, DARE_NO_GUN, DARE_NO_TURBO };
-#define IS_DARE(b) ((b) >= DARE_FIRST)
+       DARE_LEAD, DARE_WRECKS, DARE_LUCKY, DARE_SLIDES, DARE_SAFE, DARE_NO_GUN, DARE_NO_TURBO };
+#define IS_DARE(b) ((b) >= DARE_LEAD)
 enum { DARE_OPEN, DARE_WON, DARE_LOST };
 #define BET_HEARTS    2
 enum { PRIZE_NONE, PRIZE_SABLE, PRIZE_THRONE };
@@ -130,6 +130,7 @@ extern uint8_t  race_retired;
 extern uint8_t  race_slides;       /* longest slide chain */
 extern uint8_t  race_fired;        /* the player's gun */
 extern uint8_t  race_turbo;
+extern uint8_t  race_trailed;      /* crossed a lap line behind someone */
 extern uint8_t  dare_pay;          /* Cred to win in this race's dare... */
 extern uint8_t  dare_part;         /* ...or the part, or NO_ITEM */
 
