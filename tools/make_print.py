@@ -192,7 +192,8 @@ def screenshots():
             if k % 2:
                 g.pb.button_press("b")
             g.tick(3)
-            snap(g, "race")
+            if g.hud().startswith("L1/3"):  # not while a message covers the readouts
+                snap(g, "race")
             g.pb.button_release("b")
     with resume(step=GARAGE, race=2, mods=[255] * 3, cred=[44, 1]) as g:
         snap(g, "garage")
