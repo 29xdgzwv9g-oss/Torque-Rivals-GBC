@@ -1,17 +1,16 @@
 <!-- The Torque Rivals manual. One <section> is one page; keep the count a multiple of 4.
-     {{price.common}} reads data/balance.json. {{px:TEXT|color|mm}} is the game's own font.
+     {{price.common}} reads data/balance.json. {{head:TEXT|color|mm}} is a heading, mm tall. {{deco:...}} is the cover scene.
      {{img:name|mm}} is art or a screenshot taken from the current game.
      Build with: python3 tools/make_print.py -->
 
 <section class="p dark" style="padding:0">
-  {{img:cover|91}}
-  <div style="position:absolute;left:0;right:0;bottom:-1mm;height:24mm;background:#081020"></div>
-  <div style="position:absolute;bottom:14.5mm;left:0;right:0">{{px:DRIVER'S MANUAL|#e8b858|2.6}}</div>
-  <div style="position:absolute;bottom:8.5mm;left:0;right:0;text-align:center;font:600 7.5pt BarlowC;color:#90c0e0">For Game Boy Color only</div>
+  {{deco:manual}}
+  <div style="position:absolute;bottom:13.3mm;left:0;right:0">{{head:DRIVER'S MANUAL|#c89b44|2.6}}</div>
+  <div style="position:absolute;bottom:8mm;left:0;right:0;text-align:center;font:600 7.5pt BarlowC;color:#4fc5d5">For Game Boy Color only</div>
 </section>
 
 <section class="p">
-  <header>{{px:START YOUR ENGINE|#e8b858|3.2}}</header>
+  <header>{{head:START YOUR ENGINE|#4fc5d5|3.2}}</header>
   <p class="lead">Put the cartridge in, label facing away from you, and switch on. This game only runs on a Game Boy Color.</p>
   <h3>Pick from the title screen</h3>
   <table>
@@ -36,7 +35,7 @@
 <section class="p dark">
   <div style="margin-top:-8mm">{{img:brief|71}}</div>
   <div style="height:5mm"></div>
-  {{px:NEO-KAIDO, AFTER DARK|#e8b858|2.6}}
+  {{head:NEO-KAIDO, AFTER DARK|#c89b44|2.6}}
   <div style="height:3mm"></div>
   <p class="lead">You are Vance, the new guy. Ten races stand between you and Zero, the champion nobody has ever passed.</p>
   <p class="lead">Between you and Zero is Sable. She is faster than you, she drives for him, and she might like you.</p>
@@ -44,7 +43,7 @@
 </section>
 
 <section class="p">
-  <header>{{px:WHO'S WHO|#e8b858|3.2}}</header>
+  <header>{{head:WHO'S WHO|#4fc5d5|3.2}}</header>
   <div class="who">{{img:p_vance|17}}<div><h3 style="margin-top:0">Vance</h3><p>That's you. New in town, one car, no money, and a habit of driving too close to things.</p></div></div>
   <div class="who">{{img:p_sable|17}}<div><h3 style="margin-top:0">Sable</h3><p>Your rival. She drives for Zero and has her reasons. What she does in the last race depends on you.</p></div></div>
   <div class="who">{{img:p_zero|17}}<div><h3 style="margin-top:0">Zero</h3><p>The champion. Fast, heavily armored, and carrying a rail gun. Wreck him and the Enforcer comes for you.</p></div></div>
@@ -53,7 +52,7 @@
 </section>
 
 <section class="p">
-  <header>{{px:THE COMPETITION|#e8b858|3.2}}</header>
+  <header>{{head:THE COMPETITION|#4fc5d5|3.2}}</header>
   <div class="car">{{img:p_razor|14}}<div><h3 style="margin-top:0">Razor</h3><p>Blaster and mines. Hits your car as well as shooting it.</p></div></div>
   <div class="car">{{img:p_jinx|14}}<div><h3 style="margin-top:0">Jinx</h3><p>Blaster and oil. Likes long odds and will dare you to beat them.</p></div></div>
   <div class="car">{{img:p_kage|14}}<div><h3 style="margin-top:0">Kage</h3><p>Rail gun and mines. The thinnest armor on the grid, so shoot back.</p></div></div>
@@ -64,7 +63,7 @@
 </section>
 
 <section class="p">
-  <header>{{px:CONTROLS|#e8b858|3.2}}</header>
+  <header>{{head:CONTROLS|#4fc5d5|3.2}}</header>
   <div style="height:39mm;position:relative;margin:0 -2mm 3mm">{{controls}}</div>
   <table>
     <tr><th></th><th>In a race</th><th>In menus</th></tr>
@@ -80,7 +79,7 @@
 </section>
 
 <section class="p">
-  <header>{{px:READ THE ROAD|#e8b858|3.2}}</header>
+  <header>{{head:READ THE ROAD|#4fc5d5|3.2}}</header>
   <div class="shot" style="width:61.4mm;margin:0 auto">{{img:race|60}}</div>
   <table style="margin-top:2.5mm">
     <tr><td>Arrow</td><td>Points to the next gate</td></tr>
@@ -94,7 +93,7 @@
 </section>
 
 <section class="p">
-  <header>{{px:GO FASTER|#e8b858|3.2}}</header>
+  <header>{{head:GO FASTER|#4fc5d5|3.2}}</header>
   <h3 style="margin-top:0">Slide boost</h3>
   <p>At speed, hold a turn until the sparks go gold. Then let go.</p>
   <h3>Link your slides</h3>
@@ -102,7 +101,7 @@
   <h3>Turbo</h3>
   <p>Press Up when the T bar is gold. Turbo drives straight through oil.</p>
   <div style="height:3mm"></div>
-  {{px:ON THE ROAD|#081020|2.2}}
+  {{head:ON THE ROAD|#0e222d|2.2}}
   <div style="height:1.5mm"></div>
   <table>
     <tr><td class="tile">{{img:t_boost|5.5}}</td><td><b>Chevrons.</b> One second of extra speed.</td></tr>
@@ -115,7 +114,7 @@
 </section>
 
 <section class="p">
-  <header>{{px:HIT HARDER|#e8b858|3.2}}</header>
+  <header>{{head:HIT HARDER|#4fc5d5|3.2}}</header>
   <h3 style="margin-top:0">Lucky Strike</h3>
   <p>Any shot that gets near a car might hit for double damage, even one that was going to miss. It happens far more often during a turbo or a slide, so shoot while you're moving fast.</p>
   <h3>Traps</h3>
@@ -131,37 +130,37 @@
 </section>
 
 <section class="p dark" style="padding-top:9mm">
-  {{px:THE COURSES|#e8b858|3.2}}
+  {{head:THE COURSES|#c89b44|3.2}}
   <div style="height:3.5mm"></div>
-  <div class="maps" style="row-gap:2.5mm">
-    <div class="map">{{map:0|27}}{{px:HARBOR LOOP|#d8f0ff|1.75}}<p>Water all round. Always first.</p></div>
-    <div class="map">{{map:3|27}}{{px:RED GATE RUN|#d8f0ff|1.75}}<p>Pinched in the middle, twice.</p></div>
-    <div class="map">{{map:1|27}}{{px:CONTAINER MAZE|#d8f0ff|1.75}}<p>One long hook that doubles back.</p></div>
-    <div class="map">{{map:4|27}}{{px:ARCOLOGY RING|#d8f0ff|1.75}}<p>Eight wide corners. Flat out.</p></div>
-    <div class="map">{{map:2|27}}{{px:LANTERN ALLEY|#d8f0ff|1.75}}<p>In at the waist, out at the ends.</p></div>
-    <div class="map">{{map:5|27}}{{px:GLASS HIGHWAY|#d8f0ff|1.75}}<p>Long straights, then the spike.</p></div>
+  <div class="maps" style="row-gap:2mm">
+    <div class="map">{{map:0|25.5}}{{head:HARBOR LOOP|#a5c8d1|1.75}}<p>Water all round. Always first.</p></div>
+    <div class="map">{{map:3|25.5}}{{head:RED GATE RUN|#a5c8d1|1.75}}<p>Pinched in the middle, twice.</p></div>
+    <div class="map">{{map:1|25.5}}{{head:CONTAINER MAZE|#a5c8d1|1.75}}<p>One long hook that doubles back.</p></div>
+    <div class="map">{{map:4|25.5}}{{head:ARCOLOGY RING|#a5c8d1|1.75}}<p>Eight wide corners. Flat out.</p></div>
+    <div class="map">{{map:2|25.5}}{{head:LANTERN ALLEY|#a5c8d1|1.75}}<p>In at the waist, out at the ends.</p></div>
+    <div class="map">{{map:5|25.5}}{{head:GLASS HIGHWAY|#a5c8d1|1.75}}<p>Long straights, then the spike.</p></div>
   </div>
   <footer>10</footer>
 </section>
 
 <section class="p dark" style="padding-top:16.5mm">
   <div class="maps">
-    <div class="map">{{map:6|33}}{{px:SLUDGE WORKS|#d8f0ff|1.75}}<p>Up, over and down on rough steel.</p></div>
-    <div class="map">{{map:7|33}}{{px:RUST SPIRAL|#d8f0ff|1.75}}<p>Five corners and no rest.</p></div>
+    <div class="map">{{map:6|33}}{{head:SLUDGE WORKS|#a5c8d1|1.75}}<p>Up, over and down on rough steel.</p></div>
+    <div class="map">{{map:7|33}}{{head:RUST SPIRAL|#a5c8d1|1.75}}<p>Five corners and no rest.</p></div>
   </div>
-  <div class="map" style="margin-top:5mm">{{map:8|58}}{{px:ZERO POINT|#e8b858|2.6}}<p style="font-size:7.5pt;line-height:9.3pt">The last race. More live wires than anywhere else.</p></div>
-  <div class="key" style="margin-top:4.5mm"><span><i style="background:#ffd880"></i>Pit lane</span><span><i style="background:#40d0d8"></i>Boost</span><span><i style="background:#0090ff"></i>Ammo</span><span><i style="background:#ff4840"></i>Live wire</span><span><i style="background:#78b048"></i>Sludge</span></div>
+  <div class="map" style="margin-top:5mm">{{map:8|52}}{{head:ZERO POINT|#c89b44|2.6}}<p style="font-size:7.5pt;line-height:9.3pt">The last race. More live wires than anywhere else.</p></div>
+  <div class="key" style="margin-top:4.5mm"><span><i style="background:#ffd880"></i>Pit lane</span><span><i style="background:#4fc5d5"></i>Boost</span><span><i style="background:#0090ff"></i>Ammo</span><span><i style="background:#ff4840"></i>Live wire</span><span><i style="background:#78b048"></i>Sludge</span></div>
   <footer>11</footer>
 </section>
 
 <section class="p">
-  <header>{{px:PICK YOUR CAR|#e8b858|3.2}}</header>
+  <header>{{head:PICK YOUR CAR|#4fc5d5|3.2}}</header>
   {{cars}}
   <footer>12</footer>
 </section>
 
 <section class="p">
-  <header>{{px:GUNS AND DROPS|#e8b858|3.2}}</header>
+  <header>{{head:GUNS AND DROPS|#4fc5d5|3.2}}</header>
   <p>Your car carries one gun and one trap. The garage sells others.</p>
   <h3>Guns</h3>
   <table>
@@ -188,7 +187,7 @@
 </section>
 
 <section class="p">
-  <header>{{px:THE SEASON|#e8b858|3.2}}</header>
+  <header>{{head:THE SEASON|#4fc5d5|3.2}}</header>
   <p class="lead">Race, get paid, visit the garage, race again. Ten times.</p>
   <table style="margin-top:2.5mm">
     <tr><th>Races</th><th></th><th>To move on</th></tr>
@@ -210,7 +209,7 @@
 </section>
 
 <section class="p">
-  <header>{{px:DARES|#e8b858|3.2}}</header>
+  <header>{{head:DARES|#4fc5d5|3.2}}</header>
   <p class="lead">Before races 2 to 9, two rivals may each dare you to do something hard. Want a harder game? Say yes.</p>
   <div class="row" style="margin:2.5mm 0"><div class="shot" style="flex:0 0 32.4mm">{{img:dare|31}}</div>
   <p>Pick one, or just race. Win and you get Cred or a part for your car. Fail and it costs you {{dare.lose}} Cred, or {{dare.lose_part}} if a part was on the line.</p></div>
@@ -228,7 +227,7 @@
 </section>
 
 <section class="p">
-  <header>{{px:THE GARAGE|#e8b858|3.2}}</header>
+  <header>{{head:THE GARAGE|#4fc5d5|3.2}}</header>
   <div class="row"><div class="shot" style="flex:0 0 32.4mm">{{img:garage|31}}</div>
   <p>You can never afford it all. Spend now, or save for something better. B shows your car.</p></div>
   <h3>Tune-ups</h3>
@@ -247,7 +246,7 @@
 </section>
 
 <section class="p">
-  <header>{{px:MODS|#e8b858|3.2}}</header>
+  <header>{{head:MODS|#4fc5d5|3.2}}</header>
   <p>Carry two of one color for a bonus.</p>
   <style>.mods td{padding:.36mm 1mm .36mm 0;font-size:7pt;line-height:8.3pt} .mods h3{color:inherit}</style>
   <div class="mods">
@@ -280,7 +279,7 @@
 </section>
 
 <section class="p">
-  <header>{{px:SABLE|#e8b858|3.2}}</header>
+  <header>{{head:SABLE|#4fc5d5|3.2}}</header>
   <div class="shot" style="width:39.4mm;margin:0 auto 2.5mm">{{img:story|38}}</div>
   <p class="lead">Six hearts show how she feels about you. You see them before every race.</p>
   <h3>Talk to her</h3>
@@ -293,7 +292,7 @@
 </section>
 
 <section class="p">
-  <header>{{px:LEADERBOARDS|#e8b858|3.2}}</header>
+  <header>{{head:LEADERBOARDS|#4fc5d5|3.2}}</header>
   <p class="lead">Everyone who plays this cartridge races for the same boards. Zero and his friends hold them until you take them.</p>
   <table style="margin-top:2mm">
     <tr><td>Fastest season</td><td>Beat Zero. Only time on the track counts</td></tr>
@@ -306,7 +305,7 @@
   <h3>New Game +</h3>
   <p>Beat Zero once and go again with the car you won with. Every course runs backward, and rivals are faster and tougher.</p>
   <div style="height:3mm"></div>
-  {{px:MY RECORDS|#081020|2.2}}
+  {{head:MY RECORDS|#0e222d|2.2}}
   <table style="margin-top:1mm" class="notes">
     <tr><td>&nbsp;</td></tr><tr><td>&nbsp;</td></tr><tr><td style="border-bottom:.15mm solid #b9c6d4">&nbsp;</td></tr>
   </table>
@@ -314,9 +313,9 @@
 </section>
 
 <section class="p dark" style="padding:0">
-  {{img:back|91}}
+  <img alt="" src="PRINT/brand/postcard.png" style="width:91mm">
   <div style="position:absolute;left:10mm;right:10mm;bottom:12mm;text-align:center">
     <p class="lead">Win races. Spend your Cred on the car.<br>Win her heart. Get her back.</p>
-    <p style="margin-top:4mm;font-size:6.4pt;line-height:8pt;color:#90c0e0">Torque Rivals is an independent game made by Bard. It is not made, licensed or endorsed by Nintendo. Game Boy Color is a trademark of Nintendo.</p>
+    <p style="margin-top:4mm;font-size:6.4pt;line-height:8pt;color:#4fc5d5">Torque Rivals is an independent game made by Bard. It is not made, licensed or endorsed by Nintendo. Game Boy Color is a trademark of Nintendo.</p>
   </div>
 </section>

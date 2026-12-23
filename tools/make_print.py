@@ -35,12 +35,16 @@ LID_TUCK, FLAP, GLUE = 14, 30, 12
 CART = dict(w=57, h=65, t=8)
 PAGE = dict(w=85, h=115)
 BLEED = 3
+# Cover scenes, bleed included: width, height, logo width, logo top, horizon, scale of the city.
+COVERS = dict(box=(125, 131, 97, 9, 109, .315), manual=(91, 101, 71, 11, 86, .25))
 LETTER, TABLOID = (279.4, 215.9), (431.8, 279.4)
 
-NIGHT, DEEP, SLATE, ICE, GOLD = "#081020", "#283850", "#486080", "#d8f0ff", "#e8b858"
-CYAN, CORAL = "#40d0d8", "#ff4840"
+# Bard's brand colors, from the Illustrator files.
+NIGHT, NAVY, SLATE, ICE, GOLD = "#0e222d", "#0e354e", "#355c71", "#a5c8d1", "#c89b44"
+CYAN, SKY, CORAL = "#4fc5d5", "#244558", "#ff4840"
+OUTLINE = "#081020"             # the game's own outline color on cars
 # Body colors from car_colors in src/gfx.c, and each car's row in res/cars.png.
-CARS = dict(vance=(NIGHT, "#f85030", "#ffe088"), sable=(NIGHT, "#40c8f8", ICE), volt=(NIGHT, "#d058e8", "#ffd8f8"),
+CARS = dict(vance=(OUTLINE, "#f85030", "#ffe088"), sable=(OUTLINE, "#40c8f8", "#d8f0ff"), volt=(OUTLINE, "#d058e8", "#ffd8f8"),
             razor=("#0f0f19", "#9696aa", "#ffffff"), jinx=("#140028", "#823cff", "#e6d2ff"),
             kage=("#000000", "#3c3c46", "#ff2828"), blitz=("#000028", "#285aff", "#c8dcff"),
             zero=("#1e001e", "#f0f0fa", "#ff3ca0"), enforcer=("#000019", "#1e2d64", "#ff3232"),
@@ -82,23 +86,54 @@ def data_uri(im, scale=8):
     return "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode()
 
 
-def scene(h, cars):
-    """The title picture above a street in Zero's district, 160 pixels wide like the game's screen."""
-    im = Image.new("RGBA", (160, h), NIGHT)
-    road, manhole = (art("districts/zero", (x, 0, 16, 16)) for x in (0, 16))
-    towers = [art("districts/zero", (x, 0, 32, 32)) for x in (64, 96)]
-    for j, y in enumerate(range(h - 32, -32, -32)):
-        for side, x in enumerate((-8, 136)):
-            im.paste(towers[(j + side) % 2], (x, y))
-    for j, y in enumerate(range(h - 16, -16, -16)):
-        for x in (24, 120):
-            im.paste(tile(0), (x, y))
-        for i, x in enumerate(range(40, 120, 16)):
-            im.paste(tile(4) if j == 1 else tile(1) if j == 4 and i == 2 else
-                     manhole if (i * 7 + j * 11) % 19 == 5 else road, (x, y))
-    for who, x, y, turn in cars:
-        im.alpha_composite(car(who, turn), (x, h - y))
-    return im
+def brand_svg(name):
+    """The drawing inside one of the files in print/brand, and its viewBox."""
+    text = (ROOT / f"print/brand/{name}.svg").read_text()
+    return re.search(r"<svg[^>]*>(.*)</svg>", text, re.S)[1], [float(v) for v in re.search(r'viewBox="(.*?)"', text)[1].split()]
+
+
+def logo(x, y, w, color=CYAN, name="logo"):
+    """Bard's logo as a nested drawing, w wide, and how tall that makes it."""
+    body, (x0, y0, w0, h0) = brand_svg(name)
+    h = w * h0 / w0
+    return f'<svg x="{x}" y="{y}" width="{w}" height="{h}" viewBox="{x0} {y0} {w0} {h0}" fill="{color}">{body}</svg>', h
+
+
+def deco(w, h, logo_w, logo_y, horizon, scale):
+    """Bard's postcard scene, rearranged for a cover w x h mm: sky rays, city, road and logo.
+
+    The postcard's vanishing point (351.4, 204) lands in the middle, on the horizon."""
+    vx, vy = 351.4, 204
+    x0, y0, vw, vh = vx - w / 2 / scale, vy - horizon / scale, w / scale, h / scale
+    # Rays: where the postcard's rays on the right meet a line 81 units out, mirrored to the left.
+    rays = [(-10.5, -204, 13.4, -204), (40.8, -204, 68.2, -204), (80.6, -158.2, 80.6, -112.9),
+            (80.6, -77.5, 80.6, -52.4), (80.6, -28.8, 80.6, -9.3)]
+    rays += [(-a, b, -c, d) for a, b, c, d in rays[1:]]
+    sky = "".join(f"M{vx} {vy}l{a * 9} {b * 9}L{vx + c * 9} {vy + d * 9}z" for a, b, c, d in rays)
+    # The road and its gold edges, carried on past the edge of the postcard.
+    body, _ = brand_svg("city")
+    city, dashes = re.findall(r"(<g .*?</g>)", body, re.S)
+    glow = base64.b64encode((ROOT / "print/brand/gate-glow.png").read_bytes()).decode()
+    mark, _ = logo((w - logo_w) / 2, logo_y, logo_w)
+    return f'''<svg viewBox="0 0 {w} {h}" style="display:block;width:{w}mm;height:{h}mm">
+<svg width="{w}" height="{h}" viewBox="{x0} {y0} {vw} {vh}">
+<rect x="{x0}" y="{y0}" width="{vw}" height="{vh}" fill="{SKY}"/><path d="{sky}" fill="{SLATE}"/>
+<rect x="{x0}" y="{vy}" width="{vw}" height="{vh}" fill="{NAVY}"/>
+<path d="M346 204H357.6L624 400H-698z" fill="{NIGHT}"/>
+<path d="M343.4 204.2L-343.4 312.8V333.6L344.7 204.2zM359.7 204.4L623 402.6V439L358 204.4z" fill="{GOLD}"/>
+<clipPath id="ground"><path d="M{x0} {y0}h{vw}V204.3H{x0}z"/></clipPath><g clip-path="url(#ground)">{city}</g><image x="308.16" y="128.64" width="88.08" height="118.8" href="data:image/png;base64,{glow}"/>{dashes}</svg>{mark}</svg>'''
+
+
+def skirt(w, h):
+    """Bard's table skirt for the narrow panels: chevrons run from both ends right up to the logo."""
+    k = h / 2088
+    one = lambda x: f"M{x} 0H{x + 530}L{x + 1143} 1044L{x + 530} 2088H{x}L{x + 613} 1044z"
+    mark, lh = logo(0, 0, h * 1.25)
+    tip = (w - h * 1.25) / 2 / k - 150  # the skirt leaves this gap before the logo, and 1000 between chevrons
+    path = "".join(one(tip - 1143 - 1000 * i) for i in range(int(tip // 1000) + 2))
+    mark, _ = logo((w - h * 1.25) / 2, (h - lh) / 2, h * 1.25)
+    return (f'<svg viewBox="0 0 {w} {h}" style="display:block;width:{w}mm;height:{h}mm"><rect width="{w}" height="{h}" fill="{NIGHT}"/>'
+            f'<g fill="{CYAN}"><path transform="scale({k})" d="{path}"/><path transform="translate({w}) scale({-k} {k})" d="{path}"/></g>{mark}</svg>')
 
 
 TRACKS = []
@@ -114,7 +149,7 @@ def load_tracks():
 def track_map(i):
     """The course as a small picture, cropped to the road."""
     _, cells, w = TRACKS[i]
-    color = {"P": "#ffd880", "=": CYAN, "~": "#78b048", "!": CORAL, "+": "#0090ff", "_": NIGHT, "%": "#ffffff"}
+    color = {"P": "#ffd880", "=": CYAN, "~": "#78b048", "!": CORAL, "+": "#0090ff", "_": NIGHT, "%": ICE}
     solid = "W#$T"
     im = Image.new("RGBA", (w, len(cells) // w))
     im.putdata([(0, 0, 0, 0) if c in solid else ImageColor.getrgb(color.get(c, SLATE)) + (255,) for c in cells])
@@ -164,15 +199,6 @@ def screenshots():
 
 def images():
     im = screenshots()
-    title = art("title")
-    placed = dict(cover=(213, 14, 0), front=(160, 9, 42))   # height, title's top edge, how far the cars drop
-    for name, (h, top, drop) in placed.items():
-        im[name] = scene(h, [("zero", 72, 128 - drop, 0), ("vance", 52, 104 - drop, 0), ("sable", 92, 110 - drop, 0),
-                             ("jinx", 100, 68 - drop, 0), ("razor", 58, 62 - drop, 0)])
-        im[name].paste(title.crop((0, 0, 160, 1)).resize((160, top)), (0, 0))
-        im[name].paste(title, (0, top))
-    im["back"] = scene(213, [("enforcer", 72, 150, 0)])
-    im["back"].paste(NIGHT, (0, 123, 160, 213))
     for who in FACES:
         im["p_" + who] = art("portraits/" + who)
     for who in CARS:
@@ -183,34 +209,18 @@ def images():
 
 
 # ---------------------------------------------------------------- page building
-def pixel_text(text, color, mm):
-    """The game's font as vector squares, `mm` tall per 7-pixel capital."""
-    font = Image.open(ROOT / "res/font.png")
-    path, x0 = [], 0
-    for ch in text.upper():
-        n = ord(ch) - 32
-        for y in range(8):
-            run = 0
-            for x in range(9):
-                on = x < 8 and font.getpixel((n % 16 * 8 + x, n // 16 * 8 + y)) == 3
-                if on:
-                    run += 1
-                elif run:
-                    path.append(f"M{x0 + x - run} {y}h{run}v1h-{run}z")
-                    run = 0
-        x0 += 8
-    s = mm / 7
-    return (f'<svg class="px" role="img" aria-label="{text}" viewBox="0 0 {x0} 8" style="width:{x0 * s:.3f}mm;'
-            f'height:{8 * s:.3f}mm;margin-inline:auto" fill="{color}"><path d="{"".join(path)}"/></svg>')
+def heading(text, color, mm):
+    """A heading whose capitals are `mm` tall."""
+    return f'<div class="head" style="color:{color};font-size:{mm / .7:.2f}mm">{text}</div>'
 
 
 def controls():
     def label(x, y, text, what, anchor="start"):
         return (f'<text x="{x}" y="{y}" text-anchor="{anchor}" font-size="2.5" font-weight="700">{text}</text>'
                 f'<text x="{x}" y="{y + 2.9}" text-anchor="{anchor}" font-size="2.4">{what}</text>')
-    line = '<path d="{}" fill="none" stroke="#486080" stroke-width=".25"/>'.format
+    line = '<path d="{}" fill="none" stroke="#355c71" stroke-width=".25"/>'.format
     return f'''<svg viewBox="0 0 75 39" style="width:75mm;height:39mm" font-family="Barlow" fill="{NIGHT}">
-<path d="M17 1h41v31q0 6-6 6H23q-6 0-6-6z" fill="{DEEP}"/>
+<path d="M17 1h41v31q0 6-6 6H23q-6 0-6-6z" fill="{NAVY}"/>
 <path d="M25.2 9h4.6v4.7h4.7v4.6h-4.7V23h-4.6v-4.7h-4.7v-4.6h4.7z" fill="{ICE}"/>
 <circle cx="52" cy="13" r="3" fill="{GOLD}"/><circle cx="44.4" cy="17" r="3" fill="{GOLD}"/>
 <text x="52" y="14.1" text-anchor="middle" font-size="3.2" font-weight="700">A</text>
@@ -234,7 +244,7 @@ def cars(balance):
         st = balance["rides"][key]
         bars = "".join(
             f'<span style="font:600 6.4pt/7.6pt BarlowC">{n}</span><svg viewBox="0 0 25 3" style="width:15mm;height:1.8mm;align-self:center">'
-            + "".join(f'<rect x="{i * 5}" width="4.3" height="3" fill="{GOLD if i < st[k] else "#d5dee8"}"/>' for i in range(5))
+            + "".join(f'<rect x="{i * 5}" width="4.3" height="3" fill="{SLATE if i < st[k] else "#dbe6ea"}"/>' for i in range(5))
             + "</svg>" for n, k in (("Speed", "speed"), ("Armor", "armor"), ("Grip", "handling"), ("Ammo", "ammo")))
         out.append(f'<div class="car" style="margin-bottom:5mm"><div>{{{{img:c_{color}|14}}}}</div><div>'
                    f'<h3 style="margin-top:0">{key.title()}</h3><p>{text} {gun[st["front"]]} and {gun[st["rear"]]}.</p>'
@@ -250,9 +260,13 @@ def fill(html, balance, im):
         if tag == "cars":
             return fill(cars(balance), balance, im)
         kind, _, rest = tag.partition(":")
-        if kind == "px":
+        if kind == "head":
             text, color, mm = rest.split("|")
-            return pixel_text(text, color, float(mm))
+            return heading(text, color, float(mm))
+        if kind == "deco":
+            return deco(*COVERS[rest])
+        if kind == "skirt":
+            return skirt(*map(float, rest.split("|")))
         if kind in ("img", "map"):
             name, mm = rest.split("|")
             pic = track_map(int(name)) if kind == "map" else im[name]
@@ -262,6 +276,8 @@ def fill(html, balance, im):
             value = value[part]                 # a KeyError here means balance.json renamed something
         return str(value)
     html = re.sub(r"<!--.*?-->", "", html, flags=re.S)
+    chevrons = "".join(f"M{x} 0h1.1l1 1l-1 1h-1.1l1-1z" for x in range(0, 93, 3))
+    html = html.replace("</header>", f'<svg viewBox="0 0 91 2" style="width:91mm;height:2mm"><path d="{chevrons}" fill="{GOLD}"/></svg></header>')
     return re.sub(r"\{\{(.*?)\}\}", one, html)
 
 
@@ -269,7 +285,7 @@ def pdf(name, body, w, h):
     css = (ROOT / "print/print.css").read_text().replace("PRINT", (ROOT / "print").as_uri())
     page = OUT / f"{name}.html"
     page.write_text(f'<!doctype html><meta charset="utf-8"><title>{name}</title><style>{css}'
-                    f'@page{{size:{w}mm {h}mm;margin:0}}</style>{body}')
+                    f'@page{{size:{w}mm {h}mm;margin:0}}</style>{body}'.replace("PRINT/", (ROOT / "print").as_uri() + "/"))
     target = OUT / f"{name}.pdf"
     target.unlink(missing_ok=True)
     subprocess.run([CHROME, "--headless", "--no-sandbox", "--disable-gpu", "--no-pdf-header-footer",
