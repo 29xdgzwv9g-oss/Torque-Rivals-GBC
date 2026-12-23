@@ -42,13 +42,23 @@ LETTER, TABLOID = (279.4, 215.9), (431.8, 279.4)
 # Bard's brand colors, from the Illustrator files.
 NIGHT, NAVY, SLATE, ICE, GOLD = "#0e222d", "#0e354e", "#355c71", "#a5c8d1", "#c89b44"
 CYAN, SKY, CORAL = "#4fc5d5", "#244558", "#ff4840"
-OUTLINE = "#081020"             # the game's own outline color on cars
-# Body colors from car_colors in src/gfx.c, and each car's row in res/cars.png.
-CARS = dict(vance=(OUTLINE, "#f85030", "#ffe088"), sable=(OUTLINE, "#40c8f8", "#d8f0ff"), volt=(OUTLINE, "#d058e8", "#ffd8f8"),
-            razor=("#0f0f19", "#9696aa", "#ffffff"), jinx=("#140028", "#823cff", "#e6d2ff"),
-            kage=("#000000", "#3c3c46", "#ff2828"), blitz=("#000028", "#285aff", "#c8dcff"),
-            zero=("#1e001e", "#f0f0fa", "#ff3ca0"), enforcer=("#000019", "#1e2d64", "#ff3232"),
-            brute=("#101808", "#688838", "#e8d878"), stiletto=("#281000", "#ffd028", "#ffffe8"))
+
+
+def car_colors():
+    """Each car's three colors, read from car_colors in src/gfx.c so the print always matches the game."""
+    code = (ROOT / "src/gfx.c").read_text()
+    names = dict(re.findall(r"#define (\w+)\s+(RGB8\([\d, ]+\))", code))
+    table = re.search(r"car_colors\[\]\[4\] = \{\n(.*?)\n\};", code, re.S)[1]
+    table = re.sub(r"\b[A-Z]+\b", lambda m: names[m[0]], table)
+    order = "vance sable volt razor jinx kage blitz zero enforcer brute stiletto".split()
+    rows = [["#%02x%02x%02x" % tuple(map(int, c)) for c in re.findall(r"RGB8\((\d+),\s*(\d+),\s*(\d+)\)", line)]
+            for line in table.splitlines()]
+    assert len(rows) == len(order) and all(len(r) == 3 for r in rows), "car_colors in src/gfx.c has changed shape"
+    return dict(zip(order, rows))
+
+
+CARS = car_colors()
+# Each car's row in res/cars.png.
 CAR_ROW = dict(vance=0, kage=0, brute=1, razor=1, stiletto=2, sable=2, blitz=2, volt=3, jinx=3, enforcer=4, zero=5)
 FACES = "vance", "sable", "zero", "hex", "razor", "jinx", "kage", "blitz"
 
