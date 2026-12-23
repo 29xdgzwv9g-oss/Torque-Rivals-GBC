@@ -19,7 +19,6 @@
  *   16-115  car shapes, 5 cells for each car (res/cars.png)     -- races, car select
  *   16-215  title picture (res/title.png)                       -- title screen
  *   16-155  the picture on the track screen (res/backdrops/NAME.png)
- *   116-151 the face in a last-lap duel (res/duel/NAME.png)     -- races
  */
 #define FONT_BASE      0
 #define UI_BASE        64
@@ -94,14 +93,11 @@ void gfx_car_show(uint8_t ride, uint8_t x, uint8_t y, uint8_t dir) BANKED;
 void gfx_load_cars(void) BANKED;
 uint8_t ride_color(uint8_t ride) BANKED;
 void gfx_menu_palettes(void) BANKED;
-/* The track screen, the grid and the duel. */
-#define BACKDROP_TILE 16                /* both in VRAM bank 1 */
-#define DUEL_TILE     116
+/* The track screen and the rivals screen. */
+#define BACKDROP_TILE 16                /* VRAM bank 1 */
 void gfx_backdrop(uint8_t track) BANKED;
 void gfx_face(uint8_t rival, uint8_t x, uint8_t y, uint8_t slot) BANKED;   /* slot 0-2 */
 void gfx_accent_palette(void) BANKED;
-void gfx_duel_face(uint8_t rival) BANKED;
-void gfx_duel_over(void) BANKED;        /* gives the borrowed palette back */
 void gfx_load_body(uint8_t slot, uint8_t body) BANKED;
 void gfx_car_palette(uint8_t slot, uint8_t colors) BANKED;
 

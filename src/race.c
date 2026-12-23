@@ -10,7 +10,6 @@
 #include "shop.h"
 #include "story.h"
 #include "screens.h"
-#include "duel.h"
 
 Car cars[MAX_CARS];
 uint16_t cam_x, cam_y;
@@ -36,10 +35,11 @@ static int8_t look_x, look_y;
 static uint8_t end_timer;
 static uint8_t race_song;
 static uint8_t dare_told;
-static uint8_t duel_due;         /* a duel to call before the next step */
+static uint8_t message_pal;      /* the top line holds a message in this color, or 0xFF */
 
 static uint8_t blocked(uint16_t x, uint16_t y);
 
+#define DUEL_SURGE 40             /* steps of turbo for both, as long as one press */
 #define DUEL_CLOSE 80             /* pixels, either way: about as far as you can see */
 
 /* ---------------------------------------------------------------- helpers */
@@ -61,8 +61,18 @@ static void hud_num(uint8_t *row, uint8_t x, uint8_t n, uint8_t width) {
 
 static uint8_t hud_prev0[20], hud_prev1[20];
 
-static void hud_message(const char *s) {
+/* The flames at the end of the status line are gold. A message is all one color. */
+static void hud_colors(uint8_t pal, uint8_t flames) {
+    VBK_REG = 1;
+    fill_win_rect(0, 0, 17, 1, pal);
+    fill_win_rect(17, 0, 3, 1, flames);
+    VBK_REG = 0;
+}
+
+static void hud_say(const char *s, uint8_t pal) {
     uint8_t i;
+    if (message_pal != pal) hud_colors(pal, pal);
+    message_pal = pal;
     for (i = 0; i < 20; i++) hud_row0[i] = 0;
     hud_text(hud_row0, (20 - strlen(s)) >> 1, s);
     msg_timer = 40;
@@ -70,6 +80,8 @@ static void hud_message(const char *s) {
     memcpy(hud_prev0, hud_row0, 20);
     set_win_tiles(0, 0, 20, 1, hud_row0);
 }
+
+static void hud_message(const char *s) { hud_say(s, PAL_UI); }
 
 static void hud_put(uint8_t row, uint8_t *buf, uint8_t *prev) {
     if (!memcmp(buf, prev, 20)) return;
@@ -112,6 +124,7 @@ static void hud_draw(uint8_t row) {
         hud_text(hud_row0, 13, "D");
         hud_num(hud_row0, 14, p->ammo[REAR], 1);
         for (i = 0; i < race_heat; i++) hud_row0[17 + i] = UI_HEAT;
+        if (message_pal != NO_ITEM) { hud_colors(PAL_UI, PAL_PIT); message_pal = NO_ITEM; }
         hud_put(0, hud_row0, hud_prev0);
         return;
     }
@@ -150,9 +163,10 @@ static void hud_init(void) {
     last_armor = 255;
     for (i = 0; i < 20; i++) hud_row0[i] = hud_row1[i] = hud_prev0[i] = hud_prev1[i] = 0;
     VBK_REG = 1;
-    fill_win_rect(0, 0, 20, 2, PAL_UI);
-    fill_win_rect(17, 0, 3, 1, PAL_PIT);
+    fill_win_rect(0, 1, 20, 1, PAL_UI);
     VBK_REG = 0;
+    hud_colors(PAL_UI, PAL_PIT);
+    message_pal = NO_ITEM;
     fill_win_rect(0, 0, 20, 2, 0);
     move_win(7, 128);
     SHOW_WIN;
@@ -291,17 +305,30 @@ static uint16_t wp_dist(uint8_t i) {
 }
 
 /* You start the last lap. If you are in the top two and the other one is right
-   there on the screen, you both get faster and it is between you. */
+   there on the screen, you both surge and it is between you. The race never stops. */
 static void find_duel(void) {
     uint8_t i, foe = 0, ahead = 0;
+    char m[21] = "DUEL VS ";
     for (i = 1; i < 4; i++)
         if (cars[i].passed > cars[PLAYER].passed) { foe = i; ahead++; }
     if (ahead > 1) return;
     if (!ahead)                 /* you lead: the best of the rest */
         for (i = 1; i < 4; i++)
             if (!foe || cars[i].place < cars[foe].place) foe = i;
-    if (cars[foe].state == CS_RACING && (uint16_t)(cars[foe].px - cars[PLAYER].px + DUEL_CLOSE) < 2 * DUEL_CLOSE &&
-        (uint16_t)(cars[foe].py - cars[PLAYER].py + DUEL_CLOSE) < 2 * DUEL_CLOSE) duel_due = foe;
+    if (cars[foe].state != CS_RACING || (uint16_t)(cars[foe].px - cars[PLAYER].px + DUEL_CLOSE) >= 2 * DUEL_CLOSE ||
+        (uint16_t)(cars[foe].py - cars[PLAYER].py + DUEL_CLOSE) >= 2 * DUEL_CLOSE) return;
+    race_duel = foe;
+    cars[PLAYER].top += DUEL_SPEED;
+    cars[PLAYER].base_top += DUEL_SPEED;
+    cars[foe].base_top += DUEL_SPEED;
+    cars[PLAYER].boost_t = cars[foe].boost_t = DUEL_SURGE;
+    rival_name(race_rival[foe - 1], m + 8);
+    i = strlen(m);
+    m[i] = '!';
+    m[i + 1] = 0;
+    hud_say(m, PAL_PIT);
+    msg_timer = 60;
+    sfx(SFX_GO);
 }
 
 static void lap_done(void) {
@@ -807,7 +834,7 @@ static uint8_t prof_f, prof_ly;
 #endif
 
 void race_run(uint8_t track) BANKED {
-    uint8_t i, rivals_done, tick, step, pressed;
+    uint8_t i, rivals_done, tick, step, pressed, late = 0;
     uint8_t district = TRACK_ID(track) >> 1;
     Car *p = &cars[PLAYER];
     Car *c;
@@ -838,7 +865,7 @@ void race_run(uint8_t track) BANKED {
     race_kills = race_wrecked = race_enforcer_down = race_retired = 0;
     race_bounty = race_damage = 0;
     race_slides = race_fired = race_turbo = race_trailed = 0;
-    race_duel = duel_due = 0;
+    race_duel = turbo_ask = 0;
     dare_told = !IS_DARE(run.bet);
     race_best_lap = 0;
     update_places();
@@ -865,7 +892,8 @@ void race_run(uint8_t track) BANKED {
     for (;;) {
         PM(7);
         /* fixed 30 steps per second; game logic counts steps in frame_count */
-        pressed = 0;
+        pressed = late;
+        late = 0;
         while ((uint8_t)((uint8_t)sys_time - tick) < 2) {
             frame();
             pressed |= joy_pressed;
@@ -879,7 +907,7 @@ void race_run(uint8_t track) BANKED {
         frame_count = ++step;
         PM(0);
         if (!(frame_count & 7)) gfx_race_anim(frame_count >> 3, siren);
-        if (hitstop) { hitstop--; continue; }
+        if (hitstop) { hitstop--; late = pressed; continue; }  /* a tap in a freeze still counts */
 
         /* input */
         if (p->state == CS_FINISHED) {
@@ -945,15 +973,6 @@ void race_run(uint8_t track) BANKED {
         collide_cars();
         sync_pixels();
         for (i = 0; i < MAX_CARS; i++) check_progress(i);
-        if (duel_due) {
-            race_duel = duel_due;
-            duel_due = 0;
-            p->top += DUEL_SPEED;
-            p->base_top += DUEL_SPEED;
-            cars[race_duel].base_top += DUEL_SPEED;
-            duel_call(race_rival[race_duel - 1]);
-            tick = (uint8_t)sys_time;           /* the clock stood still */
-        }
         PM(3);
         update_camera();
         PM(6);

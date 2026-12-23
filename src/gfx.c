@@ -27,12 +27,6 @@
 #include "portrait_jinx.h"
 #include "portrait_kage.h"
 #include "portrait_blitz.h"
-#include "duel_sable.h"
-#include "duel_razor.h"
-#include "duel_jinx.h"
-#include "duel_kage.h"
-#include "duel_blitz.h"
-#include "duel_zero.h"
 #include "backdrop_harbor_loop.h"
 #include "backdrop_container_maze.h"
 #include "backdrop_lantern_alley.h"
@@ -304,31 +298,4 @@ void gfx_face(uint8_t rival, uint8_t x, uint8_t y, uint8_t slot) BANKED {
 void gfx_accent_palette(void) BANKED {
     static const palette_color_t accent[4] = { NIGHT, RGB8(88,64,32), RGB8(216,56,56), SHINE };
     set_bkg_palette(PAL_PORTRAIT, 1, accent);
-}
-
-#define LOAD_DUEL(name) \
-    load_tiles_banked(BANK(name), name##_tiles, DUEL_TILE, 36); \
-    picture_palette(PAL_SLUDGE, BANK(name), name##_palettes)
-
-/* Rows 2 to 7 of the window, under the status bar. A race has one palette to
-   lend, so these faces have four colors. */
-void gfx_duel_face(uint8_t rival) BANKED {
-    uint8_t map[36], i;
-    VBK_REG = 1;
-    switch (rival) {
-    case RIVAL_SABLE: LOAD_DUEL(duel_sable); break;
-    case RIVAL_RAZOR: LOAD_DUEL(duel_razor); break;
-    case RIVAL_JINX:  LOAD_DUEL(duel_jinx); break;
-    case RIVAL_KAGE:  LOAD_DUEL(duel_kage); break;
-    case RIVAL_BLITZ: LOAD_DUEL(duel_blitz); break;
-    default:          LOAD_DUEL(duel_zero); break;
-    }
-    fill_win_rect(0, 2, 6, 6, 0x08 | PAL_SLUDGE);
-    VBK_REG = 0;
-    for (i = 0; i < 36; i++) map[i] = DUEL_TILE + i;
-    set_win_tiles(0, 2, 6, 6, map);
-}
-
-void gfx_duel_over(void) BANKED {
-    street_palette(PAL_SLUDGE, BANK(tracktiles), tracktiles_palettes + 4);
 }

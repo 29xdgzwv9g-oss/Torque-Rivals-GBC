@@ -35,8 +35,9 @@ rivals on the grid each dare you to do something hard. One puts up Cred, the
 other a rare or risky part. Nothing is paid up front: fail and you lose 30 Cred,
 or 60 if a part was on the line. A dare lasts one race start and is settled even
 if you miss the goal. You can say no, and there are no dares while a bet from
-the story is on. A part you win waits in the next garage for free. Take it there
-or it's gone.
+the story is on. A part you win goes on the car at once. If
+all three slots are full it waits in the next garage for free, and you choose
+what comes off before you drive away. It is yours for the season.
 
 | Dare | Who likes it | Cred |
 | --- | --- | --- |
@@ -50,13 +51,18 @@ or it's gone.
 
 **Before each race** you see two screens. The first is the track: its name, a
 view of the place, and a map with your car's dot running it the way you will
-drive. The second is who you race: three faces, their weapons, and your goal.
+drive. The second is who you race: three faces, their weapons in words, and Sable's
+heart.
 
 **Duels.** Start the last lap in the top two with the other one on your screen,
-and the race stops for a moment while they call you out. Then you both get
-faster, and that rival stops easing off for you. Finish ahead of them for 100
-Cred. Losing costs nothing. The self-driving car gets into one about every
-third or fourth race.
+and it's a duel. The race never stops: their name flashes up in gold, both cars
+surge, and both stay faster to the flag. That rival also stops easing off for
+you. Finish ahead of them for 100 Cred. Losing costs nothing.
+
+**Boosts always answer.** Turbo and slide boosts work while you are shocked, and
+end the shock. Boosts add up instead of blocking each other. In a spin, in
+sludge, or in the split-second freeze of a hit, a tap on turbo is remembered and
+fires as soon as it can.
 
 **Leaving.** Select on My Car goes to the title screen, from the garage or
 before a race. The season is saved, and so is the garage shelf. Leaving during
