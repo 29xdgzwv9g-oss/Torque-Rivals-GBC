@@ -166,7 +166,7 @@ void gfx_load_race(uint8_t district) BANKED {
     uint8_t i;
     load_sprite_cells(BANK(sprites), sprites_tiles, SPR_BASE, 8, 8);
     load_sprite_cells(BANK(sprites), sprites_tiles + 32 * 16, PORTRAIT_BASE, 4, 8);
-    load_sprite_cells(BANK(tracktiles), tracktiles_tiles, TRACK_BASE + 16 * 4, 8, 8);
+    load_sprite_cells(BANK(tracktiles), tracktiles_tiles, (uint8_t)(TRACK_BASE + 16 * 4), 8, 8);
     set_bkg_palette(0, 1, menu_pals);
     switch (district) {
     case 0:  LOAD_DISTRICT(district_docks); break;
