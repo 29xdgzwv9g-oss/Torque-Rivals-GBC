@@ -5,7 +5,6 @@
 
 <section class="p dark" style="padding:0">
   {{img:cover|91}}
-  <div style="position:absolute;top:17mm;left:0;right:0">{{img:logo|72}}</div>
   <div style="position:absolute;left:0;right:0;bottom:-1mm;height:24mm;background:#081020"></div>
   <div style="position:absolute;bottom:14.5mm;left:0;right:0">{{px:DRIVER'S MANUAL|#e8b858|2.6}}</div>
   <div style="position:absolute;bottom:8.5mm;left:0;right:0;text-align:center;font:600 7.5pt BarlowC;color:#90c0e0">For Game Boy Color only</div>
@@ -24,6 +23,7 @@
   </table>
   <h3>Saving</h3>
   <p>The game saves by itself between races. Switch off in the middle of a race and you start that race again.</p>
+  <p>To stop for the night, press Select while looking at your car.</p>
   <h3>In this book</h3>
   <table>
     <tr><td>Controls</td><td class="r">6</td><td style="padding-left:4mm"><b>The season</b></td><td class="r">14</td></tr>
@@ -54,10 +54,10 @@
 
 <section class="p">
   <header>{{px:THE COMPETITION|#e8b858|3.2}}</header>
-  <div class="car">{{img:c_razor|14}}<div><h3 style="margin-top:0">Razor</h3><p>Blaster and mines. Hits your car as well as shooting it.</p></div></div>
-  <div class="car">{{img:c_jinx|14}}<div><h3 style="margin-top:0">Jinx</h3><p>Blaster and oil. Likes long odds and will dare you to beat them.</p></div></div>
-  <div class="car">{{img:c_kage|14}}<div><h3 style="margin-top:0">Kage</h3><p>Rail gun and mines. The thinnest armor on the grid, so shoot back.</p></div></div>
-  <div class="car">{{img:c_blitz|14}}<div><h3 style="margin-top:0">Blitz</h3><p>Blaster and EMP. Wants to lead every lap, and thinks you can't.</p></div></div>
+  <div class="car">{{img:p_razor|14}}<div><h3 style="margin-top:0">Razor</h3><p>Blaster and mines. Hits your car as well as shooting it.</p></div></div>
+  <div class="car">{{img:p_jinx|14}}<div><h3 style="margin-top:0">Jinx</h3><p>Blaster and oil. Likes long odds and will dare you to beat them.</p></div></div>
+  <div class="car">{{img:p_kage|14}}<div><h3 style="margin-top:0">Kage</h3><p>Rail gun and mines. The thinnest armor on the grid, so shoot back.</p></div></div>
+  <div class="car">{{img:p_blitz|14}}<div><h3 style="margin-top:0">Blitz</h3><p>Blaster and EMP. Wants to lead every lap, and thinks you can't.</p></div></div>
   <div class="car">{{img:c_enforcer|14}}<div><h3 style="margin-top:0">The Enforcer</h3><p>Not a racer. He comes for drivers who wreck too many cars. See page 9.</p></div></div>
   <p>Rivals get faster and tougher after every race. In races 8 and 9 you face Zero's own crew, who are faster again.</p>
   <footer>5</footer>
@@ -74,7 +74,7 @@
     <tr><td>Up</td><td>Turbo, when <b>T</b> is gold</td><td>Move</td></tr>
     <tr><td>Down</td><td>Drop your trap</td><td>Move</td></tr>
     <tr><td>Start</td><td>Pause and see your car</td><td>Confirm</td></tr>
-    <tr><td>Select</td><td>Retire, while paused</td><td></td></tr>
+    <tr><td>Select</td><td>Give up, while paused</td><td>To title, from My Car</td></tr>
   </table>
   <footer>6</footer>
 </section>
@@ -122,7 +122,9 @@
   <p>Drop them for whoever is behind you. Your shots set off mines and burn away oil, so shooting at the leader clears your road too.</p>
   <h3>Wrecks and flames</h3>
   <p>Each car you wreck fills your turbo, pays {{pay.wreck}} Cred and adds a flame. At {{ai.heat_limit}} flames, the Enforcer arrives.</p>
-  <div class="car" style="margin-top:3.5mm;background:#e6edf4;padding:2.5mm;border-radius:1mm;margin-bottom:0">{{img:c_enforcer|14}}<div>
+  <h3>Last-lap duels</h3>
+  <p>Start the last lap in the top two with the other car in sight, and that rival may call you out. You both get faster. Finish ahead of them for {{duel.pay}} Cred. Losing costs nothing.</p>
+  <div class="car" style="margin-top:2.5mm;background:#e6edf4;padding:2mm;border-radius:1mm;margin-bottom:0">{{img:c_enforcer|14}}<div>
   <h3 style="margin-top:0">Surviving the Enforcer</h3>
   <p>He drops in behind you. His siren flashes before he fires, so swerve when you see it. He never turns around: get behind him and he can't touch you. Outrun him and he gives up. Wreck him for {{pay.enforcer}} Cred.</p></div></div>
   <footer>9</footer>
@@ -174,7 +176,7 @@
     <tr><td>EMP</td><td>A ring that hurts and slows every car it touches.</td></tr>
   </table>
   <h3>Every night is different</h3>
-  <p>The screen before each race tells you what to expect.</p>
+  <p>Two screens come before each race: the course, then your rivals.</p>
   <table>
     <tr><td>Rain</td><td>Less grip. Turn early.</td></tr>
     <tr><td>Shock traps</td><td>More live wires on the road.</td></tr>
@@ -196,13 +198,14 @@
     <tr><td>10</td><td>Zero</td><td>Win</td></tr>
   </table>
   <h3>Three strikes</h3>
-  <p>Miss the goal and you take a strike, then run the same race again. You keep the Cred you earned, so visit the garage first. Three strikes and the season is over.</p>
+  <p>Miss the goal and you take a strike, then run the same race again. You keep the Cred you earned, so visit the garage first. Three strikes and the season is over. Giving up in the middle of a race counts as a strike.</p>
   <p>Finishing races 3 and 6 takes a strike off. Reach Zero and they are all wiped clean.</p>
   <h3>Prize money</h3>
   <table>
     <tr><td>First</td><td class="r">{{pay.first}} Cred</td><td style="padding-left:5mm"><b>Third</b></td><td class="r">{{pay.third}} Cred</td></tr>
     <tr><td>Second</td><td class="r">{{pay.second}} Cred</td><td style="padding-left:5mm"><b>Each wreck</b></td><td class="r">{{pay.wreck}} Cred</td></tr>
   </table>
+  <p style="margin-top:1.5mm">Reaching the goal pays {{pay.act}} Cred extra in races 4 to 6, and {{pay.act3}} in races 7 to 9.</p>
   <footer>14</footer>
 </section>
 

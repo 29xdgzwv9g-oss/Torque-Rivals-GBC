@@ -39,32 +39,41 @@ LETTER, TABLOID = (279.4, 215.9), (431.8, 279.4)
 
 NIGHT, DEEP, SLATE, ICE, GOLD = "#081020", "#283850", "#486080", "#d8f0ff", "#e8b858"
 CYAN, CORAL = "#40d0d8", "#ff4840"
-ROAD = (NIGHT, DEEP, "#587088", ICE)
+# Body colors from car_colors in src/gfx.c, and each car's row in res/cars.png.
 CARS = dict(vance=(NIGHT, "#f85030", "#ffe088"), sable=(NIGHT, "#40c8f8", ICE), volt=(NIGHT, "#d058e8", "#ffd8f8"),
             razor=("#0f0f19", "#9696aa", "#ffffff"), jinx=("#140028", "#823cff", "#e6d2ff"),
             kage=("#000000", "#3c3c46", "#ff2828"), blitz=("#000028", "#285aff", "#c8dcff"),
             zero=("#1e001e", "#f0f0fa", "#ff3ca0"), enforcer=("#000019", "#1e2d64", "#ff3232"),
             brute=("#101808", "#688838", "#e8d878"), stiletto=("#281000", "#ffd028", "#ffffe8"))
-FACES = dict(vance=("#c84830", "#ffd098"), sable=(GOLD, ICE), zero=(ICE, GOLD), hex=("#d068d8", ICE))
+CAR_ROW = dict(vance=0, kage=0, brute=1, razor=1, stiletto=2, sable=2, blitz=2, volt=3, jinx=3, enforcer=4, zero=5)
+FACES = "vance", "sable", "zero", "hex", "razor", "jinx", "kage", "blitz"
 
 
 # ---------------------------------------------------------------- game art
-def art(name, colors, cell=None, size=16):
-    """A res/ image in the given four colors (None is transparent), or one cell of it."""
+def art(name, box=None, clear=False, paint=None):
+    """Art from res/ in its own colors, whole or cropped to box = (x, y, w, h).
+
+    `clear` makes the first color of every set transparent, as on a sprite, and
+    `paint` replaces the other three."""
     im = Image.open(ROOT / f"res/{name}.png")
-    if cell is not None:
-        cols = im.width // size
-        x, y = cell % cols * size, cell // cols * size
-        im = im.crop((x, y, x + size, y + size))
-    out = Image.new("RGBA", im.size)
-    rgba = [ImageColor.getrgb(c) + (255,) if c else (0, 0, 0, 0) for c in colors]
-    out.putdata([rgba[p] for p in im.tobytes()])
+    if box:
+        x, y, w, h = box
+        im = im.crop((x, y, x + w, y + h))
+    out = im.convert("RGBA")
+    if clear or paint:
+        colors = [ImageColor.getrgb(c) + (255,) for c in paint or ()]
+        out.putdata([(0, 0, 0, 0) if n % 4 == 0 else colors[n % 4 - 1] if paint else rgba
+                     for n, rgba in zip(im.tobytes(), out.get_flattened_data())])
     return out
 
 
-def car(who, cell=4):
-    heavy = 5 if who in ("enforcer", "brute") else 0
-    return art("sprites", (None, *CARS[who]), cell + heavy)
+def tile(n):
+    return art("tracktiles", (n * 16, 0, 16, 16))
+
+
+def car(who, turn=4):
+    """turn 0 faces up, 4 faces right."""
+    return art("cars", (turn * 16, CAR_ROW[who] * 16, 16, 16), paint=CARS[who])
 
 
 def data_uri(im, scale=8):
@@ -73,41 +82,22 @@ def data_uri(im, scale=8):
     return "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode()
 
 
-def scene(w, h, cars, fade=0):
-    """A street seen from above, heading up the page, built from the game's own tiles."""
-    walls = (NIGHT, "#282040", "#806898", GOLD)
-    neon = (NIGHT, "#185868", CYAN, ICE)
-    im = Image.new("RGBA", (w, h), NIGHT)
-    left = (w % 32) // 2 - 16
-    cols = range(left, w, 16)
-    n = len(cols)
-    edge = 2 if n < 14 else 3
-    for i, x in enumerate(cols):
-        for j, y in enumerate(range(h - 16, -16, -16)):
-            side = min(i, n - 1 - i)
-            if side < edge:
-                tile, pal = (3 if (i * 5 + j * 3) % 7 < 2 else 2), walls
-            elif side == edge:
-                tile, pal = 4, neon
-            elif j == 1:
-                tile, pal = 8, (NIGHT, SLATE, "#a0c0d0", "#ffffff")
-            elif j in (6, 10) and side == n // 2 - 1:
-                tile, pal = 5, neon
-            else:
-                tile, pal = (1 if (i * 7 + j * 11) % 19 == 0 else 0), ROAD
-            t = art("tracktiles", pal, tile)
-            im.paste(t, (x, y))
-    for who, x, y, cell in cars:
-        c = car(who, cell).resize((32, 32), Image.NEAREST)
-        im.alpha_composite(c, (int(x * w) - 16, int(y * h) - 16))
-    if fade:                                # dither the top to night, for the logo
-        bayer = (0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5)
-        px, night = im.load(), ImageColor.getrgb(NIGHT) + (255,)
-        solid, end = fade * h * 0.72, fade * h
-        for y in range(int(end)):
-            for x in range(w):
-                if (y // 2 * 2 - solid) / (end - solid) * 16 <= bayer[(y // 2 % 4) * 4 + x // 2 % 4]:
-                    px[x, y] = night
+def scene(h, cars):
+    """The title picture above a street in Zero's district, 160 pixels wide like the game's screen."""
+    im = Image.new("RGBA", (160, h), NIGHT)
+    road, manhole = (art("districts/zero", (x, 0, 16, 16)) for x in (0, 16))
+    towers = [art("districts/zero", (x, 0, 32, 32)) for x in (64, 96)]
+    for j, y in enumerate(range(h - 32, -32, -32)):
+        for side, x in enumerate((-8, 136)):
+            im.paste(towers[(j + side) % 2], (x, y))
+    for j, y in enumerate(range(h - 16, -16, -16)):
+        for x in (24, 120):
+            im.paste(tile(0), (x, y))
+        for i, x in enumerate(range(40, 120, 16)):
+            im.paste(tile(4) if j == 1 else tile(1) if j == 4 and i == 2 else
+                     manhole if (i * 7 + j * 11) % 19 == 5 else road, (x, y))
+    for who, x, y, turn in cars:
+        im.alpha_composite(car(who, turn), (x, h - y))
     return im
 
 
@@ -142,8 +132,8 @@ def screenshots():
         shots[name] = g.pb.screen.image.convert("RGB").copy()
 
     with resume(race=3, hearts=3, twist=[0, 1, 2, 4, 1, 2, 3, 4, 1, 0]) as g:
-        snap(g, "brief4")
-        g.press("a")
+        while "DARES" not in g.text(0):
+            g.press("a")
         snap(g, "dare")
         g.press("a")
         for _ in range(200):
@@ -174,25 +164,21 @@ def screenshots():
 
 def images():
     im = screenshots()
-    im["cover"] = scene(182, 242, [("vance", .37, .62, 0), ("sable", .63, .56, 0), ("razor", .60, .76, 0)], .45)
-    im["back"] = scene(182, 242, [("enforcer", .5, .36, 0)])
-    dark = Image.new("RGBA", im["back"].size, NIGHT)
-    im["back"].paste(dark.crop((0, 140, 182, 242)), (0, 140))
-    im["front"] = scene(262, 262, [("vance", .40, .73, 0), ("sable", .61, .68, 0), ("zero", .50, .585, 0),
-                                   ("jinx", .64, .84, 0), ("razor", .35, .86, 0)], .52)
-    im["logo"] = art("title", (None, SLATE, GOLD, ICE))
-    for who, (hair, skin) in FACES.items():
-        im["p_" + who] = art("portraits/" + who, (SLATE, NIGHT, hair, skin))
+    title = art("title")
+    placed = dict(cover=(213, 14, 0), front=(160, 9, 42))   # height, title's top edge, how far the cars drop
+    for name, (h, top, drop) in placed.items():
+        im[name] = scene(h, [("zero", 72, 128 - drop, 0), ("vance", 52, 104 - drop, 0), ("sable", 92, 110 - drop, 0),
+                             ("jinx", 100, 68 - drop, 0), ("razor", 58, 62 - drop, 0)])
+        im[name].paste(title.crop((0, 0, 160, 1)).resize((160, top)), (0, 0))
+        im[name].paste(title, (0, top))
+    im["back"] = scene(213, [("enforcer", 72, 150, 0)])
+    im["back"].paste(NIGHT, (0, 123, 160, 213))
+    for who in FACES:
+        im["p_" + who] = art("portraits/" + who)
     for who in CARS:
         im["c_" + who] = car(who)
-    neon = (NIGHT, "#185868", CYAN, ICE)
-    im["t_boost"] = art("tracktiles", neon, 5)
-    im["t_sludge"] = art("tracktiles", (NIGHT, "#305840", "#78b048", "#d8f880"), 6)
-    im["t_hazard"] = art("tracktiles", (NIGHT, "#681830", CORAL, "#ffe8b8"), 7)
-    im["t_pit"] = art("tracktiles", (NIGHT, "#584020", GOLD, "#ffd880"), 15)
-    crate = Image.new("RGBA", (16, 16), DEEP)
-    crate.alpha_composite(art("sprites", (None, "#001e3c", "#00beff", "#ffffff"), 13).crop((8, 0, 16, 16)), (4, 0))
-    im["t_crate"] = crate
+    im.update(t_boost=tile(1), t_sludge=tile(2), t_hazard=tile(3), t_pit=tile(7), t_crate=tile(6))
+    im["t_crate"].alpha_composite(art("sprites", (56, 0, 8, 16), clear=True), (4, 0))
     return im
 
 
@@ -231,7 +217,7 @@ def controls():
 <text x="44.4" y="18.1" text-anchor="middle" font-size="3.2" font-weight="700">B</text>
 <rect x="29.5" y="29" width="6" height="2" rx="1" fill="{ICE}"/><rect x="38.5" y="29" width="6" height="2" rx="1" fill="{ICE}"/>
 {line("M27.5 10.5V5H15")}{line("M22 16H15")}{line("M27.5 21.5V26H15")}{line("M55 13H60")}{line("M44.4 20V24H60")}{line("M32.5 31V34.5H15")}{line("M41.5 31V34.5H60")}
-{label(14, 4.6, "Up", "Turbo", "end")}{label(14, 15, "Left, Right", "Steer", "end")}{label(14, 25, "Down", "Drop trap", "end")}{label(14, 33.6, "Select", "Retire", "end")}
+{label(14, 4.6, "Up", "Turbo", "end")}{label(14, 15, "Left, Right", "Steer", "end")}{label(14, 25, "Down", "Drop trap", "end")}{label(14, 33.6, "Select", "Give up", "end")}
 {label(61, 12, "A", "Gas")}{label(61, 23, "B", "Fire")}{label(61, 33.6, "Start", "Pause")}</svg>'''
 
 
@@ -476,6 +462,7 @@ def box(balance, im):
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     balance = json.loads((ROOT / "data/balance.json").read_text())
+    balance["pay"]["act3"] = 2 * balance["pay"]["act"]
     load_tracks()
     im = images()
     n = manual(balance, im)
