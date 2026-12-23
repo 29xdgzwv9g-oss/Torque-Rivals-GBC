@@ -39,8 +39,12 @@ def new_game():
         g.press("a")
         while "SABLE" in g.text(1) or "STATIC" in g.text(1):
             g.press("a")
+            g.tick(60)
+        g.to_track()
+        g.expect("1/10", 9)
+        g.expect("TOP 3", 11)
+        g.to_grid()
         g.expect("ACT 1", 0)
-        g.expect("HARBOR LOOP", 3)
         assert g.run("ride") == BRUTE
         a = SYM["_run"] + RUN["track"]
         tracks, twists = list(g.mem[a:a + 10]), list(g.mem[a + 10:a + 20])
@@ -52,7 +56,7 @@ def new_game():
         g.press("b")
         g.expect("MISSILE", 1)
         g.press("b")
-        g.expect("FINISH TOP 3", 6)
+        g.expect("FINISH TOP 3", 11)
 
 
 def loop():
@@ -76,7 +80,8 @@ def loop():
         g.expect("GARAGE", 0)
         assert g.run("race") == 1
     with resume(race=6, cred=[0, 0]) as g:      # act three wants the top two
-        g.expect("FINISH TOP 2", 6)
+        g.to_grid()
+        g.expect("FINISH TOP 2", 11)
         g.start_race()
         g.mem[SYM["_race_bounty"]] = 40
         g.finish(3, 2)
@@ -87,16 +92,18 @@ def loop():
         g.expect("RACE AGAIN", 13)
         leave(g)
         assert g.run("race") == 6 and g.run("retries") == 1
+        g.to_grid()
         g.expect("STRIKES", 1)
 
 
 def strikes():
     """The third missed goal ends the season; acts clear one, Zero clears all."""
     def marks(g, y):
-        return [t == 71 for t in g.mem[0, 0x9800 + y * 32 + 17:0x9800 + y * 32 + 20]].count(True)
+        return [t == 71 for t in g.mem[0, 0x9800 + y * 32:0x9800 + y * 32 + 20]].count(True)
     for race, before, label, after in ((2, 2, "-1 STRIKE", 1), (5, 1, "-1 STRIKE", 0),
                                        (8, 2, "STRIKES WIPED", 0), (3, 2, "", 2), (2, 0, "", 0)):
         with resume(race=race, strikes=before) as g:
+            g.to_grid()
             assert marks(g, 1) == before
             g.start_race()
             g.finish(1)
@@ -140,7 +147,7 @@ def leave(g):
     while g.mem[0, 0x9800 + 13 * 32] != CURSOR:
         g.press("up")
     g.press("a")
-    g.expect("A:RACE!", 17)
+    g.to_track()
 
 
 def tunes(g):
@@ -247,23 +254,30 @@ def story():
             g.press("a")
             g.expect(line)
     with resume(race=9, hearts=3) as g:
+        g.to_grid()
         g.expect("FINAL: ZERO", 0)
         g.expect("WON'T SHOOT")
     with resume(race=1, hearts=2) as g:
-        g.expect("MISSILE+OIL")
+        g.to_grid()
+        g.mem[0xFF68] = 7 * 8 + 6               # six face palettes leave the gold text alone
+        assert g.mem[0xFF69] == 0x7F
+        for i in range(3):                      # a name and two weapons under each face
+            assert [g.mem[1, 0x9800 + 9 * 32 + i * 7 + x] & 8 for x in (1, 4)] == [8, 8]
     for race in range(10):                      # hearts always; the crew only in races 8 and 9
         with resume(race=race, hearts=4) as g:
-            hearts = list(g.mem[0, 0x9800 + 2 * 32 + 14:0x9800 + 2 * 32 + 20])
+            g.to_grid()
+            hearts = list(g.mem[0, 0x9800 + 32 + 14:0x9800 + 32 + 20])
             assert hearts == [HEART] * 4 + [HEART_EMPTY] * 2, race
             crew = race in (7, 8)
-            assert ("ZERO'S CREW: FASTER" in g.text(7)) == crew
-            assert ("SABLE: AT ZERO POINT" in g.text(11)) == crew
+            assert ("ZERO'S CREW: FASTER" in g.screen()) == crew
+            assert ("SABLE: AT ZERO POINT" in g.screen()) == crew
 
 
 def bets():
     """Beat Sable, wreck two cars, and Hex's job pay out only when earned."""
     with resume(race=1, hearts=1, bet=1) as g:
-        g.expect("BET: BEAT SABLE", 12)
+        g.to_grid()
+        g.expect("BET: BEAT SABLE")
         g.start_race()
         g.finish(1)
         g.expect("BET WON", 13)
@@ -281,7 +295,8 @@ def bets():
             assert g.run("hearts") == hearts
     for place, cars in ((3, 7), (2, 15)):
         with resume(race=4, bet=3) as g:
-            g.expect("GET VOLT", 12)
+            g.to_grid()
+            g.expect("GET VOLT")
             g.start_race()
             assert g.car(ENF, "state") == RACING
             g.finish(place)
@@ -313,6 +328,7 @@ def dares():
             kills = road.get("race_kills", 0)
             g.finish(place, kills)
             paid = [PAY["first"], PAY["second"], PAY["third"], 0][place - 1]
+            paid += PAY["act"] if place < 4 else 0      # race 4 opens act two
             assert g.run("cred") == 200 + paid + (pays[bet] if won else -DARE["lose"]), (bet, road, place)
             g.expect("DARE WON" if won else "DARE LOST", 14)
             assert not g.run("bet")             # settled even when the race is lost
@@ -341,6 +357,7 @@ def dares():
     # No linked slides where the corners are too far apart.
     for seed in range(8):
         with resume(race=3, track=[4] * 10, seed=[seed * 31 + 2, seed]) as g:
+            g.to_grid()
             g.press("a")
             assert "SLIDES" not in g.screen()
     # Offers: two rivals from this grid, two different dares, B goes back to the same ones.
@@ -348,6 +365,7 @@ def dares():
     seen = set()
     for seed in range(10):
         with resume(race=1 + seed % 8, cred=[0, 0], seed=[seed * 23 + 1, seed]) as g:
+            g.to_grid()
             grid = [names[i] for i in g.mem[SYM["_race_rival"]:SYM["_race_rival"] + 3]]
             g.press("a")
             g.expect("ANY DARES?", 0)           # an empty wallet still gets asked
@@ -365,6 +383,7 @@ def dares():
     # None on the first night, against Zero, or on top of a bet from the story.
     for kw in (dict(race=0), dict(race=9), dict(race=2, bet=1)):
         with resume(**kw) as g:
+            g.to_grid()
             g.press("a")
             assert "DARES" not in g.text(0) and not g.run("bet") > 3
     # A part: win it and it waits in the garage for free, through a power cut.
@@ -410,7 +429,8 @@ def endings():
     for hearts, prize, bit, label in ((5, 1, 0, None), (4, 1, 1, "TAILLIGHTS"),
                                       (2, 1, 2, "CROWN OF ASH"), (6, 2, 3, "THE NEW ZERO")):
         with resume(race=9, hearts=hearts, prize=prize) as g:
-            g.expect("FINISH FIRST", 6)
+            g.to_grid()
+            g.expect("FINISH FIRST", 11)
             g.start_race()
             assert 5 in g.mem[SYM["_race_rival"]:SYM["_race_rival"] + 3]
             g.finish(1)
@@ -446,7 +466,8 @@ def plus():
             g.expect("KEEP YOUR CAR", 3)
             g.expect(f"LEVEL {after} OF 3", 13)
             g.press("a")
-            g.expect("HARBOR LOOP REVERSE", 3)
+            g.to_track()
+            g.expect("BACK-", 7)
             assert (g.run("plus"), g.run("ride"), g.run("front"), g.run("cred")) == (after, BRUTE, W_RAIL, 300)
             assert g.mods() == [TWIN, LEECH, 255] and tunes(g) == [4, 3, 2, 1]
             assert not (g.run("race") or g.run("hearts") or g.run("retries") or g.run("prize"))
@@ -518,7 +539,8 @@ def saves():
             assert g.mem[s + run + RUN_SIZE] == STILETTO
             assert bytes(g.mem[0, 0xA000 + slot:0xA000 + slot + len(data)]) == bytes(data)
             g.press("a")
-            g.expect("RACE 7", 2)
+            g.to_track()
+            g.expect("7/10", 9)
             assert [g.run(k) for k in ("retries", "hearts", "cred", "strikes", "won")] == [7, 4, 99, strikes, 0]
             assert g.run("unranked") and not g.run("name") and not g.run("time")
     shelves = []
@@ -559,7 +581,8 @@ def leaderboards():
         g.expect("NEW GAME", 11)
     # A lap record asks for initials; the next one the same season does not.
     with resume(race=1, name=[0] * 3) as g:
-        g.expect("LAP RECORD", 5)
+        g.to_track()
+        g.expect("BEST", 13)
         g.start_race()
         g.finish(1)
         g.expect("LAP RECORD!", 7)
@@ -598,7 +621,7 @@ def leaderboards():
         g.press("a")
         leave(g)
         g.start_race()
-        g.press("start", "select")
+        g.press("start", "select", "down", "a")
         g.tick(30)
         assert g.run("time") == time + g.word(SYM["_race_frames"]) and g.run("dares") == 2
     # Armor you take off counts, and never more than the car had left.
@@ -682,6 +705,58 @@ def leaderboards():
         assert not (g.run("name") or g.run("time") or g.run("dares") or g.run("damage"))
 
 
+def leaving():
+    """SELECT on My Car goes to the title from anywhere, and nothing is lost."""
+    def to_title(g, *keys):
+        g.press(*keys)
+        for _ in range(6):
+            if "CONTINUE" in g.screen():
+                return
+            g.press("a")
+            g.tick(40)
+        g.expect("CONTINUE")
+    for page in (0, 1):
+        with resume(race=3, cred=[200, 0]) as g:
+            g.to_grid() if page else g.to_track()
+            g.press("b", "select")
+            g.expect("LEAVING?", 0)
+            g.press("a")                        # stay
+            g.tick(50)
+            g.expect("A:RACE!" if page else "A:NEXT", 17)
+            g.press("b", "select", "down", "a")
+            g.tick(20)
+            g.expect("CONTINUE")
+            g.press("a")
+            g.start_race()
+            assert g.run("race") == 3 and g.run("cred") == 200 and not g.run("strikes")
+    with resume(step=GARAGE, race=1, cred=[244, 1]) as g:   # what you bought stays bought
+        g.press("a")
+        mods, cred, shelf = g.mods(), g.run("cred"), g.text(3)
+        g.press("b", "select", "down", "a")
+        g.tick(20)
+        g.expect("CONTINUE")
+        g.press("a")
+        g.expect("GARAGE", 0)
+        assert g.mods() == mods and g.run("cred") == cred and g.text(3) == shelf
+        g.expect("SOLD", 2)
+    with resume(race=3) as g:                   # leaving a race costs what giving up does
+        g.start_race()
+        g.press("start", "select", "a")
+        g.tick(20)
+        assert g.sym("hud_split")
+        to_title(g, "start", "select", "down", "down", "a")
+        g.press("a")
+        g.expect("GARAGE", 0)
+        assert g.run("strikes") == 1 and g.run("race") == 3
+    with resume(race=3, strikes=2) as g:        # the last strike still ends the season
+        g.start_race()
+        g.press("start", "select", "down", "down", "a")
+        g.tick(20)
+        g.expect("STRIKE THREE", 13)
+        g.press("a")
+        g.expect("THREE STRIKES")
+
+
 def menu_music():
     """A menu sound borrows one music voice, then gives its note straight back."""
     with Game(battery(step=GARAGE, race=3), sound=True) as g:
@@ -711,8 +786,12 @@ def text_fits():
         twist[race] = race % 6
         with resume(race=race, hearts=3, bet=1 + race % 3, twist=twist, strikes=2,
                     mods=[race, race + 3, race + 6], tune=[6, 6, 6, 6]) as g:
+            clean(g)                            # the track
+            g.to_grid()
             clean(g)
             g.press("b")
+            clean(g)
+            g.press("select")
             clean(g)
     for race, place, bet in ((2, 1, 1), (2, 4, 0), (7, 1, 2), (4, 1, 3), (9, 1, 0)):
         with resume(race=race, bet=bet, strikes=1, twist=[CLEAR, RAIN, BOUNTY, RAIN, BOUNTY] * 2) as g:
@@ -729,6 +808,7 @@ def text_fits():
                 g.press("down")
     for seed in range(16):
         with resume(race=1 + seed % 8, cred=[15, 39], seed=[seed * 13 + 1, seed]) as g:
+            g.to_grid()
             g.press("a")
             for _ in range(3):
                 clean(g)
@@ -755,4 +835,4 @@ def text_fits():
 
 
 if __name__ == "__main__":
-    main([new_game, loop, strikes, garage, levels, story, bets, dares, endings, plus, saves, leaderboards, menu_music, text_fits])
+    main([new_game, loop, strikes, garage, levels, story, bets, dares, endings, plus, saves, leaderboards, leaving, menu_music, text_fits])

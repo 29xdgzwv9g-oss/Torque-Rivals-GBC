@@ -1,91 +1,80 @@
-# Art Spec: replacing the placeholder art
+# Art Spec
 
-All art lives in `res/` as PNG files. `make` converts them with GBDK's `png2asset`,
-so **replacing a PNG with your own drawing (same size, same layout) is all you need to do**.
-No code changes are required.
+All art lives in `res/` as PNG files, and those files are the originals. Open one in
+Aseprite, change it, export it under the same name, and run `make`.
+`tools/check_art.py` looks at every picture first and says what to fix.
 
 ## Rules for every PNG
 
-- **Indexed color with exactly 4 palette entries** (Aseprite: *Sprite > Color Mode > Indexed*,
-  and keep a 4-color palette). LibreSprite works the same way.
-- Index order matters, the colors you see in the file do not. The game assigns the real colors
-  with Game Boy Color palettes in `src/gfx.c`:
+- **Indexed color, same size, same palette order.** In Aseprite: *Sprite > Color Mode > Indexed*.
+- **One set of four per 8x8 square.** The Game Boy draws in 8x8 squares (turn on an 8x8 grid).
+  The palette is made of sets of four: colors 0-3, 4-7, 8-11 and so on. Each square may use
+  only one set. Many sets share a color, such as the dark outline, so a square can look right
+  and still mix sets. `python3 tools/check_art.py --fix` sorts that out without changing how it looks.
+- On cars and effects, the first color of each set is **see-through**.
 
-  | Index | Use |
-  | --- | --- |
-  | 0 | Background. **Transparent** on sprites |
-  | 1 | Dark: outlines, shadows |
-  | 2 | Main color: car body, hair, roof |
-  | 3 | Brightest: highlights, glass, skin, neon |
+### Changing the colors themselves
 
-- Draw on an **8x8 grid**. The Game Boy builds everything from 8x8 tiles.
-- To change *colors*, edit the palette tables in `src/gfx.c` (each color is `RGB8(r, g, b)`).
+In these files, changing a palette color in the PNG changes it in the game: `title.png`,
+`portraits/`, `districts/` (the first two sets) and `tracktiles.png` (the first four sets).
+Everywhere else the PNG only shows typical colors, and the real ones are in `src/gfx.c`.
+Each of red, green and blue has 32 steps, so use multiples of 8.
 
 ## Files
 
-| File | Size | Layout |
-| --- | --- | --- |
-| `res/font.png` | 128x32 | 16x4 grid of 8x8 glyphs, ASCII 32 (space) to 95 (`_`). Text = index 3, shadow = index 1 |
-| `res/ui.png` | 128x8 | 16 UI tiles: bar full, bar empty, box corner (top-left), box top edge, box left edge, cursor, heat flame, X (unused), pip full, pip empty, Cred sign, solid, empty heart, bar half, neon line, heart |
-| `res/icons.png` | 128x8 | 14 part icons: blaster, missile, mines, EMP, oil, rail gun; attack, speed, armor; engine, tires, ammo; restock, next race. Drawn in one color plus a shade (index 3 and 2) |
-| `res/sprites.png` | 128x48 | 8x3 grid of 16x16 cells (see below) |
-| `res/tracktiles.png` | 128x32 | 8x2 grid of 16x16 track metatiles (see below) |
-| `res/title.png` | 160x48 | Title logo. Max 136 unique 8x8 tiles; repeated tiles are free |
-| `res/portraits/*.png` | 48x48 | Active portraits: `vance sable hex static zero` (listed in Makefile) |
-
-### Sprite cells (`res/sprites.png`)
-
-Cells are numbered left to right, top to bottom, 8 per row.
-
-| Cell | Content |
-| --- | --- |
-| 0-4 | Player and rival car (the Brute uses 5-9) facing N, NNE, NE, ENE, E (each 22.5 degrees clockwise). The other 11 directions are made by flipping |
-| 5-9 | Heavy car, same five angles: the Enforcer and the player's Brute |
-| 10, 11 | Explosion frames |
-| 12 | Oil slick |
-| 13 | Left half: mine (8x16). Right half: ammo crate (8x16) |
-| 14 | Left half: blaster shot. Right half: homing missile |
-| 15 | Left half: rail shot. Right half: hit spark |
-| 16 | EMP ring |
-| 17 | Left half: rain streak. Right half: Lucky Strike star |
-| 18–21 | Navigation arrows N, NE, E, SE, S, SW, W, NW in pairs. Each 8×8 arrow sits above 8 transparent rows in an 8×16 sprite. |
-
-Cars point **up** in cell 0. Keep cars inside the 16x16 cell with a 1px margin.
-Rival car colors come from the palette, so one set of car drawings serves every racer.
-
-### Track metatiles (`res/tracktiles.png`)
-
-Each metatile is 16x16 (2x2 tiles). The palette slot is fixed per metatile:
-
-| # | Metatile | Surface | Palette slot |
+| File | Size | Sets | Layout |
 | --- | --- | --- | --- |
-| 0 | Road | road | road |
-| 1 | Road with manhole | road | road |
-| 2 | Rooftop | wall | wall |
-| 3 | Building windows | wall | wall |
-| 4 | Neon barrier | wall | neon |
-| 5 | Boost pad | boost | neon |
-| 6 | Sludge | slow | sludge |
-| 7 | Electric hazard | damage | hazard |
-| 8 | Finish line | road | finish |
-| 9 | Rough grating | a bit slow | sludge |
-| 10 | Crate spot | road | road |
-| 11 | Road with neon stud | road | road |
-| 12 | Water / void | wall | hazard |
-| 13 | Rooftop neon sign | wall | neon |
-| 14 | Planter / tree | wall | sludge |
-| 15 | Service cross and checker strips | pit lane | gold (7) |
+| `title.png` | 160x64 | 4 | The title picture, all 160 squares may differ |
+| `portraits/NAME.png` | 48x48 | 2 | `vance sable sable_warm hex static zero razor jinx kage blitz`. Set 1: backdrop, outline, hair shade, hair. Set 2: hair, outline, skin shade, skin |
+| `districts/NAME.png` | 128x32 | 4 | `docks kabuki skyline undersink zero`: roads and buildings (see below) |
+| `tracktiles.png` | 128x16 | 6 | 8 squares of 16x16 that are the same on every track (see below) |
+| `cars.png` | 80x96 | 6 | One row per car shape, five angles each (see below) |
+| `sprites.png` | 128x32 | 3 | Shots, effects and arrows (see below) |
+| `icons.png` | 128x8 | 1 | 14 part icons: blaster, missile, mines, EMP, oil, rail gun; attack, speed, armor; engine, tires, ammo; restock, next race |
+| `ui.png` | 128x8 | 1 | 16 menu pieces: bar full, bar empty, box corner, box top edge, box left edge, cursor, heat flame, X (unused), pip full, pip empty, Cred sign, solid, empty heart, bar half, neon line, heart |
+| `font.png` | 128x32 | 1 | 64 letters and signs of 8x8, ASCII 32 to 95. Text is color 3, shadow is color 1 |
+| `backdrops/TRACK.png` | 160x56 | 2 | One view per track. The track name is drawn over the top 32 pixels, so keep that part calm |
+| `duel/NAME.png` | 48x48 | 1 | The rivals again in only four colors, for use during a race |
 
-The Dark Deco palette uses midnight grounds, slate architecture, ice type and
-aged gold highlights. Districts vary the wall palette but keep the gameplay
-signals consistent. Gold marks pit service, selections and a ready boost bar.
-In races the HUD borrows palette 7 from the pit, without allocating sprites.
+### Cars (`cars.png`)
 
-### Portraits
+Rows: coupe (Crossfire, Kage), truck (Brute, Razor), wedge (Stiletto, Sable, Blitz),
+hacker car (Volt, Jinx), police car (the Enforcer), Zero's car.
+Columns: facing up, then three steps of 22.5 degrees clockwise, then right. The game flips these
+for the other 11 directions, so keep each car the same on its left and right, with no light from one side.
+Color 1 is outline and tires, 2 the paint, 3 glass and lights. The paint comes from `car_colors` in `src/gfx.c`.
 
-48x48 pixels = 6x6 tiles, **one 4-color palette per portrait**:
-index 0 background, 1 outlines, 2 hair/accent, 3 skin/highlights.
-Anime style reads best with big eyes (index 1 with an index 3 highlight) and bold hair shapes.
+### Effects (`sprites.png`)
+
+Eight boxes of 16x16 on the top row; a pair holds two pictures of 8x16.
+
+| Box | Content |
+| --- | --- |
+| 0, 1 | Explosion frames |
+| 2 | Oil slick |
+| 3 | Mine, ammo crate |
+| 4 | Blaster shot, missile |
+| 5 | Rail shot, hit spark |
+| 6 | EMP ring |
+| 7 | Rain streak, Lucky Strike star |
+
+Below them, eight 8x8 arrows: N, NE, E, SE, S, SW, W, NW. Leave the 8 rows under each arrow empty.
+
+### Streets (`districts/` and `tracktiles.png`)
+
+Each box is 16x16. A district file holds, left to right:
+
+| Row | Boxes |
+| --- | --- |
+| Top | Road, manhole, road marking, water or courtyard, tower A (32x32, two boxes wide), tower B (32x32) |
+| Bottom | Neon sign, tree (skyline only), small roof, small roof, lower halves of towers A and B |
+
+The road repeats, so its edges must join up. Keep it quiet: cars and traps have to stand out on it.
+
+`tracktiles.png` holds barrier, boost pad, sludge, electric trap, finish line, rough grating,
+ammo crate spot and pit lane. These never change between districts, so players learn them once.
+On the barrier, boost pad and neon sign, colors 3 and 4 of the set swap back and forth, and on the
+electric trap color 3 blinks. The crate spot and the pit lane take their colors from the road and the menu.
 
 ## Hardware limits to keep in mind
 

@@ -7,6 +7,7 @@
 #include "music.h"
 #include "race.h"
 #include "shop.h"
+#include "save.h"
 #include "screens.h"
 
 static const char * const weapon_names[NUM_WEAPONS] = {
@@ -132,8 +133,8 @@ static void header(const char *s) {
 }
 
 /* Points at one of your mods, on rows from y, and says what it does under
-   the list. Returns the slot on A, or NO_ITEM on B. */
-static uint8_t pick_mod(uint8_t y) {
+   the list. Returns the slot on A, or NO_ITEM on B or any of `keys`. */
+static uint8_t pick_mod(uint8_t y, uint8_t keys) {
     uint8_t slot = 0, count = 0;
     while (count < MAX_MODS && run.mods[count] != NO_ITEM) count++;
     fill_area(0, 14, 20, 1, UI_NEON);
@@ -143,8 +144,8 @@ static uint8_t pick_mod(uint8_t y) {
     screen_on();
     for (;;) {
         if (count) put_tile(0, y + slot, UI_CURSOR);
-        do { frame(); } while (!(joy_pressed & (J_UP | J_DOWN | J_A | J_B | J_START)));
-        if (joy_pressed & (J_B | J_START)) return NO_ITEM;
+        do { frame(); } while (!(joy_pressed & (J_UP | J_DOWN | J_A | J_B | J_START | keys)));
+        if (joy_pressed & (J_B | J_START | keys)) return NO_ITEM;
         if (joy_pressed & J_A) return slot;
         if (!count) continue;
         put_tile(0, y + slot, 0);
@@ -156,12 +157,13 @@ static uint8_t pick_mod(uint8_t y) {
     }
 }
 
-void my_car_screen(void) BANKED {
+uint8_t my_car_screen(void) BANKED {
     header("MY CAR");
     car_sheet(1);
-    print(0, 17, "B:BACK");
-    pick_mod(7);
+    print(0, 17, "B:BACK  SELECT:TITLE");
+    pick_mod(7, J_SELECT);
     sfx(SFX_MOVE);
+    return joy_pressed & J_SELECT ? quit_screen(0) : 0;
 }
 
 /* ---------------------------------------------------------------- the garage */
@@ -311,7 +313,7 @@ static uint8_t swap_slot(uint8_t incoming) {
     attr_rect(0, 6, 20, 1, 6);
     for (i = 0; i < MAX_MODS; i++) mod_row(7 + i, i);
     print(0, 17, "A:SWAP        B:BACK");
-    return pick_mod(7);
+    return pick_mod(7, 0);
 }
 
 /* Returns 0 if the player backed out of a swap. */
@@ -337,7 +339,7 @@ static uint8_t buy(uint8_t row) {
 
 void garage_screen(uint8_t again) BANKED {
     uint8_t sel = 0, old;
-    stock_shelf();
+    if (!shelf_kept(shelf)) stock_shelf();
     music_play(SONG_SHOP);
     draw_shop(sel, again);
     for (;;) {
@@ -352,7 +354,7 @@ void garage_screen(uint8_t again) BANKED {
             sfx(SFX_MOVE);
         } else if (joy_pressed & J_B) {
             sfx(SFX_MOVE);
-            my_car_screen();
+            if (my_car_screen()) { shelf_keep(shelf); return; }
             draw_shop(sel, again);
         } else if (joy_pressed & J_A) {
             if (sel == ROW_RACE) { sfx(SFX_OK); run.won = 0; return; }

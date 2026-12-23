@@ -15,10 +15,18 @@ static uint8_t cam_tx, cam_ty;
 static uint8_t col_buf[32], attr_buf[32];
 
 /* Background palette for each metatile id */
-static const uint8_t mt_pal[16] = {
-    PAL_ROAD, PAL_ROAD, PAL_WALL, PAL_WALL, PAL_NEON, PAL_NEON, PAL_SLUDGE, PAL_HAZARD,
-    PAL_FINISH, PAL_SLUDGE, PAL_ROAD, PAL_ROAD, PAL_HAZARD, PAL_NEON, PAL_SLUDGE, PAL_PIT
+static const uint8_t mt_pal[24] = {
+    PAL_ROAD, PAL_ROAD, PAL_ROAD, PAL_WALL, PAL_WALL, PAL_WALL, PAL_WALL, PAL_WALL,
+    PAL_NEON, PAL_SLUDGE, PAL_WALL, PAL_WALL, PAL_WALL, PAL_WALL, PAL_WALL, PAL_WALL,
+    PAL_NEON, PAL_NEON, PAL_SLUDGE, PAL_HAZARD, PAL_FINISH, PAL_SLUDGE, PAL_ROAD, PAL_PIT
 };
+
+/* Buildings: mostly 32x32 towers, with a few small roofs between them. */
+static uint8_t building(uint8_t x, uint8_t y) {
+    uint8_t block = ((x >> 1) * 3 + (y >> 1) * 5) & 7;
+    if (block >= 6) return ((x ^ y) & 1) ? MT_ROOF : MT_VENT;
+    return (block < 3 ? MT_TOWER_A : MT_TOWER_B) + (x & 1) + ((y & 1) << 3);
+}
 
 void track_name(uint8_t idx, char *out) BANKED {
     if (idx < 5) track_name_a(idx, out);
@@ -41,7 +49,7 @@ static uint8_t parse_cell(uint8_t c, uint8_t x, uint8_t y) {
         return MT_ROAD;
     }
     switch (c) {
-    case '#': return ((x * 7 + y * 3) & 3) ? MT_ROOF : MT_WINDOWS;
+    case '#': return building(x, y);
     case '%': return MT_BARRIER;
     case 'W': return MT_WATER;
     case '$': return MT_SIGN;
@@ -61,10 +69,10 @@ static uint8_t parse_cell(uint8_t c, uint8_t x, uint8_t y) {
         return MT_CRATE;
     case '.':
         if (((x * 5 + y * 11) % 23) == 0) return MT_MANHOLE;
-        if (((x * 3 + y * 7) % 17) == 0) return MT_STUD;
+        if (((x * 3 + y * 7) % 17) == 0) return MT_MARKING;
         return MT_ROAD;
     }
-    return MT_ROOF;
+    return building(x, y);
 }
 
 /* Drive the same map the other way: keep the finish, reverse the gates, and
@@ -95,7 +103,7 @@ static void add_traps(void) {
         if (wp_x[i] == wp_x[j]) x += rng() & 1 ? 1 : -1;
         else y += rng() & 1 ? 1 : -1;
         p = &track_map[track_row[y] + x];
-        if (*p == MT_ROAD || *p == MT_MANHOLE || *p == MT_STUD) *p = MT_HAZARD;
+        if (*p == MT_ROAD || *p == MT_MANHOLE || *p == MT_MARKING) *p = MT_HAZARD;
     }
 }
 

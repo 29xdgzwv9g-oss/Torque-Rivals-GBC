@@ -177,9 +177,27 @@ class Game:
     def resume(self):
         self.press("a")
 
+    def to_track(self):
+        """The track screen takes a moment to draw."""
+        for _ in range(90):
+            if "A:NEXT" in self.text(17):
+                break
+            self.tick(1)
+        self.tick(20)
+        self.expect("A:NEXT", 17)
+
+    def to_grid(self):
+        """From the track screen to the rivals screen, or stay there."""
+        if "A:RACE!" in self.text(17):
+            return
+        self.to_track()
+        self.press("a")
+        self.tick(10)
+        self.expect("A:RACE!", 17)
+
     def start_race(self, go=True, dare=0):
         """From the briefing to GO (or just after the race screen appears)."""
-        self.expect("A:RACE!", 17)
+        self.to_grid()
         self.press("a")
         if "DARES" in self.text(0):
             self.press(*["down"] * dare, "a")
