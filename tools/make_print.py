@@ -125,11 +125,12 @@ def deco(w, h, logo_w, logo_y, horizon, scale):
 
 
 def skirt(w, h):
-    """Bard's table skirt: chevrons at the ends and the logo in the middle, for the narrow panels."""
+    """Bard's table skirt for the narrow panels: chevrons run from both ends right up to the logo."""
     k = h / 2088
     one = lambda x: f"M{x} 0H{x + 530}L{x + 1143} 1044L{x + 530} 2088H{x}L{x + 613} 1044z"
-    path = "".join(one(x) for x in (-613, 533))
     mark, lh = logo(0, 0, h * 1.25)
+    tip = (w - h * 1.25) / 2 / k - 150  # the skirt leaves this gap before the logo, and 1000 between chevrons
+    path = "".join(one(tip - 1143 - 1000 * i) for i in range(int(tip // 1000) + 2))
     mark, _ = logo((w - h * 1.25) / 2, (h - lh) / 2, h * 1.25)
     return (f'<svg viewBox="0 0 {w} {h}" style="display:block;width:{w}mm;height:{h}mm"><rect width="{w}" height="{h}" fill="{NIGHT}"/>'
             f'<g fill="{CYAN}"><path transform="scale({k})" d="{path}"/><path transform="translate({w}) scale({-k} {k})" d="{path}"/></g>{mark}</svg>')
