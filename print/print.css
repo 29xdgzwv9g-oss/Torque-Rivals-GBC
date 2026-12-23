@@ -3,7 +3,9 @@
 @font-face{font-family:Barlow;font-weight:600;src:url(PRINT/fonts/barlow-latin-600-normal.woff2)}
 @font-face{font-family:Barlow;font-weight:700;src:url(PRINT/fonts/barlow-latin-700-normal.woff2)}
 @font-face{font-family:BarlowC;font-weight:600;src:url(PRINT/fonts/barlow-condensed-latin-600-normal.woff2)}
-:root{--night:#081020;--deep:#283850;--slate:#486080;--ice:#d8f0ff;--gold:#e8b858;--coral:#d8402c;--cyan:#40d0d8;--ink:#0c1626}
+@font-face{font-family:Josefin;font-weight:700;src:url(PRINT/fonts/josefin-sans-latin-700-normal.woff2)}
+/* Bard's brand colors, from the Illustrator files */
+:root{--night:#0e222d;--navy:#0e354e;--slate:#355c71;--ice:#a5c8d1;--gold:#c89b44;--cyan:#4fc5d5;--ink:#0e222d}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 body{font:400 7.5pt/9.3pt Barlow;color:var(--ink)}
 svg.px,img{display:block}
@@ -13,11 +15,12 @@ b{font-weight:700}
 .p{position:relative;width:91mm;height:121mm;overflow:hidden;break-after:page;padding:21mm 10mm 13mm;background:#fff}
 .p:last-child{break-after:auto}
 .p.dark{background:var(--night);color:var(--ice)}
-.p>header{position:absolute;left:0;right:0;top:0;height:16.5mm;background:var(--night);padding:8mm 10mm 0}
-.p>header:after{content:"";position:absolute;left:0;right:0;bottom:-1.6mm;height:1.6mm;background:repeating-linear-gradient(90deg,var(--gold) 0 3.2mm,var(--night) 3.2mm 6.4mm)}
+.p>header{position:absolute;left:0;right:0;top:0;height:18mm;background:var(--night);padding:8mm 10mm 0}
+.p>header>svg{position:absolute;left:0;bottom:1mm}
+.head{font-family:Josefin;font-weight:700;text-transform:uppercase;letter-spacing:.05em;line-height:1.15;text-align:center}
 .p>footer{position:absolute;bottom:7.5mm;left:10mm;right:10mm;font:600 7pt BarlowC;color:var(--slate)}
 .p:nth-child(odd)>footer{text-align:right}
-.dark>footer{color:#90c0e0}
+.dark>footer{color:var(--cyan)}
 h3{font:700 8pt/9.5pt Barlow;margin:2.4mm 0 .5mm}
 p+p{margin-top:1.3mm}
 .lead{font-size:8.6pt;line-height:10.8pt}
@@ -34,8 +37,8 @@ td:first-child{font-weight:700;white-space:nowrap}
 .tile{width:7mm}
 .map{text-align:center}
 .map img{margin:0 auto 1.2mm}
-.map svg.px{margin:0 auto .6mm}
-.map p{font-size:6.6pt;line-height:7.8pt;color:#b8d0e4}
+.map .head{margin:0 auto .6mm}
+.map p{font-size:6.6pt;line-height:7.8pt;color:var(--ice)}
 .maps{display:grid;grid-template-columns:1fr 1fr;gap:3mm 3mm}
 .key{display:flex;gap:2.2mm;justify-content:center;font:600 6.6pt BarlowC}
 .key i{display:inline-block;width:2mm;height:2mm;margin-right:.8mm;vertical-align:-.2mm}

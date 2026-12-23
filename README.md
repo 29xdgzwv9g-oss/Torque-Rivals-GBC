@@ -155,6 +155,7 @@ The ROM is attached to each run as an artifact named `torquerivals-gbc`.
 cartridge tray as PDFs in `build/print/`, plus `box-template.svg` for Illustrator.
 Run it again whenever the game changes: prices, course maps and screenshots come
 from the current game. The words are in `print/manual.html` and `print/box.html`.
+The logo and city in `print/brand/` were taken from Bard's Illustrator files.
 It needs `pip install pymupdf` and Chromium. The box size is a best estimate until
 a real one is measured; change `BOX` at the top of the script.
 
