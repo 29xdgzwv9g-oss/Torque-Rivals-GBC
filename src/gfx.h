@@ -17,7 +17,7 @@
  * Bank 1:
  *   0-15    icons (res/icons.png), always loaded
  *   16-115  car shapes, 5 cells for each car (res/cars.png)     -- races, car select
- *   16-175  title picture (res/title.png)                       -- title screen
+ *   16-215  title picture (res/title.png)                       -- title screen
  *   16-155  the picture on the track screen (res/backdrops/NAME.png)
  *   116-151 the face in a last-lap duel (res/duel/NAME.png)     -- races
  */
