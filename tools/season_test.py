@@ -259,6 +259,8 @@ def story():
         g.expect("WON'T SHOOT")
     with resume(race=1, hearts=2) as g:
         g.to_grid()
+        g.mem[0xFF68] = 7 * 8 + 6               # six face palettes leave the gold text alone
+        assert g.mem[0xFF69] == 0x7F
         for i in range(3):                      # a name and two weapons under each face
             assert [g.mem[1, 0x9800 + 9 * 32 + i * 7 + x] & 8 for x in (1, 4)] == [8, 8]
     for race in range(10):                      # hearts always; the crew only in races 8 and 9

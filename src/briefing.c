@@ -29,31 +29,40 @@ static const char * const twist_names[NUM_TWISTS] = {
 #define VRAM(tile) ((uint8_t *)0x8000 + ((uint16_t)(tile) << 4))
 
 /* Road white, finish line gold, walls as a thin outline. */
-static const uint8_t map_color[16] = { 3, 3, 0, 0, 1, 3, 3, 3, 2, 3, 3, 3, 0, 0, 0, 3 };
+static const uint8_t map_color[24] = {
+    3, 3, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,     /* the district's own */
+    1, 3, 3, 3, 2, 3, 3, 3
+};
 static const uint8_t twice[16] = {      /* four pixels become eight */
     0x00, 0x03, 0x0C, 0x0F, 0x30, 0x33, 0x3C, 0x3F, 0xC0, 0xC3, 0xCC, 0xCF, 0xF0, 0xF3, 0xFC, 0xFF
 };
 static uint8_t left, top;               /* the map's first cell... */
 static uint8_t map_x, map_y;            /* ...and where it lands, in pixels */
 
-/* The font at double size, straight onto the sky. The shadow turns dark, so
-   the name reads over any picture. The screen is off. */
+/* The font at double size, straight onto the sky, with a dark edge all the way
+   round so the name reads over any picture. The screen is off. */
 static void big_letter(char c, uint8_t x, uint8_t y) {
-    uint8_t glyph[16], half, row, on, lit;
+    uint8_t glyph[16], lit[10], edge[8], half, row, on, off;
     uint8_t *p;
     VBK_REG = 0;
     memcpy(glyph, VRAM(c - 32), 16);
     VBK_REG = 1;
+    lit[0] = lit[9] = 0;
+    for (row = 0; row < 8; row++) lit[row + 1] = glyph[row << 1] & glyph[(row << 1) + 1];
+    for (row = 0; row < 8; row++) {
+        on = lit[row] | lit[row + 1] | lit[row + 2];
+        edge[row] = on | (on << 1) | (on >> 1);
+    }
     for (half = 0; half < 2; half++)
         for (row = 0; row < 16; row++) {
-            on = glyph[row & 14] | glyph[row | 1];
-            lit = glyph[row & 14] & glyph[row | 1];
-            if (!half) { on >>= 4; lit >>= 4; }
-            on = ~twice[on & 15];
-            lit = twice[lit & 15];
+            on = lit[(row >> 1) + 1];
+            off = edge[row >> 1];
+            if (!half) { on >>= 4; off >>= 4; }
+            on = twice[on & 15];
+            off = ~twice[off & 15];
             p = VRAM(BACKDROP_TILE + (y + (row >> 3)) * 20 + x + half) + ((row & 7) << 1);
-            p[0] = (p[0] & on) | lit;
-            p[1] = (p[1] & on) | lit;
+            p[0] = (p[0] & off) | on;
+            p[1] = (p[1] & off) | on;
         }
     VBK_REG = 0;
 }

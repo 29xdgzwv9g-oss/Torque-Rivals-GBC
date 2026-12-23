@@ -57,7 +57,7 @@ def controls():
         g.warp(0, x, y)
         g.car(0, "invuln", 0)
         hp = g.car(0, "hp")
-        g.mem[SYM["_track_map"] + (y // 16) * g.sym("track_w") + x // 16] = 7
+        g.mem[SYM["_track_map"] + (y // 16) * g.sym("track_w") + x // 16] = 19
         g.tick(20)
         assert g.car(0, "hp") == hp - 2         # once, not every step
 
@@ -442,7 +442,7 @@ def duel():
         g.car(0, "passed", lap)
         g.car(0, "next", 0)
         g.car(0, "invuln", 200)
-        g.warp(0, *g.gate(1))
+        g.warp(0, *g.gate(g.sym("wp_count") // 2))
         g.tick(4)                               # places settle first
         g.warp(0, *g.gate(0))
         return g

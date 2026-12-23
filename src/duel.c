@@ -46,7 +46,7 @@ static void panel_at(uint8_t y) {
     LYC_REG = y - 1;
 }
 
-void duel_call(uint8_t rival, uint8_t district) BANKED {
+void duel_call(uint8_t rival) BANKED {
     uint8_t y;
     VBK_REG = 1;
     fill_win_rect(0, 2, 20, 6, PAL_UI);
@@ -65,6 +65,6 @@ void duel_call(uint8_t rival, uint8_t district) BANKED {
     for (y = HUD_TOP; y > PANEL_TOP; y -= 6) panel_at(y - 6);
     wait_frames(100);
     for (y = PANEL_TOP; y < HUD_TOP; y += 6) panel_at(y + 6);
-    gfx_road_palette(district, PAL_SLUDGE);
+    gfx_duel_over();
     sfx(SFX_GO);
 }

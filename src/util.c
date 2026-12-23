@@ -18,11 +18,13 @@ uint8_t  track_laps, track_angle;
 static uint16_t rng_state = 0xACE1;
 
 /* Surface type of each metatile id, in the order of res/tracktiles.png. */
-static const uint8_t mt_surface[16] = {
-    SURF_ROAD,  SURF_ROAD,  SURF_SOLID, SURF_SOLID,
+static const uint8_t mt_surface[24] = {
+    SURF_ROAD,  SURF_ROAD,  SURF_ROAD,  SURF_SOLID,
+    SURF_SOLID, SURF_SOLID, SURF_SOLID, SURF_SOLID,
+    SURF_SOLID, SURF_SOLID, SURF_SOLID, SURF_SOLID,
+    SURF_SOLID, SURF_SOLID, SURF_SOLID, SURF_SOLID,
     SURF_SOLID, SURF_BOOST, SURF_SLOW,  SURF_HAZARD,
-    SURF_ROAD,  SURF_ROUGH, SURF_ROAD,  SURF_ROAD,
-    SURF_SOLID, SURF_SOLID, SURF_SOLID, SURF_PIT
+    SURF_ROAD,  SURF_ROUGH, SURF_ROAD,  SURF_PIT
 };
 
 void input_update(void) {
@@ -213,6 +215,13 @@ void load_tiles_banked(uint8_t bank, const uint8_t *data, uint8_t first, uint8_t
     uint8_t save_bank = CURRENT_BANK;
     SWITCH_ROM(bank);
     set_sprite_data(first, count, data);
+    SWITCH_ROM(save_bank);
+}
+
+void copy_banked(uint8_t bank, const void *src, void *dst, uint8_t size) {
+    uint8_t save_bank = CURRENT_BANK;
+    SWITCH_ROM(bank);
+    memcpy(dst, src, size);
     SWITCH_ROM(save_bank);
 }
 

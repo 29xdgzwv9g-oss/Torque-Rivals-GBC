@@ -33,7 +33,7 @@ typedef struct {
 
 #include "story_data.h"
 
-static const char * const face_names[NUM_PORTRAITS] = {
+static const char * const face_names[] = {        /* only the faces that talk */
     "VANCE", "SABLE", "HEX", "STATIC", "ZERO"
 };
 
@@ -52,7 +52,7 @@ static void frame_face(uint8_t face, const char *title) {
     gfx_portrait(face, 1, 1);
     print(8, 1, title);
     attr_rect(8, 1, 12, 1, 2);
-    if (face == P_SABLE) draw_hearts(8, 3);
+    if (face == P_SABLE || face == P_SABLE_WARM) draw_hearts(8, 3);
     fill_area(0, 7, 20, 1, UI_NEON);
     attr_rect(0, 7, 20, 1, 3);
 }
@@ -177,7 +177,10 @@ void story_event(void) BANKED {
     }
     c = &s->choices[sel];
     apply(c);
-    if (s->who == P_SABLE) draw_hearts(8, 3);
+    if (s->who == P_SABLE) {
+        draw_hearts(8, 3);
+        if (c->hearts > 0) gfx_portrait(P_SABLE_WARM, 1, 1);
+    }
     print(8, 5, "         ");
     say(c->reply);
     if (wary && run.hearts >= HEARTS_ALLY) say("SABLE LIKES YOU. SHE WON'T SHOOT AT YOU ANYMORE.");
@@ -213,7 +216,7 @@ void story_ending(void) BANKED {
         cls();
         gfx_menu_palettes();
         gfx_portrait(P_VANCE, 2, 1);
-        gfx_portrait_two(P_SABLE, 12, 1);
+        gfx_portrait_two(P_SABLE_WARM, 12, 1);
         put_tile(9, 2, UI_HEART);
         put_tile(10, 4, UI_HEART);
         put_tile(9, 6, UI_HEART);
@@ -222,7 +225,7 @@ void story_ending(void) BANKED {
         attr_rect(0, 7, 20, 1, 2);
         say(endings[id].line);
     } else {
-        scene(id == END_TAILLIGHTS ? P_SABLE : id == END_ASH ? P_VANCE : P_ZERO,
+        scene(id == END_TAILLIGHTS ? P_SABLE_WARM : id == END_ASH ? P_VANCE : P_ZERO,
               endings[id].title, endings[id].line, song);
     }
     screen_off();

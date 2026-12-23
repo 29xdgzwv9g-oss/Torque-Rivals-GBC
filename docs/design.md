@@ -48,6 +48,20 @@ or it's gone.
 | Win with no gun (traps are fine) | Kage | 150 |
 | Don't get wrecked | Razor, Kage | 180 |
 
+**Before each race** you see two screens. The first is the track: its name, a
+view of the place, and a map with your car's dot running it the way you will
+drive. The second is who you race: three faces, their weapons, and your goal.
+
+**Duels.** Start the last lap in the top two with the other one on your screen,
+and the race stops for a moment while they call you out. Then you both get
+faster, and that rival stops easing off for you. Finish ahead of them for 100
+Cred. Losing costs nothing. The self-driving car gets into one about every
+third or fourth race.
+
+**Leaving.** Select on My Car goes to the title screen, from the garage or
+before a race. The season is saved, and so is the garage shelf. Leaving during
+a race counts as giving up, strike included, or it would be a way around one.
+
 Each race has one twist, shown before you start.
 
 | Twist | What changes |
@@ -68,7 +82,7 @@ Each race has one twist, shown before you start.
 | B | Fire your gun |
 | Down | Drop your trap |
 | Up | Turbo, when the T bar is gold |
-| Start | Pause and see your car. Select retires |
+| Start | Pause and see your car. Select to give up or leave |
 
 The top line shows lap, place, gun ammo (**B**), trap ammo (**D**) and flames.
 The bars are **A**rmor and **T**urbo. The arrow points to the next gate.
@@ -124,8 +138,9 @@ New Game + keeps the car you won with.
 ## The garage
 
 Everything costs Cred, and there is never enough for all of it. You earn 100,
-70 or 40 for first, second or third, 15 per wreck, what you win on dares, and a
-few big sums in the story. Buy as much as you can pay for, or save up. **B** shows your
+70 or 40 for first, second or third, 15 per wreck, what you win on dares and duels, and a
+few big sums in the story. Clearing a race pays 25 more in act 2 and 50 more in
+act 3. Buy as much as you can pay for, or save up. **B** shows your
 car: point at a mod to read what it does.
 
 | On the shelf | Price | What it is |
