@@ -28,9 +28,11 @@ TILEFLAGS := -map -tiles_only -keep_duplicate_tiles -noflip -keep_palette_order 
 
 SRC_C     := $(wildcard src/*.c)
 SONG_C    := $(wildcard src/songs/*.c)
-PORTRAITS := $(addprefix res/portraits/,vance.png sable.png hex.png static.png zero.png)
+PORTRAITS := $(addprefix res/portraits/,vance.png sable.png hex.png static.png zero.png razor.png jinx.png kage.png blitz.png)
+BACKDROPS := $(wildcard res/backdrops/*.png)
 GEN_C     := build/gen/font.c build/gen/ui.c build/gen/icons.c build/gen/sprites.c build/gen/tracktiles.c \
-             build/gen/title.c $(patsubst res/portraits/%.png,build/gen/portrait_%.c,$(PORTRAITS))
+             build/gen/title.c $(patsubst res/portraits/%.png,build/gen/portrait_%.c,$(PORTRAITS)) \
+             $(patsubst res/backdrops/%.png,build/gen/backdrop_%.c,$(BACKDROPS))
 OBJS      := $(patsubst src/%.c,build/obj/%.o,$(SRC_C)) \
              $(patsubst src/songs/%.c,build/obj/songs_%.o,$(SONG_C)) \
              $(patsubst build/gen/%.c,build/obj/gen_%.o,$(GEN_C)) \
@@ -53,6 +55,9 @@ build/gen/title.c: res/title.png | build/gen
 	$(PNG2ASSET) $< -o $@ -map -noflip -keep_palette_order -no_palettes -tile_origin 80 -b 255
 
 build/gen/portrait_%.c: res/portraits/%.png | build/gen
+	$(PNG2ASSET) $< -o $@ $(TILEFLAGS)
+
+build/gen/backdrop_%.c: res/backdrops/%.png | build/gen
 	$(PNG2ASSET) $< -o $@ $(TILEFLAGS)
 
 build/gen/%.c: res/%.png | build/gen

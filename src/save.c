@@ -16,6 +16,8 @@
 #define SLOT_V7 ((uint8_t *)0xA500)
 #define SRAM    ((uint8_t *)0xA600)   /* the leaderboards start at 0xB000 */
 #define SAVE_VERSION 8
+#define SHELF_AT ((uint8_t *)0xA700)  /* four items, then which visit they belong to */
+#define SHELF_BYTES 8
 
 static uint8_t checksum(const uint8_t *p, uint16_t n) {
     uint8_t s = 0x5A;
@@ -45,6 +47,34 @@ void save_write(void) BANKED {
     SWITCH_RAM(0);
     memcpy(SRAM, &save, sizeof(SaveData));
     DISABLE_RAM;
+}
+
+/* The seed changes after every race, so a shelf from another visit never fits. */
+static void shelf_stamp(uint8_t *note) {
+    note[4] = (uint8_t)run.seed;
+    note[5] = (uint8_t)(run.seed >> 8);
+    note[6] = run.race;
+    note[7] = checksum(note, SHELF_BYTES - 1);
+}
+
+void shelf_keep(const uint8_t *shelf) BANKED {
+    uint8_t note[SHELF_BYTES];
+    memcpy(note, shelf, 4);
+    shelf_stamp(note);
+    ENABLE_RAM;
+    SWITCH_RAM(0);
+    memcpy(SHELF_AT, note, SHELF_BYTES);
+    DISABLE_RAM;
+}
+
+uint8_t shelf_kept(uint8_t *shelf) BANKED {
+    uint8_t note[SHELF_BYTES], now[SHELF_BYTES];
+    read_sram(note, SHELF_AT, SHELF_BYTES);
+    memcpy(now, note, 4);
+    shelf_stamp(now);
+    if (memcmp(note, now, SHELF_BYTES)) return 0;
+    memcpy(shelf, note, 4);
+    return 1;
 }
 
 /* Every older layout starts alike: counts and settings, best laps forward,

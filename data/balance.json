@@ -47,13 +47,14 @@
     "overdrive_speed": 10, "phantom_penalty": 4, "set_speed": 10, "set_armor": 5
   },
   "pay": {
-    "first": 100, "second": 70, "third": 40, "wreck": 15, "enforcer": 60
+    "first": 100, "second": 70, "third": 40, "wreck": 15, "enforcer": 60, "act": 25
   },
   "dare": {
     "lose": 30, "lose_part": 60, "wreck_goal": 5, "lucky_goal": 4, "slide_goal": 3,
     "pay_lead": 150, "pay_wrecks": 150, "pay_lucky": 150, "pay_slides": 180,
     "pay_safe": 180, "pay_no_gun": 150, "pay_no_turbo": 150
   },
+  "duel": {"speed": 12, "pay": 100},
   "price": {
     "common": 120, "rare": 180, "risky": 220, "gun": 140, "drop": 100,
     "tune": 50, "tune_step": 25, "restock": 30

@@ -1,5 +1,4 @@
-/* The season: ten races in three acts plus Zero, and the screens on either
-   side of each race. */
+/* The season: ten races in three acts plus Zero, and the results of each. */
 #pragma bank 255
 
 #include <string.h>
@@ -13,13 +12,8 @@
 #include "story.h"
 #include "boards.h"
 
-static const char * const acts[] = {
-    "ACT 1: NEW GUY", "ACT 2: RIVALS", "ACT 3: THE CHASE", "FINAL: ZERO"
-};
-/* A name that already says what it does. */
-static const char * const twist_names[NUM_TWISTS] = {
-    "", "RAIN: SLIPPERY ROAD", "EXTRA SHOCK TRAPS", "TURBO FILLS 4X FAST", "WRECKS PAY TRIPLE", "ENFORCER ON PATROL"
-};
+/* What a place pays. Clear the race and each act adds more: the bets around
+   the track grow as the season does. */
 static const uint8_t place_cred[3] = { PAY_FIRST, PAY_SECOND, PAY_THIRD };
 
 /* Harbor Loop always opens. Each act shuffles its own circuits; the ninth
@@ -52,87 +46,11 @@ void bet_text(char *out) BANKED {
                   run.bet == BET_VOLT ? "JOB: TOP 2, GET VOLT" : "");
 }
 
-static void draw_strikes(uint8_t x, uint8_t y) {
+void draw_strikes(uint8_t x, uint8_t y) BANKED {
     uint8_t i;
     for (i = 0; i < MAX_STRIKES; i++) {
         put_tile(x + i, y, i < run.strikes ? UI_STRIKE : UI_PIP_EMPTY);
         attr_rect(x + i, y, 1, 1, i < run.strikes ? 5 : 6);
-    }
-}
-
-static void draw_intro(void) {
-    uint8_t i, t = run.track[run.race];
-    RivalStats rs;
-    static const char * const goals[] = { "FINISH FIRST", "FINISH TOP 2", "FINISH TOP 3" };
-    title_page(acts[run.race < 3 ? 0 : run.race < 6 ? 1 : run.race < 9 ? 2 : 3]);
-    print(9, 1, "STRIKES");
-    attr_rect(9, 1, 7, 1, 6);
-    draw_strikes(17, 1);
-    print(0, 2, "RACE");
-    print_num(5, 2, run.race + 1, 1);
-    print(run.race == FINAL_RACE ? 7 : 6, 2, "/" STR(NUM_RACES));
-    attr_rect(0, 2, 14, 1, 6);
-    draw_hearts(14, 2);
-
-    track_name(TRACK_ID(t), strbuf);
-    i = strlen(strbuf);
-    print(0, 3, strbuf);
-    if (t & TRACK_REVERSE) print(i + 1, 3, i > 12 ? "REV." : "REVERSE");
-    attr_rect(0, 3, 20, 1, 2);
-    print(0, 4, twist_names[run.twist[run.race]]);
-    attr_rect(0, 4, 20, 1, 3);
-    lap_text(t, strbuf);
-    print(0, 5, strbuf);
-    attr_rect(0, 5, 20, 1, 6);
-    print(0, 6, goals[goal_place() - 1]);
-    attr_rect(0, 6, 20, 1, 4);
-
-    for (i = 0; i < 3; i++) {
-        rival_name(race_rival[i], strbuf);
-        print(0, 8 + i, strbuf);
-        if (race_rival[i] == RIVAL_SABLE && run.hearts >= HEARTS_ALLY) {
-            print(7, 8 + i, "WON'T SHOOT");
-            put_tile(19, 8 + i, UI_HEART);
-            attr_rect(7, 8 + i, 13, 1, 5);
-        } else {
-            rival_stats(race_rival[i], &rs);
-            rival_weapons(rs.front, rs.rear, strbuf);
-            print(7, 8 + i, strbuf);
-            attr_rect(7, 8 + i, 13, 1, 6);
-        }
-    }
-    if (CREW_RACE(run.race)) {
-        print(0, 7, "ZERO'S CREW: FASTER");
-        attr_rect(0, 7, 20, 1, 3);
-        print(0, 11, "SABLE: AT ZERO POINT");
-        attr_rect(0, 11, 20, 1, 5);
-    }
-    if (run.bet) {
-        bet_text(strbuf);
-        print(0, 12, strbuf);
-        attr_rect(0, 12, 20, 1, 5);
-    }
-    race_tip(14);
-    attr_rect(0, 14, 20, 2, 3);
-    print(0, 17, "A:RACE!     B:MY CAR");
-    attr_rect(0, 17, 7, 1, 2);
-    screen_on();
-}
-
-void race_intro_screen(void) BANKED {
-    /* One bet at a time, none on your first night, and Zero is dare enough. */
-    uint8_t dares = run.race && run.race < FINAL_RACE && !run.bet;
-    if (dares) roll_dares();
-    music_play(run.race == FINAL_RACE ? SONG_RIVAL : SONG_SHOP);
-    for (;;) {
-        draw_intro();
-        if (wait_button() & J_B) {
-            sfx(SFX_MOVE);
-            my_car_screen();
-            continue;
-        }
-        sfx(SFX_OK);
-        if (!dares || dare_screen()) break;
     }
 }
 
@@ -227,13 +145,15 @@ uint8_t results_screen(void) BANKED {
     }
 
     line_y = 8;
-    cred_line("PLACE", race_retired || race_place > 3 ? 0 : place_cred[race_place - 1]);
+    cred_line("PLACE", race_retired || race_place > 3 ? 0 :
+              place_cred[race_place - 1] + (passed ? run.race / 3 * PAY_ACT : 0));
     cred_line(run.twist[run.race] == TW_BOUNTY ? "WRECKS X3" : "WRECKS", bounty);
+    if (race_duel && race_place < race_places[race_duel]) cred_line("DUEL WON", DUEL_PAY);
     if (IS_DARE(run.bet)) settle_dare();
-    print(1, 11, "YOUR CRED");
-    put_tile(14, 11, UI_CRED);
-    print_num(15, 11, run.cred, 4);
-    attr_rect(1, 11, 18, 1, 2);
+    print(1, 12, "YOUR CRED");
+    put_tile(14, 12, UI_CRED);
+    print_num(15, 12, run.cred, 4);
+    attr_rect(1, 12, 18, 1, 2);
 
     if (passed) {
         if (run.bet) settle_bet();

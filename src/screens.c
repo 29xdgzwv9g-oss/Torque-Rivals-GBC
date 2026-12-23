@@ -217,6 +217,23 @@ void help_screen(void) BANKED {
     }
 }
 
+/* ---------------------------------------------------------------- leaving */
+/* Between races it is free. In a race it costs what giving up costs, or
+   leaving would be a way around every strike. */
+uint8_t quit_screen(uint8_t racing) BANKED {
+    uint8_t sel;
+    title_page("LEAVING?");
+    print_wrap(1, 3, 18, 3, racing ? "GIVING UP COSTS A STRIKE." : "YOUR SEASON IS SAVED. PICK CONTINUE LATER.");
+    print(3, 8, racing ? "KEEP RACING" : "STAY");
+    if (racing) print(3, 9, "GIVE UP");
+    print(3, 9 + racing, racing ? "GIVE UP, TO TITLE" : "TITLE SCREEN");
+    screen_on();
+    sel = menu_select(2, 8, 2 + racing, 0);
+    if (sel == 0xFF) sel = 0;
+    quit_title = sel == 1 + racing;
+    return sel;
+}
+
 /* ---------------------------------------------------------------- options */
 static void draw_options(void) {
     static const char * const songs[] = { "AUTO  ", "BACH  ", "MOZART", "GRIEG " };

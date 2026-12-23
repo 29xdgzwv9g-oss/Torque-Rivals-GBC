@@ -13,6 +13,9 @@
  *   216-231 navigation arrows (races only; reuse menu portrait tiles)
  *   216-251 portrait, 6x6 tiles (res/portraits/NAME.png)       -- menus
  *   80-119  car cells on the garage screen; 80-115 second portrait
+ *   80-187  three faces on the grid screen; 80-229 the map on the track screen
+ * VRAM bank 1: 0-15 icons (res/icons.png), then 16-155 the backdrop on the
+ * track screen, or 16-51 the face in a last-lap duel.
  */
 #define FONT_BASE      0
 #define UI_BASE        64
@@ -84,6 +87,13 @@ void gfx_car_show(uint8_t ride, uint8_t x, uint8_t y, uint8_t dir) BANKED;
 void gfx_load_cars(void) BANKED;
 uint8_t ride_color(uint8_t ride) BANKED;
 void gfx_menu_palettes(void) BANKED;
+/* The track screen, the grid and the duel. */
+#define BACKDROP_TILE 16                /* VRAM bank 1, after the icons */
+void gfx_backdrop(uint8_t track) BANKED;
+void gfx_face(uint8_t rival, uint8_t x, uint8_t y, uint8_t slot) BANKED;   /* slot 0-2 */
+void gfx_accent_palette(void) BANKED;
+void gfx_duel_face(uint8_t rival) BANKED;
+void gfx_road_palette(uint8_t district, uint8_t slot) BANKED;
 void gfx_car_palette(uint8_t slot, uint8_t colors) BANKED;
 
 #endif

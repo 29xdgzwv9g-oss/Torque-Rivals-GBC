@@ -187,6 +187,10 @@ void story_event(void) BANKED {
               c->prize == PRIZE_THRONE ? FINAL_GREEDY : FINAL_ALLY, SONG_SABLE);
 }
 
+void duel_line(uint8_t id, char *out) BANKED {
+    str_copy(out, duels[id]);
+}
+
 void wreck_banter(uint8_t id, char *out) BANKED {
     str_copy(out, id == RIVAL_SABLE ? BANTER_SABLE : BANTER_ZERO);
 }

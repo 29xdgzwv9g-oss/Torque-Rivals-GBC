@@ -14,6 +14,20 @@
 #include "portrait_hex.h"
 #include "portrait_static.h"
 #include "portrait_zero.h"
+#include "portrait_razor.h"
+#include "portrait_jinx.h"
+#include "portrait_kage.h"
+#include "portrait_blitz.h"
+#include "backdrop_harbor_loop.h"
+#include "backdrop_container_maze.h"
+#include "backdrop_lantern_alley.h"
+#include "backdrop_red_gate_run.h"
+#include "backdrop_arcology_ring.h"
+#include "backdrop_glass_highway.h"
+#include "backdrop_sludge_works.h"
+#include "backdrop_rust_spiral.h"
+#include "backdrop_zero_point.h"
+#include "race.h"
 
 /* Dark Deco: midnight ground, slate shadow, ice type and aged gold.
    Reserve mint and coral for positive and dangerous states. */
@@ -79,6 +93,10 @@ static const palette_color_t portrait_pals[NUM_PORTRAITS][4] = {
     { SLATE, NIGHT, RGB8(208,104,216), ICE },              /* Hex */
     { SLATE, NIGHT, RGB8(88,200,176), RGB8(240,200,160) }, /* Static */
     { SLATE, NIGHT, ICE, GOLD },                           /* Zero */
+    { SLATE, NIGHT, RGB8(200,48,56), RGB8(224,176,136) },  /* Razor */
+    { SLATE, NIGHT, RGB8(152,88,255), RGB8(255,216,184) }, /* Jinx */
+    { SLATE, NIGHT, RGB8(72,72,88), RGB8(208,192,184) },   /* Kage */
+    { SLATE, NIGHT, RGB8(48,104,255), RGB8(240,192,144) }, /* Blitz */
 };
 
 void gfx_menu_palettes(void) BANKED {
@@ -164,15 +182,23 @@ void gfx_car_show(uint8_t ride, uint8_t x, uint8_t y, uint8_t dir) BANKED {
     move_sprite(1, x + 16, y + 16);
 }
 
-static void portrait(uint8_t id, uint8_t x, uint8_t y, uint8_t tile, uint8_t pal) {
-    uint8_t map[36], i;
+static void load_face(uint8_t id, uint8_t tile) {
     switch (id) {
     case P_VANCE:  load_tiles_banked(BANK(portrait_vance),  portrait_vance_tiles,  tile, 36); break;
     case P_SABLE:  load_tiles_banked(BANK(portrait_sable),  portrait_sable_tiles,  tile, 36); break;
     case P_HEX:    load_tiles_banked(BANK(portrait_hex),    portrait_hex_tiles,    tile, 36); break;
     case P_STATIC: load_tiles_banked(BANK(portrait_static), portrait_static_tiles, tile, 36); break;
+    case P_RAZOR:  load_tiles_banked(BANK(portrait_razor),  portrait_razor_tiles,  tile, 36); break;
+    case P_JINX:   load_tiles_banked(BANK(portrait_jinx),   portrait_jinx_tiles,   tile, 36); break;
+    case P_KAGE:   load_tiles_banked(BANK(portrait_kage),   portrait_kage_tiles,   tile, 36); break;
+    case P_BLITZ:  load_tiles_banked(BANK(portrait_blitz),  portrait_blitz_tiles,  tile, 36); break;
     default:       load_tiles_banked(BANK(portrait_zero),   portrait_zero_tiles,   tile, 36); break;
     }
+}
+
+static void portrait(uint8_t id, uint8_t x, uint8_t y, uint8_t tile, uint8_t pal) {
+    uint8_t map[36], i;
+    load_face(id, tile);
     for (i = 0; i < 36; i++) map[i] = tile + i;
     set_bkg_tiles(x, y, 6, 6, map);
     attr_rect(x, y, 6, 6, pal);
@@ -186,4 +212,86 @@ void gfx_portrait(uint8_t id, uint8_t x, uint8_t y) BANKED {
 /* Second face, for the one scene that needs two. Borrows the car tiles. */
 void gfx_portrait_two(uint8_t id, uint8_t x, uint8_t y) BANKED {
     portrait(id, x, y, SPR_BASE, PAL_PORTRAIT2);
+}
+
+/* ---------------------------------------------------------------- track screen */
+/* The top four rows of a backdrop, under the name, then the bottom three. */
+static const palette_color_t backdrop_pals[NUM_TRACKS][8] = {
+    { NIGHT, RGB8(24,64,104), SLATE, ICE,
+      NIGHT, RGB8(32,72,112), RGB8(96,168,200), RGB8(255,176,88) }, /* harbor_loop */
+    { NIGHT, RGB8(96,48,40), RGB8(160,96,72), RGB8(255,224,168),
+      RGB8(24,16,32), RGB8(72,40,56), RGB8(208,96,56), RGB8(64,160,168) }, /* container_maze */
+    { RGB8(24,8,32), RGB8(88,24,72), RGB8(160,64,96), RGB8(255,232,184),
+      RGB8(24,8,32), RGB8(72,32,56), RGB8(232,64,48), RGB8(255,216,112) }, /* lantern_alley */
+    { RGB8(32,8,24), RGB8(144,40,48), RGB8(216,96,64), RGB8(255,240,200),
+      RGB8(32,8,24), RGB8(72,24,48), RGB8(232,48,40), RGB8(152,120,136) }, /* red_gate_run */
+    { RGB8(8,24,32), RGB8(16,80,80), RGB8(64,144,136), RGB8(216,255,232),
+      RGB8(8,24,32), RGB8(32,72,72), RGB8(72,184,136), RGB8(200,255,176) }, /* arcology_ring */
+    { RGB8(16,8,48), RGB8(56,40,128), RGB8(120,96,200), RGB8(232,240,255),
+      RGB8(16,8,48), RGB8(56,56,120), RGB8(80,176,232), RGB8(255,128,216) }, /* glass_highway */
+    { RGB8(16,24,8), RGB8(56,80,24), RGB8(112,136,48), RGB8(240,255,184),
+      RGB8(16,24,8), RGB8(56,72,40), RGB8(120,168,40), RGB8(208,240,80) }, /* sludge_works */
+    { RGB8(32,16,8), RGB8(112,56,24), RGB8(176,96,40), RGB8(255,232,192),
+      RGB8(32,16,8), RGB8(96,56,40), RGB8(184,96,48), RGB8(240,168,80) }, /* rust_spiral */
+    { RGB8(8,0,16), RGB8(72,8,48), RGB8(144,32,88), RGB8(255,255,255),
+      RGB8(8,0,16), RGB8(56,24,64), RGB8(168,48,112), RGB8(255,88,168) }, /* zero_point */
+};
+
+#define BACKDROP(name) load_tiles_banked(BANK(backdrop_##name), backdrop_##name##_tiles, BACKDROP_TILE, 140)
+
+void gfx_backdrop(uint8_t track) BANKED {
+    uint8_t row[20], i, y, tile = BACKDROP_TILE;
+    VBK_REG = 1;
+    switch (track) {
+    case 0:  BACKDROP(harbor_loop); break;
+    case 1:  BACKDROP(container_maze); break;
+    case 2:  BACKDROP(lantern_alley); break;
+    case 3:  BACKDROP(red_gate_run); break;
+    case 4:  BACKDROP(arcology_ring); break;
+    case 5:  BACKDROP(glass_highway); break;
+    case 6:  BACKDROP(sludge_works); break;
+    case 7:  BACKDROP(rust_spiral); break;
+    default: BACKDROP(zero_point); break;
+    }
+    VBK_REG = 0;
+    for (y = 0; y < 7; y++) {
+        for (i = 0; i < 20; i++) row[i] = tile++;
+        set_bkg_tiles(0, y, 20, 1, row);
+    }
+    attr_rect(0, 0, 20, 4, 0x08 | PAL_PORTRAIT2);
+    attr_rect(0, 4, 20, 3, 0x08 | PAL_PORTRAIT);
+    set_bkg_palette(PAL_PORTRAIT2, 2, backdrop_pals[track]);
+}
+
+/* ---------------------------------------------------------------- rivals */
+static const uint8_t rival_faces[NUM_RIVALS] = { P_SABLE, P_RAZOR, P_JINX, P_KAGE, P_BLITZ, P_ZERO };
+
+void gfx_face(uint8_t rival, uint8_t x, uint8_t y, uint8_t slot) BANKED {
+    portrait(rival_faces[rival], x, y, SPR_BASE + slot * 36, 1 + slot * 2);
+}
+
+/* Gold text and coral hearts in one palette, for a screen full of faces. */
+void gfx_accent_palette(void) BANKED {
+    static const palette_color_t accent[4] = { NIGHT, RGB8(88,64,32), RGB8(224,72,56), RGB8(255,216,128) };
+    set_bkg_palette(PAL_PORTRAIT, 1, accent);
+}
+
+/* Rows 2 to 7 of the window, under the status bar. */
+void gfx_duel_face(uint8_t rival) BANKED {
+    uint8_t map[36], i, id = rival_faces[rival];
+    VBK_REG = 1;
+    load_face(id, BACKDROP_TILE);
+    fill_win_rect(0, 2, 6, 6, 0x08 | PAL_SLUDGE);
+    VBK_REG = 0;
+    for (i = 0; i < 36; i++) map[i] = BACKDROP_TILE + i;
+    set_win_tiles(0, 2, 6, 6, map);
+    set_bkg_palette(PAL_SLUDGE, 1, portrait_pals[id]);
+}
+
+/* Gives a borrowed palette back to the road. */
+void gfx_road_palette(uint8_t district, uint8_t slot) BANKED {
+    uint8_t j;
+    palette_color_t pal[4];
+    for (j = 0; j < 4; j++) pal[j] = weather(district_pals[district][(slot - 1) * 4 + j]);
+    set_bkg_palette(slot, 1, pal);
 }

@@ -6,7 +6,7 @@
 void weapon_name(uint8_t id, char *out) BANKED;
 void rival_weapons(uint8_t front, uint8_t rear, char *out) BANKED;
 void car_sheet(uint8_t y) BANKED;
-void my_car_screen(void) BANKED;
+uint8_t my_car_screen(void) BANKED;     /* 1 = off to the title screen */
 void dare_name(uint8_t dare, char *out) BANKED;
 void mod_name(uint8_t id, char *out) BANKED;
 void roll_dares(void) BANKED;

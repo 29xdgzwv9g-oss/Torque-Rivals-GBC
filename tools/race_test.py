@@ -5,9 +5,13 @@
     python3 tools/race_test.py --drive 0 1 2 autopilot builds only: drive these
                                              courses (0-8 forward, 9-17 reversed)
 """
+import json
 import sys
 
 from gbtest import *
+
+BALANCE = json.loads((Path(__file__).parents[1] / "data/balance.json").read_text())
+PAY, DUEL = BALANCE["pay"], BALANCE["duel"]
 
 STRAIGHT = 1            # gate at the start of a long, clear stretch
 
@@ -423,6 +427,50 @@ def no_empty_road():
         assert max(g.car(i, "passed") for i in (1, 2, 3)) >= n - 3
 
 
+def duel():
+    """Top two and close on the last lap: the clock stops, both get faster, and beating them pays."""
+    def last_lap(near, **gaps):
+        """Cross the line for the last lap with each car so many gates ahead, some of them near."""
+        g = race(race=4)
+        lap = g.sym("wp_count") * (g.sym("track_laps") - 1)
+        for i in range(1, 5):
+            g.car(i, "passed", lap + gaps.get(f"car{i}", -6))
+            g.car(i, "state", RACING if i < 4 else OFF)
+            g.car(i, "invuln", 200)
+            x, y = g.gate(0 if i in near else g.sym("wp_count") // 2)
+            g.warp(i, x - 14 * i, y + 20)
+        g.car(0, "passed", lap)
+        g.car(0, "next", 0)
+        g.car(0, "invuln", 200)
+        g.warp(0, *g.gate(1))
+        g.tick(4)                               # places settle first
+        g.warp(0, *g.gate(0))
+        return g
+    for near, gaps, foe in (((), {}, 0), ((2,), dict(car2=1), 2), ((), dict(car2=1), 0),
+                            ((3,), dict(car3=-1), 3), ((1,), dict(car1=-3, car2=-1), 0),
+                            ((1, 2), dict(car1=-1, car2=1), 2), ((1, 2), dict(car1=2, car2=1), 0)):
+        with last_lap(near, **gaps) as g:
+            tops = [g.car(i, "base_top") for i in range(4)]
+            called = 0
+            for _ in range(170):
+                before, was = g.word(SYM["_race_frames"]), g.mem[0xFF4A]
+                g.tick(1)
+                if was < 128 and g.mem[0xFF4A] < 128:   # the panel is up
+                    called += 1
+                    assert g.word(SYM["_race_frames"]) == before
+            assert g.sym("race_duel") == foe, (gaps, g.sym("race_duel"))
+            assert (called > 90) == bool(foe) and g.mem[0xFF4A] == 128
+            for i in range(4):
+                assert g.car(i, "base_top") - tops[i] == (DUEL["speed"] if foe and i in (0, foe) else 0)
+    for win in (0, 1):
+        with last_lap((1,), car1=1) as g:
+            g.tick(170)
+            cred = g.run("cred")
+            g.finish(1 + (not win))
+            assert ("DUEL WON" in g.screen()) == bool(win)
+            assert g.run("cred") == cred + PAY["act"] + (PAY["first"] + DUEL["pay"] if win else PAY["second"])
+
+
 def fair_fire():
     """Only one rival at a time may shoot at you, and an ally never does."""
     with race(track=[3] * 10, hearts=0) as g:
@@ -507,4 +555,4 @@ if __name__ == "__main__":
             drive(int(arg))
     else:
         main([controls, music, gates, slides, lucky, takedown, boss, oil, enforcer, no_empty_road,
-              fair_fire, builds])
+              duel, fair_fire, builds])

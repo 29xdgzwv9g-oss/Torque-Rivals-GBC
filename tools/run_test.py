@@ -49,7 +49,7 @@ def play(seed, plus):
         g.tick(seed * 17)                       # the title screen seeds the season
         g.press("a")
     with g:
-        frames, races, spent, wrecks, started, dares = 0, [], [], 0, False, []
+        frames, races, spent, wrecks, started, dares, duels = 0, [], [], 0, False, [], []
         while frames < 60 * 3600:
             if g.sym("hud_split"):
                 index = g.run("race")
@@ -60,6 +60,8 @@ def play(seed, plus):
                 g.tick(20)
                 races.append(f"{index + 1}:{g.sym('race_place')}")
                 wrecks += g.sym("race_kills")
+                if g.sym("race_duel"):
+                    duels.append(f"{index + 1}{'+' if 'DUEL WON' in g.screen() else '-'}")
                 spent.append(sum(g.mem[SYM["_run"] + RUN["tune"] + i] for i in range(4)))
                 if bet > 3:                     # DARE_LEAD and up
                     won = "DARE WON" in g.text(14) or "WON:" in g.text(14)
@@ -85,9 +87,10 @@ def play(seed, plus):
         won = g.mem[SYM["_save"] + SAVE["won"]]
         print(f"seed {seed}{f' NG+{plus}' if plus else ''}: {'WON' if won else 'OUT'} after {len(races)} starts, "
               f"{frames / 3600:.0f} min, {wrecks} wrecks, hearts {g.run('hearts')}, "
-              f"tune-ups {spent[-1]}, cred {g.run('cred')}, score {g.run('score')}, race time {g.run('time') / 60:.0f}s, "
+              f"tune-ups {spent[-1]} (race 9: {next((s for r, s in zip(races, spent) if r[0] == '9'), '-')}), "
+              f"mods {sum(m != NO_MOD for m in g.mods())}, cred {g.run('cred')}, score {g.run('score')}, race time {g.run('time') / 60:.0f}s, "
               f"dares won {g.run('dares')}, damage {g.run('damage')}, endings {g.mem[SYM['_save'] + SAVE['endings']]:04b}, "
-              f"dares {' '.join(dares) or 'none'}, race:place {' '.join(races)}, "
+              f"dares {' '.join(dares) or 'none'}, duels {' '.join(duels) or 'none'}, race:place {' '.join(races)}, "
               f"lap records {sum(g.lap(t, r)[0] not in RIVALS for t in range(9) for r in (0, 1))}", flush=True)
 
 
