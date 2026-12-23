@@ -20,11 +20,27 @@ In these files, changing a palette color in the PNG changes it in the game: `tit
 Everywhere else the PNG only shows typical colors, and the real ones are in `src/gfx.c`.
 Each of red, green and blue has 32 steps, so use multiples of 8.
 
+### Brand colors
+
+From Bard's logo, banner and postcard files. The feel is blue-black next to light blue, with aged
+gold for contrast. No purple or pink.
+
+| Color | Brand file | In the game |
+| --- | --- | --- |
+| Blue-black | `#0e222d` | 16,32,48 (menus, title); 8,24,32 (outlines, streets) |
+| Light blue | `#4fc5d5` | 80,200,216 (logo, neon, boost pads) |
+| Aged gold | `#c89b44` | 200,152,64; 248,216,136 where it has to shine |
+| Pale blue | `#a5c8d1` | 208,232,240 (text, lighter so it reads on a small screen) |
+| Navy, sky ray | `#0e354e`, `#355c71` | 24,56,80; 56,96,112 |
+
+Each district has its own pair, most of them from the banners: docks copper and mint, kabuki crimson,
+skyline pale blue and navy, undersink navy and lime, Zero's district black and gold.
+
 ## Files
 
 | File | Size | Sets | Layout |
 | --- | --- | --- | --- |
-| `title.png` | 160x64 | 4 | The title picture, all 160 squares may differ |
+| `title.png` | 160x80 | 4 | The title picture, all 200 squares may differ |
 | `portraits/NAME.png` | 48x48 | 2 | `vance sable sable_warm hex static zero razor jinx kage blitz`. Set 1: backdrop, outline, hair shade, hair. Set 2: hair, outline, skin shade, skin |
 | `districts/NAME.png` | 128x32 | 4 | `docks kabuki skyline undersink zero`: roads and buildings (see below) |
 | `tracktiles.png` | 128x16 | 6 | 8 squares of 16x16 that are the same on every track (see below) |

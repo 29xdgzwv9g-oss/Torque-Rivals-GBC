@@ -67,9 +67,6 @@ uint8_t title_screen(void) BANKED {
     uint8_t sel, off = 0;
     begin_screen();
     gfx_load_title();
-    print(2, 8, "NEO-KAIDO STREET");
-    print(4, 9, "COMBAT LEAGUE");
-    attr_rect(2, 8, 16, 2, 3);
     if (!save.plus_unlocked) off |= 1 << TITLE_PLUS;
     if (!save.has_run) off |= 1 << TITLE_CONTINUE;
     print(6, 11, "NEW GAME");

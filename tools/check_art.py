@@ -35,7 +35,7 @@ ART = {
     "font.png": (128, 32, 1, None),
     "ui.png": (128, 8, 1, None),
     "icons.png": (128, 8, 1, None),
-    "title.png": (160, 64, 4, None),
+    "title.png": (160, 80, 4, None),
     "sprites.png": (128, 32, 3, boxes(["0000222100001110", "1111111111111111"], 1)),
     "cars.png": (80, 96, 6, boxes([str(n) * 5 for n in range(6)])),
     "tracktiles.png": (128, 16, 6, boxes(["00123145"])),
