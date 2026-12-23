@@ -39,8 +39,8 @@ seasons with random shopping and random dares:
 - six of the losing seasons ended at Zero and nine in races 8 and 9;
 - a season took 13 to 21 minutes of racing and menus.
 
-New Game +, six seasons at levels 1 and 3 from a car that was already tuned:
-five won.
+New Game +, two seasons each at level 1 and level 3 from a car that was already
+tuned: three of four won.
 
 Before dares, seven of twelve seasons were won and all five losses were at Zero.
 In those twelve, only two of the 74 starts in races 1 to 6 missed the goal, so
