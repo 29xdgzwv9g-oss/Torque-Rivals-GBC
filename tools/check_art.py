@@ -43,6 +43,7 @@ ART = {
 ART.update({f"portraits/{n}.png": (48, 48, 2, None) for n in FACES})
 ART.update({f"districts/{n}.png": (128, 32, 4, boxes(["00011111", "23111111"])) for n in DISTRICTS})
 ART.update({f"{p.parent.name}/{p.name}": (160, 56, 2, None) for p in RES.glob("backdrops/*.png")})
+ART.update({f"endings/{n}.png": (160, 96, 6, None) for n in ("golden", "taillights", "ash", "throne")})
 ART.update({f"{p.parent.name}/{p.name}": (48, 48, 1, None) for p in RES.glob("duel/*.png")})
 
 

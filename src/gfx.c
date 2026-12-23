@@ -42,6 +42,10 @@
 #include "backdrop_sludge_works.h"
 #include "backdrop_rust_spiral.h"
 #include "backdrop_zero_point.h"
+#include "ending_golden.h"
+#include "ending_taillights.h"
+#include "ending_ash.h"
+#include "ending_throne.h"
 
 /* Bard's brand colors, rounded to what the screen can show: blue-black #0e222d,
    light blue #4fc5d5 and aged gold #c89b44. No purple or pink.
@@ -255,11 +259,6 @@ void gfx_portrait(uint8_t id, uint8_t x, uint8_t y) BANKED {
     portrait(id, x, y, PORTRAIT_BASE, PAL_PORTRAIT, 1);
 }
 
-/* Second face, for the one scene that needs two. */
-void gfx_portrait_two(uint8_t id, uint8_t x, uint8_t y) BANKED {
-    portrait(id, x, y, SPR_BASE, PAL_PORTRAIT2, 3);
-}
-
 /* ---------------------------------------------------------------- track screen */
 #define LOAD_BACKDROP(name) \
     load_tiles_banked(BANK(name), name##_tiles, BACKDROP_TILE, 140); \
@@ -290,6 +289,40 @@ void gfx_backdrop(uint8_t track) BANKED {
     VBK_REG = 0;
     set_bkg_tiles(0, 0, 20, 7, map);
     set_bkg_palette(PAL_PORTRAIT2, 2, colors);
+}
+
+/* ---------------------------------------------------------------- endings */
+#define ENDING_ROWS 12
+#define LOAD_ENDING(name) \
+    load_tiles_banked(BANK(name), name##_tiles, BACKDROP_TILE, 240); \
+    attrs = name##_map_attributes; \
+    colors = name##_palettes; \
+    bank = BANK(name)
+
+/* A picture with six palettes. Text keeps palettes 0 and 2. */
+void gfx_ending(uint8_t id) BANKED {
+    static const uint8_t slots[6] = { 1, 3, 4, 5, 6, 7 };
+    const unsigned char *attrs;
+    const palette_color_t *colors;
+    uint8_t row[20], x, y, tile = BACKDROP_TILE, bank;
+    VBK_REG = 1;
+    switch (id) {
+    case END_GOLDEN:     LOAD_ENDING(ending_golden); break;
+    case END_TAILLIGHTS: LOAD_ENDING(ending_taillights); break;
+    case END_ASH:        LOAD_ENDING(ending_ash); break;
+    default:             LOAD_ENDING(ending_throne); break;
+    }
+    for (y = 0; y < ENDING_ROWS; y++) {
+        VBK_REG = 1;
+        copy_banked(bank, attrs, row, 20);
+        for (x = 0; x < 20; x++) row[x] = slots[row[x] & 7] | 8;
+        set_bkg_tiles(0, y, 20, 1, row);
+        VBK_REG = 0;
+        for (x = 0; x < 20; x++) row[x] = tile++;
+        set_bkg_tiles(0, y, 20, 1, row);
+        attrs += 20;
+    }
+    for (x = 0; x < 6; x++) picture_palette(slots[x], bank, colors + x * 4);
 }
 
 /* ---------------------------------------------------------------- rivals */
