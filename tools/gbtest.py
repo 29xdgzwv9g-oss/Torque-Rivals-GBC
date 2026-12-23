@@ -75,9 +75,9 @@ def pack(save, at, run):
 
 
 class Game:
-    def __init__(self, ram=None):
+    def __init__(self, ram=None, sound=False):
         self.pb = PyBoy(io.BytesIO(ROM.read_bytes()), window="null", cgb=True,
-                        ram_file=io.BytesIO(bytes(ram)) if ram else None, sound_emulated=False)
+                        ram_file=io.BytesIO(bytes(ram)) if ram else None, sound_emulated=sound)
         self.pb.set_emulation_speed(0)
         self.mem = self.pb.memory
         self.tick(170)

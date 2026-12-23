@@ -1,0 +1,11 @@
+Piece: Sable's theme, built from the opening of the Habanera in Carmen
+Composer of the source: Georges Bizet (1838-1875), after a song by Sebastian
+Iradier published in 1863. Both are public domain.
+
+MIDI files: sable-motif.mid (minor half, then major half) and sable-warm.mid
+(major half only), written by hand for Torque Rivals. No one else's MIDI file or
+arrangement was used. The notes were written from memory, so treat this as a tune
+built on Bizet's motif and not as an exact copy of the score.
+
+Role in Torque Rivals: Sable's story scenes; the major half plays in the two
+endings she is in. Four voices, looped with tools/set_loop.py.

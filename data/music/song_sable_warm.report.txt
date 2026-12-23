@@ -1,0 +1,13 @@
+Source: sable-warm.mid
+Voices: 4
+Loop: on
+Length: 864 vblank frames (14.47 s at 59.73 Hz)
+Tracker length: 145 rows, 6 ticks/row (about 14.57 s)
+Input notes: 97
+Notes folded into C2-B7: 0
+Notes dropped by voice reduction: 0
+Percussion notes dropped: 0
+Orders: 3
+Unique patterns: 12
+Harmony frames filled from bass: 260
+WAV preview is an approximation of Game Boy sound.
