@@ -6,6 +6,8 @@ MIDI file: appassionata-3-zero.mid
 Cropped from: appassionata-3.mid (see appassionata-3.SOURCE.txt)
 Crop: 0.00-48.00 s of the Mutopia MIDI, written with tools/crop_midi.py.
 Converted as a two-voice race loop so channels 2 and 4 stay free for effects.
+Loop (tools/set_loop.py): bars 1-19 play once, then bars 20-49 repeat. Bars 50-54
+of the crop are not used, because the cut stops in the middle of a phrase.
 
 Role in Torque Rivals: darker two-voice Zero Point / final-race loop.
 

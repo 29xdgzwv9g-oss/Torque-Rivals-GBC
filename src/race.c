@@ -722,7 +722,7 @@ static void countdown(void) {
 
 /* Returns 1 if the player chose to retire. */
 static uint8_t pause_menu(uint8_t district) {
-    music_stop();
+    music_pause();
     screen_off();
     cls();
     gfx_menu_palettes();
@@ -760,7 +760,7 @@ static uint8_t pause_menu(uint8_t district) {
     hud_draw(1);
     draw_all();
     screen_on();
-    music_play(race_song);
+    music_resume();
     return 0;
 }
 

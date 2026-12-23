@@ -32,22 +32,24 @@ the start, and she breaks herself out. You don't carry her home. She picks you.
 
 ## How the difficulty behaves
 
-The game can drive itself, which gives a rough measure. In sixteen simulated
-first seasons with random shopping and random dares:
+The game can drive itself, which gives a rough measure. In 28 simulated first
+seasons with random shopping and random dares:
 
-- eight were won and eight ended at three strikes, after 10-15 race starts each;
-- five of the losing seasons ended at Zero, three in races 8 and 9;
+- thirteen were won and fifteen ended at three strikes, after 10-15 race starts each;
+- six of the losing seasons ended at Zero and nine in races 8 and 9;
 - a season took 13 to 21 minutes of racing and menus.
 
-New Game +, two seasons each at level 1 and level 3 from a car that was already
-tuned: three of four won.
+New Game +, six seasons at levels 1 and 3 from a car that was already tuned:
+five won.
 
 Before dares, seven of twelve seasons were won and all five losses were at Zero.
 In those twelve, only two of the 74 starts in races 1 to 6 missed the goal, so
 the first half had little at stake. That is what dares are for: they put
 something on the line without making the early goals harder.
 
-The autopilot takes dares at random, even ones its car is bad at. It never links
+The autopilot takes dares at random, even ones its car is bad at. It loses about
+two in three, and the lost Cred leaves it short of tune-ups for races 8 and 9.
+Watch whether losing dares does the same to people. It never links
 slides on purpose, so its results say little about how hard that dare is.
 
 The autopilot drives cleanly but never plans. It says nothing about whether the

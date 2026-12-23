@@ -206,6 +206,11 @@ def choose(g, n):
     g.press(*["down"] * n, "a")
 
 
+def song_speed(g):
+    """Ticks per row tells the songs apart: 6 is Sable's theme, 4 the story's, 3 the ending's."""
+    return g.mem[SYM["_hUGE_mute_mask"] - 2]
+
+
 def story():
     """Every scene, its effects, and a grayed-out choice you cannot afford."""
     for race, hearts, n, after, cred in (
@@ -213,6 +218,7 @@ def story():
             (5, 4, 2, 3, 700), (5, 1, 0, 2, 500), (6, 3, 2, 1, 750),
             (8, 4, 0, 4, 500), (8, 4, 1, 4, 1000)):
         with resume(step=STORY, race=race, hearts=hearts, cred=[244, 1]) as g:
+            assert song_speed(g) == (6 if "SABLE" in g.text(1) else 4)
             choose(g, n)
             assert (g.run("hearts"), g.run("cred")) == (after, cred), (race, n)
             for _ in range(8):
@@ -384,6 +390,7 @@ def endings():
             g.press("a")
             if label:
                 g.expect(label, 1)
+            assert song_speed(g) == (6 if bit < 2 else 3)
             for _ in range(12):
                 if "CHAMPION" in g.text(4):
                     break
@@ -490,6 +497,24 @@ def saves():
     assert shelves[0] == shelves[1]
 
 
+def menu_music():
+    """A menu sound borrows one music voice, then gives its note straight back."""
+    with Game(battery(step=GARAGE, race=3), sound=True) as g:
+        g.resume()
+        duty, volume = 0xFF16, 0xFF17
+        returned = 0
+        for wait in range(40):
+            g.tick(7 + wait % 5)
+            held = g.mem[0xFF26] & 2 and g.mem[volume] == 0xF0
+            g.pb.button_press("down" if wait % 2 else "up")
+            g.tick(3)
+            g.pb.button_release("down" if wait % 2 else "up")
+            assert g.mem[duty] & 0xC0 == 0x80 and g.mem[volume] == 0xA1, "no menu sound"
+            g.tick(6)
+            returned += bool(held and g.mem[duty] & 0xC0 == 0x40 and g.mem[volume] == 0xF0)
+        assert returned >= 30, returned
+
+
 def text_fits():
     """No line on any briefing or menu runs off the 20-column screen."""
     def clean(g):
@@ -534,4 +559,4 @@ def text_fits():
 
 
 if __name__ == "__main__":
-    main([new_game, loop, strikes, garage, levels, story, bets, dares, endings, plus, saves, text_fits])
+    main([new_game, loop, strikes, garage, levels, story, bets, dares, endings, plus, saves, menu_music, text_fits])

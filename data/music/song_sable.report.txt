@@ -1,0 +1,13 @@
+Source: sable-motif.mid
+Voices: 4
+Loop: on
+Length: 1728 vblank frames (28.93 s at 59.73 Hz)
+Tracker length: 289 rows, 6 ticks/row (about 29.03 s)
+Input notes: 194
+Notes folded into C2-B7: 0
+Notes dropped by voice reduction: 0
+Percussion notes dropped: 0
+Orders: 5
+Unique patterns: 20
+Harmony frames filled from bass: 520
+WAV preview is an approximation of Game Boy sound.

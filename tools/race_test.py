@@ -58,6 +58,37 @@ def controls():
         assert g.car(0, "hp") == hp - 2         # once, not every step
 
 
+def song_at(g):
+    """Which row of the song is playing (hUGEDriver counts orders in twos)."""
+    a = SYM["_hUGE_mute_mask"]
+    return g.mem[a + 6] // 2 * 64 + g.mem[a + 5]
+
+
+def music():
+    """Race songs loop on the beat, and a pause carries on from the same note."""
+    for number, end, start, ticks in ((0, 328, 59, 4), (3, 239, 0, 4), (6, 415, 0, 3), (9, 873, 338, 3)):
+        with resume(race=number) as g:
+            g.start_race(go=False)
+            g.tick(20)
+            for _ in range(end * ticks + 60):
+                row = song_at(g)
+                g.tick(1)
+                if song_at(g) < row:
+                    break
+            assert (row, song_at(g)) == (end - 1, start), (number, row, song_at(g))
+    with race(alone=True) as g:
+        g.pb.button_press("start")
+        g.tick(12)
+        g.pb.button_release("start")
+        g.expect("PAUSED", 0)
+        row = song_at(g)
+        g.tick(200)
+        assert song_at(g) == row > 0
+        g.press("start")
+        g.tick(30)
+        assert row < song_at(g) < row + 20
+
+
 def gates():
     """Skipped gates still count, and a missed finish line is one lap, not two."""
     with race(alone=True, track=[3] * 10) as g:
@@ -475,5 +506,5 @@ if __name__ == "__main__":
         for arg in sys.argv[2:] or range(18):
             drive(int(arg))
     else:
-        main([controls, gates, slides, lucky, takedown, boss, oil, enforcer, no_empty_road,
+        main([controls, music, gates, slides, lucky, takedown, boss, oil, enforcer, no_empty_road,
               fair_fire, builds])
