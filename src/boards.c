@@ -16,6 +16,7 @@
 static Boards boards;
 static uint8_t ranks[NUM_BOARDS];       /* this season's rows, or NO_RANK */
 static uint16_t tally[NUM_BOARDS];
+static Lap beaten;                      /* the record you just took */
 
 /* The people to beat until real ones do. data/balance.json sets them. */
 static const Score house_scores[NUM_BOARDS][BOARD_ROWS] = BOARDS_INIT;
@@ -90,6 +91,7 @@ static uint8_t lap_index(uint8_t track) {
 static uint8_t set_lap(uint8_t i, uint16_t frames) {
     Lap *l = &boards.lap[i];
     if (!frames || frames >= l->frames) return 0;
+    memcpy(&beaten, l, sizeof(Lap));
     memcpy(l->name, run.name[0] ? run.name : "VAN", 3);
     l->frames = frames;
     return 1;
@@ -176,62 +178,6 @@ static uint8_t letter_index(char c) {
     return 0;
 }
 
-static void draw_letters(const char *name, uint8_t at) {
-    uint8_t i, x;
-    for (i = 0; i < 3; i++) {
-        x = 7 + i * 3;
-        put_tile(x, 10, name[i] - 32);
-        attr_rect(x, 10, 1, 1, i == at ? 2 : PAL_UI);
-        put_tile(x, 12, i == at ? UI_HEDGE : 0);
-        attr_rect(x, 12, 1, 1, 2);
-    }
-}
-
-/* Starts from the name you used last this season, or the last one on the
-   cartridge. Hold up or down to spin. */
-static void ask_initials(void) {
-    char name[3];
-    uint8_t at = 0, held = 0, i, dir;
-    memcpy(name, run.name[0] ? run.name : boards.last, 3);
-    print(3, 7, "YOUR INITIALS?");
-    attr_rect(3, 7, 14, 1, 3);
-    print(1, 14, "UP/DOWN: LETTER");
-    attr_rect(1, 14, 18, 1, 6);
-    print(0, 17, "B:BACK        A:NEXT");
-    attr_rect(14, 17, 6, 1, 2);
-    for (i = 0; i < 3; i++) draw_box(6 + i * 3, 9, 3, 3);
-    draw_letters(name, at);
-    screen_on();
-    while (at < 3) {
-        frame();
-        dir = joy & (J_UP | J_DOWN);
-        if (!dir) held = 0;
-        else if (++held == 1 || held == 20) {
-            if (held == 20) held = 16;
-            i = letter_index(name[at]);
-            if (dir & J_UP) i = i + 1 < NUM_LETTERS ? i + 1 : 0;
-            else i = i ? i - 1 : NUM_LETTERS - 1;
-            name[at] = letters[i];
-            draw_letters(name, at);
-            sfx(SFX_MOVE);
-        }
-        if (joy_pressed & J_START) break;
-        if (joy_pressed & (J_A | J_RIGHT)) {
-            if (at == 2 && !(joy_pressed & J_A)) continue;
-            at++;
-            sfx(SFX_MOVE);
-            draw_letters(name, at);
-        } else if ((joy_pressed & (J_B | J_LEFT)) && at) {
-            at--;
-            sfx(SFX_MOVE);
-            draw_letters(name, at);
-        }
-    }
-    sfx(SFX_HEART);
-    memcpy(run.name, name, 3);
-    memcpy(boards.last, name, 3);
-}
-
 /* ---------------------------------------------------------------- screens */
 static void draw_board(uint8_t b, uint8_t mine) {
     uint8_t i, y;
@@ -253,7 +199,7 @@ static void draw_board(uint8_t b, uint8_t mine) {
     }
 }
 
-static void draw_laps(uint8_t reversed, uint8_t mine) {
+static void draw_laps(uint8_t reversed) {
     uint8_t i, n;
     const Lap *l = &boards.lap[reversed ? NUM_TRACKS : 0];
     title_page(reversed ? "LAPS, REVERSED" : "FASTEST LAPS");
@@ -267,11 +213,9 @@ static void draw_laps(uint8_t reversed, uint8_t mine) {
         }
         print(0, 3 + i, strbuf);
         print_name(12, 3 + i, l->name);
-        if (i == mine) attr_rect(0, 3 + i, 20, 1, 2);
-        else if (mine == NO_RANK) attr_rect(12, 3 + i, 3, 1, 2);
+        attr_rect(12, 3 + i, 3, 1, 2);
         print(20 - secs_text(l->frames / 6, strbuf), 3 + i, strbuf);
     }
-    if (mine != NO_RANK) return;
     print(1, 14, "ANY CAR, ANY SEASON");
     attr_rect(1, 14, 19, 1, 6);
 }
@@ -305,7 +249,7 @@ void boards_screen(uint8_t attract) BANKED {
     music_play(SONG_TITLE);
     for (;;) {
         if (page < PAGE_LAPS) draw_board(page, NO_RANK);
-        else if (page < PAGE_CAREER) draw_laps(page - PAGE_LAPS, NO_RANK);
+        else if (page < PAGE_CAREER) draw_laps(page - PAGE_LAPS);
         else draw_career();
         if (attract) {
             print(4, 17, "PRESS A BUTTON");
@@ -340,46 +284,140 @@ static void wait_next(void) {
     sfx(SFX_OK);
 }
 
-/* Every new record: the board with your row lit, and the name to put on it.
-   The first one of a season asks for the letters. After that they are filled
-   in and A confirms. `page` is a season board, or PAGE_LAPS and up. */
+/* ---------------------------------------------------------------- a new record */
+#define HEAD_TILE   80                  /* ten big letters */
+#define VALUE_TILE  120                 /* seven */
+#define NAME_TILE   148                 /* three */
+#define DONE_EDITING 3
+#define LOCKED 30                       /* frames before a button counts, so nobody taps past it */
+
+static void big_text(uint8_t x, uint8_t y, uint8_t tile, const char *s) {
+    for (; *s; s++, x += 2, tile += 4) gfx_big_char(x, y, tile, *s);
+}
+
+static void center(uint8_t y, const char *s) {
+    print((20 - strlen(s)) >> 1, y, s);
+}
+
+/* `at` is the letter you are changing, or DONE_EDITING. */
+static void draw_name(const char *name, uint8_t at) {
+    uint8_t i, x;
+    for (i = 0; i < 3; i++) {
+        x = 4 + i * 5;
+        gfx_big_char(x, 10, NAME_TILE + i * 4, name[i]);
+        attr_rect(x, 10, 2, 2, i == at || at == DONE_EDITING ? 2 : PAL_UI);
+        fill_area(x, 13, 2, 1, i == at ? UI_HEDGE : 0);
+        attr_rect(x, 13, 2, 1, 2);
+    }
+    fill_area(0, 15, 20, 1, 0);
+    if (at == DONE_EDITING) print(0, 17, "B:CHANGE   A:CONFIRM");
+    else {
+        print(3, 15, "UP/DOWN: LETTER");
+        print(0, 17, "B:BACK        A:NEXT");
+    }
+    attr_rect(0, 17, 20, 1, PAL_UI);
+    attr_rect(at == DONE_EDITING ? 11 : 14, 17, at == DONE_EDITING ? 9 : 6, 1, 2);
+}
+
+/* A shine runs along the big words and the lights chase each other. It moves
+   instead of strobing, so it is easy on the eyes. */
+static void sparkle(uint8_t t, uint8_t value_x, uint8_t value_len) {
+    uint8_t i, step = t >> 2, row[20];
+    if (t & 3) return;
+    i = step % 14;
+    if (i < 10) attr_rect(i * 2, 0, 2, 2, PAL_UI);
+    if (i && i < 11) attr_rect(i * 2 - 2, 0, 2, 2, 2);
+    for (i = 0; i < 20; i++) row[i] = (uint8_t)(i - step) & 3 ? 6 : (i & 4 ? 5 : 2);
+    VBK_REG = 1;
+    set_bkg_tiles(0, 2, 20, 1, row);
+    set_bkg_tiles(0, 8, 20, 1, row);
+    VBK_REG = 0;
+    if (!(step & 3)) attr_rect(value_x, 5, value_len * 2, 2, step & 4 ? 4 : 2);
+}
+
+/* Every new record gets this. The first one of a season asks for the letters;
+   after that they are filled in and A confirms. `page` is a season board, or
+   PAGE_LAPS and up. */
 static void sign(uint8_t page, uint8_t row, char *name) {
-    uint8_t ask = !run.name[0], button;
-    if (!ask) {
-        memcpy(name, run.name, 3);      /* it may have changed since */
-        store();
+    uint8_t at = run.name[0] ? DONE_EDITING : 0, held = 0, t = 0, shown = 0, i, x, n, dir;
+    char edit[3];
+    memcpy(edit, run.name[0] ? run.name : boards.last, 3);
+    screen_off();
+    cls();
+    gfx_menu_palettes();
+    if (page < PAGE_LAPS) {
+        str_copy(strbuf, places[row]);
+        str_copy(strbuf + 3, " PLACE!");
+        big_text(0, 0, HEAD_TILE, strbuf);
+        center(3, titles[page]);
+        n = page == BOARD_TIME ? clock_text(tally[page], strbuf) : num_to_str(strbuf, tally[page]);
+    } else {
+        big_text(0, 0, HEAD_TILE, "NEW RECORD");
+        track_name(row, strbuf);
+        center(3, strbuf);
+        if (page > PAGE_LAPS) center(4, "REVERSED");
+        str_copy(strbuf, "BEATS ");
+        memcpy(strbuf + 6, beaten.name, 3);
+        strbuf[9] = ' ';
+        secs_text(beaten.frames / 6, strbuf + 10);
+        center(7, strbuf);
+        attr_rect(0, 7, 20, 1, 6);
+        n = secs_text(boards.lap[row + (page > PAGE_LAPS ? NUM_TRACKS : 0)].frames / 6, strbuf);
     }
+    attr_rect(0, 0, 20, 2, 2);
+    attr_rect(0, 3, 20, 2, 3);
+    x = 10 - n;
+    big_text(x, 5, VALUE_TILE, strbuf);
+    fill_area(0, 2, 20, 1, UI_PIP_FULL);
+    fill_area(0, 8, 20, 1, UI_PIP_FULL);
+    for (i = 0; i < 3; i++) draw_box(3 + i * 5, 9, 4, 4);
+    draw_name(edit, at);
+    sparkle(0, x, n);
+    screen_on();
     for (;;) {
-        if (ask) {
-            title_page(page < PAGE_LAPS ? titles[page] : "LAP RECORD!");
-            if (page < PAGE_LAPS) {
-                print(5, 3, places[row]);
-                print(9, 3, "PLACE!");
-            } else {
-                track_name(row, strbuf);
-                print((20 - strlen(strbuf)) >> 1, 3, strbuf);
-                if (page > PAGE_LAPS) print(6, 4, "REVERSED");
-            }
-            attr_rect(0, 3, 20, 2, 2);
-            ask_initials();
-            memcpy(name, run.name, 3);
-            store();
+        frame();
+        sparkle(++t, x, n);
+        if (shown < LOCKED) {
+            if (!(shown % 10)) sfx(SFX_LUCKY);
+            if (++shown == LOCKED) sfx(SFX_HEART);
+            continue;
         }
-        if (page < PAGE_LAPS) draw_board(page, row);
-        else draw_laps(page - PAGE_LAPS, row);
-        if (ask) { wait_next(); return; }
-        print(4, 15, "SIGN AS");
-        print_name(12, 15, name);
-        print(15, 15, "?");
-        attr_rect(4, 15, 12, 1, 3);
-        print(0, 17, "B:CHANGE   A:CONFIRM");
-        attr_rect(11, 17, 9, 1, 2);
-        screen_on();
-        button = wait_button();
-        if (!(button & J_B)) { sfx(SFX_HEART); return; }
-        sfx(SFX_MOVE);
-        ask = 1;
+        if (at == DONE_EDITING) {
+            if (joy_pressed & (J_A | J_START)) break;
+            if (!joy_pressed) continue;
+            at = 0;
+            held = 1;                   /* this press only opens the letters */
+            sfx(SFX_MOVE);
+            draw_name(edit, at);
+            continue;
+        }
+        dir = joy & (J_UP | J_DOWN);
+        if (!dir) held = 0;
+        else if (++held == 1 || held == 20) {
+            if (held == 20) held = 16;
+            i = letter_index(edit[at]);
+            if (dir & J_UP) i = i + 1 < NUM_LETTERS ? i + 1 : 0;
+            else i = i ? i - 1 : NUM_LETTERS - 1;
+            edit[at] = letters[i];
+        } else if (!joy_pressed) continue;
+        if (joy_pressed & J_START) break;
+        if (joy_pressed & J_A) {
+            if (++at == DONE_EDITING) break;
+        } else if (joy_pressed & J_RIGHT) {
+            if (at < 2) at++;
+        } else if (joy_pressed & (J_B | J_LEFT)) {
+            if (at) at--;
+        }
+        if (dir || joy_pressed) {
+            sfx(SFX_MOVE);
+            draw_name(edit, at);
+        }
     }
+    sfx(SFX_HEART);
+    memcpy(run.name, edit, 3);
+    memcpy(boards.last, edit, 3);
+    memcpy(name, edit, 3);
+    store();
 }
 
 void lap_sign(void) BANKED {
@@ -408,5 +446,17 @@ void season_screen(uint8_t won) BANKED {
     attr_rect(0, 15, 20, 1, 6);
     wait_next();
     for (i = 0; i < NUM_BOARDS; i++)
-        if (ranks[i] != NO_RANK) sign(i, ranks[i], boards.score[i][ranks[i]].name);
+        if (ranks[i] != NO_RANK) {
+            sign(i, ranks[i], boards.score[i][ranks[i]].name);
+            draw_board(i, ranks[i]);    /* and there you are */
+            print(14, 17, "A:NEXT");
+            attr_rect(14, 17, 6, 1, 2);
+            screen_on();
+            for (y = 0;; y++) {
+                frame();
+                if (joy_pressed & (J_A | J_START)) break;
+                if (!(y & 15)) attr_rect(1, 4 + ranks[i] * 2, 8, 1, y & 16 ? PAL_UI : 2);
+            }
+            sfx(SFX_OK);
+        }
 }

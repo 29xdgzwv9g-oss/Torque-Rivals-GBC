@@ -222,8 +222,8 @@ and the others hold them until somebody beats them.
 | Fastest laps | One holder per track and direction | Any lap, any car, New Game + too |
 
 - The first record you set in a season asks for three initials. Every record
-  after that shows you on the board with those letters filled in: **A** confirms
-  them, **B** changes them.
+  after that comes with those letters filled in: **A** confirms them, **B**
+  changes them. At the end of a season you then see your place on each board.
 - Equal scores go to the faster race time, then to whoever was there first.
 - New Game + starts with a finished car, so it only counts for laps. So does a
   season that began in an older version of the game.
