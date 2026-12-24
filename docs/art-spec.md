@@ -83,10 +83,12 @@ Each box is 16x16. A district file holds, left to right:
 
 | Row | Boxes |
 | --- | --- |
-| Top | Road, manhole, road marking, water or courtyard, tower A (32x32, two boxes wide), tower B (32x32) |
+| Top | Road, cracked road, road marking, water or courtyard, tower A (32x32, two boxes wide), tower B (32x32) |
 | Bottom | Neon sign, tree (skyline only), small roof, small roof, lower halves of towers A and B |
 
 The road repeats, so its edges must join up. Keep it quiet: cars and traps have to stand out on it.
+Decoration on the road is a hairline crack or pale paint. A dark patch or a round shape reads as an
+oil slick or a mine, and a bright one as a pickup, so leave those to the real things.
 
 `tracktiles.png` holds barrier, boost pad, sludge, electric trap, finish line, rough grating,
 ammo crate spot and pit lane. These never change between districts, so players learn them once.

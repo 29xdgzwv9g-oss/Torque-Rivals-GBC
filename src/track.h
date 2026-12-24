@@ -7,7 +7,7 @@
    last 8 are the same everywhere (res/tracktiles.png), so signals never change.
    A tower is four metatiles: the lower two sit 8 after the upper two. */
 enum {
-    MT_ROAD, MT_MANHOLE, MT_MARKING, MT_WATER, MT_TOWER_A, MT_TOWER_B = 6,
+    MT_ROAD, MT_CRACK, MT_MARKING, MT_WATER, MT_TOWER_A, MT_TOWER_B = 6,
     MT_SIGN = 8, MT_PLANTER, MT_ROOF, MT_VENT,
     MT_BARRIER = 16, MT_BOOST, MT_SLUDGE, MT_HAZARD, MT_FINISH, MT_ROUGH, MT_CRATE, MT_PIT
 };
