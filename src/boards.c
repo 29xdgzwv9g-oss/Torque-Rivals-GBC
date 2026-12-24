@@ -187,17 +187,16 @@ static void draw_letters(const char *name, uint8_t at) {
     }
 }
 
-/* Asked once a season, the first time you earn it. The name then signs
-   every record you set until the season ends. Hold up or down to spin. */
+/* Starts from the name you used last this season, or the last one on the
+   cartridge. Hold up or down to spin. */
 static void ask_initials(void) {
     char name[3];
     uint8_t at = 0, held = 0, i, dir;
-    memcpy(name, boards.last, 3);
+    memcpy(name, run.name[0] ? run.name : boards.last, 3);
     print(3, 7, "YOUR INITIALS?");
     attr_rect(3, 7, 14, 1, 3);
     print(1, 14, "UP/DOWN: LETTER");
-    print(1, 15, "SIGNS THIS SEASON.");
-    attr_rect(1, 14, 18, 2, 6);
+    attr_rect(1, 14, 18, 1, 6);
     print(0, 17, "B:BACK        A:NEXT");
     attr_rect(14, 17, 6, 1, 2);
     for (i = 0; i < 3; i++) draw_box(6 + i * 3, 9, 3, 3);
@@ -234,20 +233,6 @@ static void ask_initials(void) {
 }
 
 /* ---------------------------------------------------------------- screens */
-void lap_sign(void) BANKED {
-    uint8_t track = run.track[run.race], i = lap_index(track);
-    title_page("LAP RECORD!");
-    track_name(TRACK_ID(track), strbuf);
-    print((20 - strlen(strbuf)) >> 1, 3, strbuf);
-    if (track & TRACK_REVERSE) print(6, 4, "REVERSED");
-    attr_rect(0, 3, 20, 2, 2);
-    secs_text(boards.lap[i].frames / 6, strbuf);
-    print(8, 5, strbuf);
-    ask_initials();
-    memcpy(boards.lap[i].name, run.name, 3);
-    store();
-}
-
 static void draw_board(uint8_t b, uint8_t mine) {
     uint8_t i, y;
     const Score *s = boards.score[b];
@@ -268,7 +253,7 @@ static void draw_board(uint8_t b, uint8_t mine) {
     }
 }
 
-static void draw_laps(uint8_t reversed) {
+static void draw_laps(uint8_t reversed, uint8_t mine) {
     uint8_t i, n;
     const Lap *l = &boards.lap[reversed ? NUM_TRACKS : 0];
     title_page(reversed ? "LAPS, REVERSED" : "FASTEST LAPS");
@@ -282,9 +267,11 @@ static void draw_laps(uint8_t reversed) {
         }
         print(0, 3 + i, strbuf);
         print_name(12, 3 + i, l->name);
-        attr_rect(12, 3 + i, 3, 1, 2);
+        if (i == mine) attr_rect(0, 3 + i, 20, 1, 2);
+        else if (mine == NO_RANK) attr_rect(12, 3 + i, 3, 1, 2);
         print(20 - secs_text(l->frames / 6, strbuf), 3 + i, strbuf);
     }
+    if (mine != NO_RANK) return;
     print(1, 14, "ANY CAR, ANY SEASON");
     attr_rect(1, 14, 19, 1, 6);
 }
@@ -318,7 +305,7 @@ void boards_screen(uint8_t attract) BANKED {
     music_play(SONG_TITLE);
     for (;;) {
         if (page < PAGE_LAPS) draw_board(page, NO_RANK);
-        else if (page < PAGE_CAREER) draw_laps(page - PAGE_LAPS);
+        else if (page < PAGE_CAREER) draw_laps(page - PAGE_LAPS, NO_RANK);
         else draw_career();
         if (attract) {
             print(4, 17, "PRESS A BUTTON");
@@ -353,9 +340,56 @@ static void wait_next(void) {
     sfx(SFX_OK);
 }
 
+/* Every new record: the board with your row lit, and the name to put on it.
+   The first one of a season asks for the letters. After that they are filled
+   in and A confirms. `page` is a season board, or PAGE_LAPS and up. */
+static void sign(uint8_t page, uint8_t row, char *name) {
+    uint8_t ask = !run.name[0], button;
+    if (!ask) {
+        memcpy(name, run.name, 3);      /* it may have changed since */
+        store();
+    }
+    for (;;) {
+        if (ask) {
+            title_page(page < PAGE_LAPS ? titles[page] : "LAP RECORD!");
+            if (page < PAGE_LAPS) {
+                print(5, 3, places[row]);
+                print(9, 3, "PLACE!");
+            } else {
+                track_name(row, strbuf);
+                print((20 - strlen(strbuf)) >> 1, 3, strbuf);
+                if (page > PAGE_LAPS) print(6, 4, "REVERSED");
+            }
+            attr_rect(0, 3, 20, 2, 2);
+            ask_initials();
+            memcpy(name, run.name, 3);
+            store();
+        }
+        if (page < PAGE_LAPS) draw_board(page, row);
+        else draw_laps(page - PAGE_LAPS, row);
+        if (ask) { wait_next(); return; }
+        print(4, 15, "SIGN AS");
+        print_name(12, 15, name);
+        print(15, 15, "?");
+        attr_rect(4, 15, 12, 1, 3);
+        print(0, 17, "B:CHANGE   A:CONFIRM");
+        attr_rect(11, 17, 9, 1, 2);
+        screen_on();
+        button = wait_button();
+        if (!(button & J_B)) { sfx(SFX_HEART); return; }
+        sfx(SFX_MOVE);
+        ask = 1;
+    }
+}
+
+void lap_sign(void) BANKED {
+    uint8_t track = run.track[run.race];
+    sign(PAGE_LAPS + (track & TRACK_REVERSE ? 1 : 0), TRACK_ID(track), boards.lap[lap_index(track)].name);
+}
+
 void season_screen(uint8_t won) BANKED {
     static const char * const labels[NUM_BOARDS] = { "RACE TIME", "DARES WON", "DAMAGE", "CRED EARNED" };
-    uint8_t i, y, ranked = 0;
+    uint8_t i, y;
     title_page("YOUR SEASON");
     for (i = 0; i < NUM_BOARDS; i++) {
         y = 3 + i * 3;
@@ -364,7 +398,6 @@ void season_screen(uint8_t won) BANKED {
         else print_value(y, i, tally[i]);
         attr_rect(1, y, 18, 1, ranks[i] == NO_RANK ? PAL_UI : 2);
         if (ranks[i] == NO_RANK) continue;
-        ranked = 1;
         print(3, y + 1, places[ranks[i]]);
         print(7, y + 1, "PLACE!");
         attr_rect(1, y + 1, 18, 1, 4);
@@ -374,19 +407,6 @@ void season_screen(uint8_t won) BANKED {
     else if (!won) print(1, 15, "BEAT ZERO FOR TIME");
     attr_rect(0, 15, 20, 1, 6);
     wait_next();
-    if (!ranked) return;
-    if (!run.name[0]) {
-        title_page("LEADERBOARD!");
-        print(2, 4, "YOU'RE ON THE BOARD");
-        attr_rect(0, 4, 20, 1, 4);
-        ask_initials();
-        for (i = 0; i < NUM_BOARDS; i++)
-            if (ranks[i] != NO_RANK) memcpy(boards.score[i][ranks[i]].name, run.name, 3);
-        store();
-    }
-    for (i = 0; i < NUM_BOARDS; i++) {
-        if (ranks[i] == NO_RANK) continue;
-        draw_board(i, ranks[i]);
-        wait_next();
-    }
+    for (i = 0; i < NUM_BOARDS; i++)
+        if (ranks[i] != NO_RANK) sign(i, ranks[i], boards.score[i][ranks[i]].name);
 }
