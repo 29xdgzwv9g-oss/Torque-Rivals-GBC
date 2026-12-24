@@ -98,7 +98,9 @@ static void settle_dare(void) {
     uint8_t won = dare_status(1) == DARE_WON;
     if (won) run.dares++;
     if (won && dare_part != NO_ITEM) {
-        run.won = dare_part + 1;
+        uint8_t slot = free_slot();
+        if (slot != NO_ITEM) run.mods[slot] = dare_part;    /* on the car right away */
+        else run.won = dare_part + 1;                       /* full: you choose in the garage */
         mod_name(dare_part, strbuf);
         print(1, 14, "WON:");
         print(6, 14, strbuf);

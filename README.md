@@ -82,7 +82,6 @@ The ROM is attached to each run as an artifact named `torquerivals-gbc`.
 | `src/main.c` | Boot, interrupts, and the loop of race, garage, story |
 | `src/season.c` | Season setup, results, goals, strikes |
 | `src/briefing.c` | The track and rivals screens before each race |
-| `src/duel.c` | The call-out before a last-lap duel |
 | `src/boards.c` | Leaderboards, lap records, initials, the season tally |
 | `src/race.c` | The race: laps, placing, HUD, countdown, pause, the Enforcer |
 | `src/physics.c` | Driving, slides, slide-boost chains, surfaces |

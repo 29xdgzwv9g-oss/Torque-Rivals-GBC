@@ -56,6 +56,7 @@ extern uint8_t  race_places[4];
 
 /* The player's flow: slides link into bigger boosts, speed brings luck, and
    wrecks bring turbo, then heat, then the Enforcer. */
+extern uint8_t turbo_ask;       /* steps left on a tap the car could not use yet */
 extern uint8_t drift_need;               /* steps of slide for a boost */
 extern uint8_t slide_chain, slide_window, slide_event;
 extern uint8_t lucky_event;

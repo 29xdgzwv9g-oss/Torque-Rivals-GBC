@@ -35,7 +35,7 @@ DISTRICTS := docks kabuki skyline undersink zero
 GEN_C     := build/gen/font.c build/gen/ui.c build/gen/icons.c build/gen/sprites.c build/gen/cars.c build/gen/tracktiles.c \
              build/gen/title.c $(PORTRAITS:%=build/gen/portrait_%.c) $(DISTRICTS:%=build/gen/district_%.c) \
              $(patsubst res/backdrops/%.png,build/gen/backdrop_%.c,$(wildcard res/backdrops/*.png)) \
-             $(patsubst res/duel/%.png,build/gen/duel_%.c,$(wildcard res/duel/*.png))
+             $(patsubst res/endings/%.png,build/gen/ending_%.c,$(wildcard res/endings/*.png))
 OBJS      := $(patsubst src/%.c,build/obj/%.o,$(SRC_C)) \
              $(patsubst src/songs/%.c,build/obj/songs_%.o,$(SONG_C)) \
              $(patsubst build/gen/%.c,build/obj/gen_%.o,$(GEN_C)) \
@@ -73,7 +73,7 @@ build/gen/district_%.c: res/districts/%.png | build/gen
 build/gen/backdrop_%.c: res/backdrops/%.png | build/gen
 	$(PNG2ASSET) $< -o $@ $(PICFLAGS)
 
-build/gen/duel_%.c: res/duel/%.png | build/gen
+build/gen/ending_%.c: res/endings/%.png | build/gen
 	$(PNG2ASSET) $< -o $@ $(PICFLAGS)
 
 build/gen/%.c: res/%.png | build/gen

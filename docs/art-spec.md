@@ -16,7 +16,7 @@ Aseprite, change it, export it under the same name, and run `make`.
 ### Changing the colors themselves
 
 In these files, changing a palette color in the PNG changes it in the game: `title.png`,
-`portraits/`, `districts/` (the first two sets) and `tracktiles.png` (the first four sets).
+`portraits/`, `backdrops/`, `endings/`, `districts/` (the first two sets) and `tracktiles.png` (the first four sets).
 Everywhere else the PNG only shows typical colors, and the real ones are in `src/gfx.c`.
 Each of red, green and blue has 32 steps, so use multiples of 8.
 
@@ -50,7 +50,8 @@ skyline pale blue and navy, undersink navy and lime, Zero's district black and g
 | `ui.png` | 128x8 | 1 | 16 menu pieces: bar full, bar empty, box corner, box top edge, box left edge, cursor, heat flame, X (unused), pip full, pip empty, Cred sign, solid, empty heart, bar half, neon line, heart |
 | `font.png` | 128x32 | 1 | 64 letters and signs of 8x8, ASCII 32 to 95. Text is color 3, shadow is color 1 |
 | `backdrops/TRACK.png` | 160x56 | 2 | One view per track. The track name is drawn over the top 32 pixels, so keep that part calm |
-| `duel/NAME.png` | 48x48 | 1 | The rivals again in only four colors, for use during a race |
+| `endings/NAME.png` | 160x96 | 6 | `golden taillights ash throne`: one picture per ending. The ending's words play under it |
+| `duel/NAME.png` | 48x48 | 1 | The rivals again in only four colors. Not in the game now: duels no longer stop for a picture |
 
 ### Cars (`cars.png`)
 

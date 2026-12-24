@@ -427,8 +427,68 @@ def no_empty_road():
         assert max(g.car(i, "passed") for i in (1, 2, 3)) >= n - 3
 
 
+def boosts():
+    """Nothing that happens on the road takes your boost button away."""
+    def fresh():
+        g = race(alone=True)
+        g.warp(0, *g.gate(1), angle=64, speed=100)
+        g.car(0, "invuln", 200)
+        g.car(0, "boost", 64)
+        return g
+    with fresh() as g:                          # a shock: slower, until you boost out of it
+        g.car(0, "emp", 60)
+        g.tick(4)
+        assert g.car(0, "emp")
+        g.press("up")
+        assert g.car(0, "boost_t") and not g.car(0, "emp")
+    with fresh() as g:                          # a spin: the tap waits for it to end
+        g.car(0, "spin", 8)
+        g.press("up")
+        g.tick(12)
+        assert g.car(0, "boost_t") and not g.car(0, "spin")
+    with fresh() as g:                          # a second turbo adds to the first
+        g.press("up")
+        first = g.car(0, "boost_t")
+        g.car(0, "boost", 64)
+        g.press("up")
+        assert g.car(0, "boost_t") > first
+    with fresh() as g:                          # an empty bar still gives nothing
+        g.car(0, "boost", 0)
+        g.press("up")
+        assert not g.car(0, "boost_t")
+    with fresh() as g:                          # a tap inside the freeze of a hit
+        g.sym("hitstop", 3)
+        g.pb.button_press("up")
+        g.tick(2)
+        g.pb.button_release("up")
+        g.tick(12)
+        assert g.car(0, "boost_t")
+
+
+def messages():
+    """A long message is one color, and the flames get their gold back after it."""
+    def colors(g):
+        return [c & 7 for c in g.mem[1, 0x9C00:0x9C14]]
+    with race(race=2) as g:
+        g.tick(120)
+        assert colors(g) == [0] * 17 + [7] * 3
+        n = g.sym("wp_count")
+        g.car(0, "passed", n + 2)
+        for i in (1, 2, 3):
+            g.car(i, "passed", 1)
+        for _ in range(900):
+            g.tick(1)
+            if "ON YOUR TAIL!" in g.hud():
+                break
+        else:
+            raise AssertionError("nobody came")
+        assert colors(g) == [0] * 20
+        g.tick(150)
+        assert colors(g) in ([0] * 17 + [7] * 3, [0] * 20)
+
+
 def duel():
-    """Top two and close on the last lap: the clock stops, both get faster, and beating them pays."""
+    """Top two and close on the last lap: both surge, the race never stops, and beating them pays."""
     def last_lap(near, **gaps):
         """Cross the line for the last lap with each car so many gates ahead, some of them near."""
         g = race(race=4)
@@ -451,15 +511,14 @@ def duel():
                             ((1, 2), dict(car1=-1, car2=1), 2), ((1, 2), dict(car1=2, car2=1), 0)):
         with last_lap(near, **gaps) as g:
             tops = [g.car(i, "base_top") for i in range(4)]
-            called = 0
-            for _ in range(170):
-                before, was = g.word(SYM["_race_frames"]), g.mem[0xFF4A]
+            frames, said = g.word(SYM["_race_frames"]), 0
+            for _ in range(60):
                 g.tick(1)
-                if was < 128 and g.mem[0xFF4A] < 128:   # the panel is up
-                    called += 1
-                    assert g.word(SYM["_race_frames"]) == before
+                said += "DUEL VS" in g.hud()
             assert g.sym("race_duel") == foe, (gaps, g.sym("race_duel"))
-            assert (called > 90) == bool(foe) and g.mem[0xFF4A] == 128
+            assert (said > 30) == bool(foe)
+            assert g.word(SYM["_race_frames"]) - frames > 50 and g.mem[0xFF4A] == 128   # never stops
+            assert (g.car(0, "boost_t") > 0) == bool(foe)
             for i in range(4):
                 assert g.car(i, "base_top") - tops[i] == (DUEL["speed"] if foe and i in (0, foe) else 0)
     for win in (0, 1):
@@ -555,4 +614,4 @@ if __name__ == "__main__":
             drive(int(arg))
     else:
         main([controls, music, gates, slides, lucky, takedown, boss, oil, enforcer, no_empty_road,
-              duel, fair_fire, builds])
+              boosts, messages, duel, fair_fire, builds])
