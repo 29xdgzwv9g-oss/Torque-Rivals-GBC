@@ -43,7 +43,7 @@ def controls():
         g.car(0, "hp", 1)
         g.mem[CAR + C["ammo"]] = 0
         g.tick(10)
-        assert g.car(0, "hp") == 4 and g.mem[CAR + C["ammo"]] == 2
+        assert g.car(0, "hp") == 6 and g.mem[CAR + C["ammo"]] == 2
         assert g.car(0, "speed") <= g.car(0, "top") // 2
         g.warp(0, *g.gate(1), angle=192)
         g.car(0, "next", 2)
@@ -138,6 +138,7 @@ def slides():
         g.tick(4)
         _, second = slide(g)
         assert g.sym("slide_chain") == 2 and second > first
+        assert not g.sym("race_turbo")          # a slide never breaks the no-turbo dare
         for _ in range(12):
             g.tick(2)
             if "SLIDE X2!" in g.hud():
@@ -557,7 +558,7 @@ def builds():
     assert stats(ride=STILETTO)["base_top"] > base["base_top"] > stats(ride=BRUTE)["base_top"]
     assert stats(ride=BRUTE)["ram"] and not base["ram"]
     assert stats(mods=[NITRO, SLIPSTREAM, 255])["base_top"] == base["base_top"] + 10
-    assert stats(mods=[SCRAP, GHOST, 255])["hp_max"] == base["hp_max"] + 5
+    assert stats(mods=[SCRAP, GHOST, 255])["hp_max"] == base["hp_max"] + BALANCE["mods"]["set_armor"]
     assert stats(mods=[NITRO, SCRAP, 255]) == base
     with race(alone=True, mods=[TWIN, 255, 255], track=[3] * 10) as g:
         x, y = g.gate(STRAIGHT)

@@ -7,6 +7,7 @@
 #include "music.h"
 #include "race.h"
 #include "shop.h"
+#include "story.h"
 #include "save.h"
 #include "screens.h"
 
@@ -137,10 +138,10 @@ static void header(const char *s) {
 static uint8_t pick_mod(uint8_t y, uint8_t keys) {
     uint8_t slot = 0, count = 0;
     while (count < MAX_MODS && run.mods[count] != NO_ITEM) count++;
-    fill_area(0, 14, 20, 1, UI_NEON);
-    attr_rect(0, 14, 20, 1, 6);
+    fill_area(0, 13, 20, 1, UI_NEON);
+    attr_rect(0, 13, 20, 1, 6);
     attr_rect(0, y, 1, MAX_MODS, 2);
-    if (count) print_wrap(1, 15, 18, 2, mod_desc[run.mods[0]]);
+    if (count) print_wrap(1, 14, 18, 2, mod_desc[run.mods[0]]);
     screen_on();
     for (;;) {
         if (count) put_tile(0, y + slot, UI_CURSOR);
@@ -151,8 +152,8 @@ static uint8_t pick_mod(uint8_t y, uint8_t keys) {
         put_tile(0, y + slot, 0);
         if (joy_pressed & J_UP) slot = slot ? slot - 1 : count - 1;
         else slot = slot + 1 < count ? slot + 1 : 0;
-        fill_area(0, 15, 20, 2, 0);
-        print_wrap(1, 15, 18, 2, mod_desc[run.mods[slot]]);
+        fill_area(0, 14, 20, 2, 0);
+        print_wrap(1, 14, 18, 2, mod_desc[run.mods[slot]]);
         sfx(SFX_MOVE);
     }
 }
@@ -169,7 +170,7 @@ uint8_t my_car_screen(void) BANKED {
 /* ---------------------------------------------------------------- the garage */
 /* The shelf changes; the tune-ups under it never do. */
 enum { ROW_GUN = 3, ROW_TUNE, ROW_RESTOCK = ROW_TUNE + NUM_TUNES, ROW_RACE, NUM_ROWS };
-static const uint8_t row_y[NUM_ROWS] = { 2, 3, 4, 5, 7, 8, 9, 10, 12, 13 };
+static const uint8_t row_y[NUM_ROWS] = { 1, 2, 3, 4, 6, 7, 8, 9, 11, 12 };
 static uint8_t shelf[ROW_GUN + 1];      /* three mods and a weapon; NO_ITEM = sold */
 
 uint8_t free_slot(void) BANKED {
@@ -275,26 +276,27 @@ static void draw_row(uint8_t row, uint8_t sel, uint8_t again) {
 
 static void describe(uint8_t row) {
     uint8_t id = shelf[row <= ROW_GUN ? row : 0];
-    fill_area(0, 15, 20, 2, 0);
-    attr_rect(0, 15, 20, 2, PAL_UI);
+    fill_area(0, 14, 20, 2, 0);
+    attr_rect(0, 14, 20, 2, PAL_UI);
+    if (row == ROW_RACE) race_tip(14);
     if (row >= ROW_RESTOCK || gone(row)) return;
-    if (row < ROW_GUN) print_wrap(1, 15, 18, 2, mod_desc[id]);
+    if (row < ROW_GUN) print_wrap(1, 14, 18, 2, mod_desc[id]);
     else if (row == ROW_GUN) {
-        print(1, 15, weapon_desc[id]);
-        print(1, 16, "REPLACES");
-        print(10, 16, weapon_names[run.weapon[WEAPON_SLOT(id)]]);
-        attr_rect(1, 16, 19, 1, 6);
-    } else print(1, 15, tune_desc[row - ROW_TUNE]);
+        print(1, 14, weapon_desc[id]);
+        print(1, 15, "REPLACES");
+        print(10, 15, weapon_names[run.weapon[WEAPON_SLOT(id)]]);
+        attr_rect(1, 15, 19, 1, 6);
+    } else print(1, 14, tune_desc[row - ROW_TUNE]);
 }
 
 static void draw_shop(uint8_t sel, uint8_t again) {
     uint8_t i;
     header("GARAGE");
     draw_cred();
-    fill_area(0, 1, 20, 1, UI_NEON);
-    fill_area(0, 14, 20, 1, UI_NEON);
-    attr_rect(0, 1, 20, 1, 6);
-    attr_rect(0, 14, 20, 1, 6);
+    fill_area(7, 0, 7, 1, UI_NEON);
+    fill_area(0, 13, 20, 1, UI_NEON);
+    attr_rect(7, 0, 7, 1, 6);
+    attr_rect(0, 13, 20, 1, 6);
     for (i = 0; i < NUM_ROWS; i++) draw_row(i, i == sel, again);
     describe(sel);
     print(0, 17, "A:BUY       B:MY CAR");
@@ -387,8 +389,8 @@ static const char * const dare_names[] = {
 /* The rule or the trick behind each one. At most two rows of 18. */
 static const char * const dare_hints[] = {
     "CROSS THE LINE FIRST EVERY LAP.", "3 WRECKS BRING THE ENFORCER.", "GO FAST. SPEED BRINGS LUCK.",
-    "LET GO ON GOLD, THEN SLIDE AGAIN.", "ONE WRECK AND IT'S OVER.", "DROP ALL THE TRAPS YOU LIKE.",
-    "SLIDE BOOSTS ARE ALLOWED."
+    "LET GO ON GOLD, THEN SLIDE AGAIN.", "ONE WRECK AND IT'S OVER.", "FINISH 1ST. DON'T PRESS B.",
+    "FINISH 1ST. DON'T PRESS UP."
 };
 static const uint8_t dare_pays[] = {
     DARE_PAY_LEAD, DARE_PAY_WRECKS, DARE_PAY_LUCKY, DARE_PAY_SLIDES, DARE_PAY_SAFE, DARE_PAY_NO_GUN, DARE_PAY_NO_TURBO
@@ -451,9 +453,9 @@ uint8_t dare_screen(void) BANKED {
     header("ANY DARES?");
     draw_cred();
     fill_area(0, 1, 20, 1, UI_NEON);
-    fill_area(0, 14, 20, 1, UI_NEON);
+    fill_area(0, 13, 20, 1, UI_NEON);
     attr_rect(0, 1, 20, 1, 6);
-    attr_rect(0, 14, 20, 1, 6);
+    attr_rect(0, 13, 20, 1, 6);
     print(2, 3, "NO. JUST RACE");
     draw_dare(1);
     draw_dare(2);
@@ -463,8 +465,8 @@ uint8_t dare_screen(void) BANKED {
             put_tile(0, rows[i], i == sel ? UI_CURSOR : 0);
             attr_rect(0, rows[i], 20, 1, i == sel ? 2 : PAL_UI);
         }
-        fill_area(0, 15, 20, 2, 0);
-        if (sel) print_wrap(1, 15, 18, 2, sel == 2 ? mod_desc[offer_part] : dare_hints[offer[0] - DARE_LEAD]);
+        fill_area(0, 14, 20, 2, 0);
+        if (sel) print_wrap(1, 14, 18, 2, sel == 2 ? mod_desc[offer_part] : dare_hints[offer[0] - DARE_LEAD]);
         screen_on();
         do { frame(); } while (!(joy_pressed & (J_UP | J_DOWN | J_A | J_B | J_START)));
         if (joy_pressed & J_B) { sfx(SFX_MOVE); return 0; }

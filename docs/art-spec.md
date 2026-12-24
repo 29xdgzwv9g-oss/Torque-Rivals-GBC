@@ -47,6 +47,7 @@ skyline pale blue and navy, undersink navy and lime, Zero's district black and g
 | `cars.png` | 80x96 | 6 | One row per car shape, five angles each (see below) |
 | `sprites.png` | 128x32 | 3 | Shots, effects and arrows (see below) |
 | `icons.png` | 128x8 | 1 | 14 part icons: blaster, missile, mines, EMP, oil, rail gun; attack, speed, armor; engine, tires, ammo; restock, next race |
+| `arms.png` | 240x8 | 1 | The six weapon names in narrow letters, 40 pixels each, for the rivals screen: blaster, missile, mines, EMP, oil, rail gun |
 | `ui.png` | 128x8 | 1 | 16 menu pieces: bar full, bar empty, box corner, box top edge, box left edge, cursor, heat flame, X (unused), pip full, pip empty, Cred sign, solid, empty heart, bar half, neon line, heart |
 | `font.png` | 128x32 | 1 | 64 letters and signs of 8x8, ASCII 32 to 95. Text is color 3, shadow is color 1 |
 | `backdrops/TRACK.png` | 160x56 | 2 | One view per track. The track name is drawn over the top 32 pixels, so keep that part calm |

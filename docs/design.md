@@ -45,14 +45,15 @@ what comes off before you drive away. It is yours for the season.
 | Link 3 slides (never on Arcology Ring, where corners are far apart) | Sable | 180 |
 | Wreck 5 cars | Razor | 150 |
 | 4 Lucky Strikes | Jinx | 150 |
-| Win with no turbo (slide boosts are fine) | Jinx, Blitz | 150 |
-| Win with no gun (traps are fine) | Kage | 150 |
+| Win with no turbo: finish 1st, never press Up (slides and boost arrows are fine) | Jinx, Blitz | 150 |
+| Win with no gun: finish 1st, never press B (traps are fine) | Kage | 150 |
 | Don't get wrecked | Razor, Kage | 180 |
 
 **Before each race** you see two screens. The first is the track: its name, a
 view of the place, and a map with your car's dot running it the way you will
-drive. The second is who you race: three faces, their weapons in words, and Sable's
-heart.
+drive. The second is who you race: three faces, their weapons under their names, and Sable's
+hearts under her own face. The garage gives the tip for the next race when you
+point at NEXT RACE.
 
 **Duels.** Start the last lap in the top two with the other one on your screen,
 and it's a duel. The race never stops: their name flashes up in gold, both cars
@@ -116,8 +117,9 @@ oil away and set off mines, so shooting at the leader also clears your road.
 After a spin, you can't be spun again right away.
 
 **Rivals.** Only one rival may shoot at you at a time, and only from on screen.
-Leave them all behind and one of them turns up on your tail a few seconds later,
-sooner as the season goes on.
+Every car can take a beating, so a wreck is a gunfight and not one lucky burst.
+You are never alone for long: after about two seconds with no rival on screen, the
+nearest one behind you closes in, and any ahead of you slow down.
 
 | Road | Effect |
 | --- | --- |
@@ -153,7 +155,7 @@ car: point at a mod to read what it does.
 | --- | --- | --- |
 | Three mods | 120, rare 180, risky 220 | A trick for your car. You carry three; when you're full, choose which one comes off, or back out |
 | One weapon | Gun 140, drop 100 | Replaces the one you have |
-| **Engine, armor, tires, ammo** | 50, then 25 more per level | Six levels each: top speed, +3 armor, sharper turns, +2 of each ammo |
+| **Engine, armor, tires, ammo** | 50, then 25 more per level | Six levels each: top speed, +4 armor, sharper turns, +2 of each ammo |
 | New stock | 30 | Fills the shelf again |
 
 The first mod is always a common one and the third is always rare or risky, so
@@ -172,18 +174,18 @@ there is something to buy now and something to save for.
 | Shock Drift (rare) | Speed | Slide boosts zap cars near you |
 | Overdrive (risky) | Speed | Faster, slides wide |
 | Spike Ram | Armor | Ram cars for damage |
-| Scrap Magnet | Armor | Each wreck repairs 4 armor |
+| Scrap Magnet | Armor | Each wreck repairs 6 armor |
 | Ghost Plate | Armor | Blocks the first hit of every lap |
 | Leech Rounds (rare) | Attack | Every hit repairs 1 armor |
-| Auto-Repair (rare) | Armor | Repairs 6 armor every lap |
-| Phantom (risky) | Armor | Drive through cars, 4 less armor |
+| Auto-Repair (rare) | Armor | Repairs 9 armor every lap |
+| Phantom (risky) | Armor | Drive through cars, 6 less armor |
 
 **Sets.** Two mods of one color add a bonus: attack reloads faster, speed raises
-top speed, armor adds 5 armor. The garage leans toward colors you already own.
+top speed, armor adds 8 armor. The garage leans toward colors you already own.
 
 ## Sable
 
-Your six hearts are how she feels about you, shown before every race. They change in the scenes between
+Your six hearts are how she feels about you, shown under her face before every race. They change in the scenes between
 races, and in bets: beat her, or wreck two of Zero's crew, and she notices.
 Some of what she needs costs Cred, and that is Cred your car doesn't get.
 

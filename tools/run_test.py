@@ -22,19 +22,19 @@ def shop(g, rnd):
     """Spend like a player: random shelf picks, tune-ups with the rest."""
     for _ in range(40):
         cred, rows = g.run("cred"), []
-        for row, y in enumerate((2, 3, 4, 5, 7, 8, 9, 10)):
+        for row, y in enumerate((1, 2, 3, 4, 6, 7, 8, 9)):
             tag = g.text(y)[17:].strip()
             if tag.isdigit() and int(tag) <= cred and (row < 3 or row > 3 or rnd.random() < 0.2):
                 rows.append(y)
         full = NO_MOD not in g.mods()
-        rows = [y for y in rows if y > 5 or not full]
+        rows = [y for y in rows if y > 4 or not full]
         if not rows:
             break
         y = rnd.choice(rows)
         while g.mem[0, 0x9800 + y * 32] != 69:
             g.press("down")
         g.press("a")
-    while g.mem[0, 0x9800 + 13 * 32] != 69:
+    while g.mem[0, 0x9800 + 12 * 32] != 69:
         g.press("up")
     g.press("a")
 

@@ -32,14 +32,14 @@ and the [art spec](docs/art-spec.md) to change the graphics.
 
 | Car | Gun / drop | Armor | Plays like |
 | --- | --- | --- | --- |
-| Crossfire | Blaster / mines | 22 | All-rounder. Every hit fills your turbo |
-| Brute | Missile / mines | 30 | Tank. Rams cars to wreck them, nothing slows it |
-| Stiletto | Blaster / oil | 14 | Fast and fragile. Slides charge almost twice as fast |
-| Volt | Rail gun / EMP | 18 | Hacker. Many more Lucky Strikes. Earned from Hex after race 4 |
+| Crossfire | Blaster / mines | 36 | All-rounder. Every hit fills your turbo |
+| Brute | Missile / mines | 48 | Tank. Rams cars to wreck them, nothing slows it |
+| Stiletto | Blaster / oil | 24 | Fast and fragile. Slides charge almost twice as fast |
+| Volt | Rail gun / EMP | 30 | Hacker. Many more Lucky Strikes. Earned from Hex after race 4 |
 
 | Track marking | Effect |
 | --- | --- |
-| Gold crosses beside the finish | Pit lane: half speed, +3 armor and +2 of each ammo on entry and every half-second |
+| Gold crosses beside the finish | Pit lane: half speed, +5 armor and +2 of each ammo on entry and every half-second |
 | Blue crate | +3 of each ammo, turbo +16 |
 | Pulsing chevrons | One second at 150% speed |
 | Lightning bolt | 2 damage and one second of EMP slow |
@@ -124,6 +124,7 @@ The ROM is attached to each run as an artifact named `torquerivals-gbc`.
   | `dare.*` | What each dare asks for, pays, and costs when you fail |
   | `car.engine_step` and the other steps | What one tune-up level is worth |
   | `ai.ease_off`, `ai.ease_step` | How much rivals ahead slow down for you, and how fast that mercy fades |
+  | `ai.lonely_checks` | How long you can be alone before a rival closes in, in quarter seconds |
   | `ai.fair_delay`, `ai.drop_cooldown` | Pause between shots at you, and between one rival's traps |
   | `ai.enforcer_steps`, `ai.enforcer_armor` | How long the Enforcer hunts, and how tough he is |
   | `luck.base`, `luck.fast`, `luck.pity` | Lucky Strike odds normally, at speed, and the longest dry spell |

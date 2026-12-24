@@ -187,7 +187,7 @@ uint8_t plus_screen(void) BANKED {
 /* ---------------------------------------------------------------- how to play */
 static const char * const help_titles[] = { "CONTROLS", "GO FASTER", "HIT HARDER", "THE SEASON" };
 static const char * const help_pages[] = {
-    "A      GAS\n\nPAD    STEER\n\nB      SHOOT\n\nDOWN   DROP TRAP\n\nUP     TURBO\n\nTURBO IS READY WHEN T IS GOLD.",
+    "A      GAS\n\nPAD    STEER\n\nB      SHOOT\n\nDOWN   DROP TRAP\n\nUP     TURBO\n\nSTART  PAUSE\n\nTURBO IS READY WHEN T IS GOLD.",
     "SLIDE BOOST\nHOLD A TURN. LET GO ON GOLD SPARKS.\n\n"
     "CHAIN\nSLIDE AGAIN SOON FOR A BIGGER BOOST.\n\n"
     "TURBO\nCUTS THROUGH OIL.",

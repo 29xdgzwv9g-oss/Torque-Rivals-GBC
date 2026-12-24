@@ -445,8 +445,8 @@ static uint8_t drop_in(uint8_t i) {
     return 0;
 }
 
-/* Runs every eighth step. Five seconds alone and the closest rival
-   behind you makes a move. */
+/* Runs every eighth step. A fight needs two: after about two seconds with
+   nobody on the screen, the closest rival behind you makes a move. */
 static void keep_pressure(void) {
     Car *p = &cars[PLAYER];
     uint8_t i, best = NO_CAR;
@@ -455,12 +455,14 @@ static void keep_pressure(void) {
     if (p->state != CS_RACING || cars[ENF].state == CS_RACING) { lonely = 0; return; }
     for (i = 1; i < 4; i++) {
         if (cars[i].state != CS_RACING) continue;
+        if (car_on_screen(i)) { lonely = 0; return; }
         gap = (int16_t)p->passed - cars[i].passed;
-        if (gap >= -1 && gap <= 1) { lonely = 0; return; }
-        if (gap > 0 && gap < least) { least = gap; best = i; }
+        if (gap >= 0 && gap < least) { least = gap; best = i; }
     }
-    if (lonely < AI_LONELY_CHECKS - run.race) { lonely++; return; }
-    if (best == NO_CAR || msg_timer || !drop_in(best)) return;
+    if (lonely < AI_LONELY_CHECKS) { lonely++; return; }
+    if (best == NO_CAR || msg_timer) return;
+    /* Too close to be moved up: a burst of turbo closes the last stretch. */
+    if (!drop_in(best)) { cars[best].boost_t = 30; return; }
     lonely = 0;
     rival_name(race_rival[best - 1], m);
     i = strlen(m);
@@ -767,7 +769,8 @@ static void limit_sprites(void) {
 }
 
 static void countdown(void) {
-    static const char * const steps[4] = {"3", "2", "1", "GO!"};
+    /* Say how to pause while there is time to read it. */
+    static const char * const steps[4] = {"3  START: PAUSE", "2  START: PAUSE", "1  START: PAUSE", "GO!"};
     uint8_t s, f;
     for (s = 0; s < 4; s++) {
         hud_message(steps[s]);
@@ -955,6 +958,7 @@ void race_run(uint8_t track) BANKED {
                     if (c->top < p->base_top + 24) c->top = p->base_top + 24;
                 } else if (delta < 0 && i != race_duel) {    /* no mercy in a duel */
                     c->top = pace - (delta < -1 ? AI_EASE_OFF - run.race * AI_EASE_STEP : AI_EASE_OFF / 4);
+                    if (!car_on_screen(i)) c->top -= AI_SLACK;      /* wait for the fight */
                     c->input &= ~J_UP;
                 } else c->top = pace;
             }
@@ -1012,7 +1016,8 @@ void race_run(uint8_t track) BANKED {
         if (!dare_told && !msg_timer && !end_timer && !(frame_count & 7)) {
             i = dare_status(0);
             if (i != DARE_OPEN) {
-                hud_message(i == DARE_WON ? "DARE WON!" : "DARE LOST!");
+                hud_message(i == DARE_WON ? "DARE WON!" : run.bet == DARE_NO_GUN ? "SHOT! DARE LOST!" :
+                            run.bet == DARE_NO_TURBO ? "TURBO! DARE LOST!" : "DARE LOST!");
                 sfx(i == DARE_WON ? SFX_HEART : SFX_DENY);
                 dare_told = 1;
             }
