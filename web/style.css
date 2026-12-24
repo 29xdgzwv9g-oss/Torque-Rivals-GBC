@@ -17,17 +17,17 @@ button { font: 600 16px Barlow, sans-serif; color: var(--pale); background: none
 button:hover { border-color: var(--neon); }
 :focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
 
-header { position: relative; height: clamp(120px, 20vw, 210px); background: var(--sky); overflow: hidden; }
+header { position: relative; height: clamp(64px, min(12vw, 12vh), 130px); background: var(--sky); overflow: hidden; }
 .rays { position: absolute; inset: 0; background: repeating-conic-gradient(from -93deg at 72% 100%, var(--sky) 0 8deg, var(--ray) 8deg 16deg); }
 .city { position: absolute; bottom: 0; left: 72%; height: 92%; transform: translateX(-50%); }
 h1 { position: absolute; left: max(4vw, 16px); top: 9%; height: 82%; }
 h1 img { height: 100%; }
 
-main { position: relative; background: var(--navy); padding: 20px max(4vw, 16px) 48px; display: grid; gap: 28px; justify-content: center; }
+main { position: relative; background: var(--navy); padding: 20px max(4vw, 16px) 48px; display: grid; gap: 22px 28px; justify-content: center; }
 .road { position: absolute; inset: 0; background: var(--gold); clip-path: polygon(71.3% 0, 72.7% 0, 104% 100%, 8% 100%); }
 .road::after { content: ""; position: absolute; inset: 0; background: var(--night); clip-path: polygon(71.5% 0, 72.5% 0, 101% 100%, 11% 100%); }
 
-#deck, #board { position: relative; background: #0a1922; border-radius: 14px; box-shadow: 0 0 0 2px var(--neon), 0 14px 0 2px #08141b; }
+#deck, #keys, #board { position: relative; background: #0a1922; border-radius: 14px; box-shadow: 0 0 0 2px var(--neon), 0 14px 0 2px #08141b; }
 #deck { padding: 18px 18px 12px; width: min(720px, 100%); justify-self: center; }
 #glass { position: relative; display: grid; place-items: center; }
 canvas { display: block; background: #000; image-rendering: pixelated; }
@@ -40,10 +40,21 @@ canvas:focus-visible { outline: none; }
 .bar { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; margin-top: 12px; }
 .bar span { color: var(--gold); }
 
-#board { align-self: start; padding: 20px; width: min(720px, 100%); }
+#keys { padding: 16px 20px; width: min(720px, 100%); justify-self: center; align-self: start; }
+.top { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; }
+#keys h2 { font-size: 26px; padding-top: 4px; }
+#modes { display: flex; gap: 6px; }
+dl { display: grid; grid-template-columns: repeat(auto-fill, minmax(155px, 1fr)); gap: 8px 22px; margin: 12px 0 10px; }
+dl div { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+dt { color: #fff; font-weight: 600; }
+dd { margin: 0; display: flex; gap: 4px; }
+kbd { font: 600 16px/1 Barlow, sans-serif; color: var(--night); background: var(--gold); border-radius: 5px; padding: 6px 9px; min-width: 30px; text-align: center; }
+#keys p { margin: 0; font-size: 15px; line-height: 1.4; }
+#hint { display: none; white-space: pre-wrap; }
+#board { justify-self: center; align-self: start; padding: 20px; width: min(720px, 100%); }
 #tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 20px; }
 #tabs button { padding: 0 6px; }
-#tabs [aria-pressed=true] { background: var(--neon); border-color: var(--neon); color: var(--night); }
+#tabs [aria-pressed=true], #modes [aria-pressed=true] { background: var(--neon); border-color: var(--neon); color: var(--night); }
 #board p { margin: 4px 0 0; }
 #board-note { font-size: 15px; }
 table { width: 100%; border-collapse: collapse; margin: 14px 0; }
@@ -55,11 +66,6 @@ table { width: 100%; border-collapse: collapse; margin: 14px 0; }
 #rows .rival { color: #86a7b1; }
 #rows tr:first-child:not(.mine) .place + .name { color: var(--gold); }
 
-.how { background: var(--sky); padding: 44px max(4vw, 16px); }
-.how > * { max-width: 860px; margin-inline: auto; }
-.how th, .how td { text-align: left; padding: 9px 12px 9px 0; border-bottom: 1px solid var(--ray); vertical-align: top; }
-.how th { color: #fff; font-weight: 600; }
-.how p { max-width: 860px; }
 footer { padding: 24px max(4vw, 16px) 40px; font-size: 15px; }
 footer p { max-width: 860px; margin: 0 auto 8px; }
 
@@ -69,6 +75,9 @@ footer p { max-width: 860px; margin: 0 auto 8px; }
 #pad b[data-held]:not([data-held=""]) { background: var(--neon); color: var(--night); }
 .dpad { width: 150px; height: 150px; background: var(--sky); clip-path: polygon(34% 0, 66% 0, 66% 34%, 100% 34%, 100% 66%, 66% 66%, 66% 100%, 34% 100%, 34% 66%, 0 66%, 0 34%, 34% 34%); }
 .dpad[data-held]:not([data-held=""]) { background: var(--ray); }
+.dpad { display: flex; flex-direction: column; justify-content: space-between; align-items: center; padding: 8px 0; font-size: 13px; font-weight: 600; color: #fff; }
+#pad small { font-size: 13px; }
+#pad .faces b { align-content: center; line-height: 1; gap: 2px; }
 .faces { display: flex; gap: 14px; align-items: center; }
 .faces b { width: 74px; height: 74px; border-radius: 50%; font-size: 24px; }
 .faces b:first-child { margin-top: 48px; }
@@ -82,6 +91,7 @@ footer p { max-width: 860px; margin: 0 auto 8px; }
 body.big { overflow: hidden; }
 .big #deck { position: fixed; inset: 0; z-index: 9; width: 100%; border-radius: 0; box-shadow: none; display: grid; grid-template-rows: minmax(0, 1fr) auto auto; padding: 8px; background: #000; }
 .big #glass { height: 100%; }
+@media (pointer: fine) { .big #hint { display: inline; } }
 @media (pointer: coarse) and (orientation: landscape) {
   .big .bar { position: absolute; left: 14px; top: 0; flex-direction: column; align-items: start; }
   .big #pad { position: absolute; inset: auto 14px 56px; margin: 0; pointer-events: none; }
@@ -92,10 +102,10 @@ body.big { overflow: hidden; }
 
 @media (min-width: 1040px) {
   main { grid-template-columns: minmax(0, 720px) minmax(0, 400px); }
-  #deck { align-self: start; }
+  #deck { align-self: start; grid-row: span 2; }
+  main { grid-template-rows: auto 1fr; }
 }
 @media (max-width: 480px) {
   main { padding-inline: 8px; }
   #deck { padding: 10px; }
-  .how table { font-size: 15px; }
 }

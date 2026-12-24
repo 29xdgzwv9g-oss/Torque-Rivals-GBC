@@ -130,6 +130,16 @@ from gbtest import battery
 print(base64.b64encode(battery(race=0, strikes=2, dares=6, damage=[0xD0, 7], score=[0x10, 14], cred=[0, 0],
       time=[0, 200, 0, 0], name=[0] * 3)).decode())`]).toString().trim();
   const p = await open({ viewport: { width: 1280, height: 900 }, deviceScaleFactor: 2 }, save);
+  for (const [width, height] of [[1280, 900], [1280, 650], [720, 760]]) {      // no scrolling to find the controls
+    await p.setViewportSize({ width, height });
+    await p.waitForTimeout(200);
+    for (const part of ["#glass", "#keys"]) {
+      const box = await p.locator(part).boundingBox();
+      assert(box.y >= 0 && box.y + box.height <= height, `${part} is cut off at ${width}x${height}`);
+    }
+  }
+  await p.setViewportSize({ width: 1280, height: 900 });
+  await p.waitForTimeout(200);
   await p.screenshot({ path: "build/shots/web-start.png" });
   await p.click("#play");
   await p.waitForSelector("#play", { state: "hidden" });

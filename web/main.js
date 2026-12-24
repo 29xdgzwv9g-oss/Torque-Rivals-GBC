@@ -129,6 +129,7 @@ async function play() {
   emulator.start();
   (function poll() {
     controls.poll();
+    if (controls.pad && $("pad-found").hidden) showKeys("Controller");
     $("pad-found").hidden = !controls.pad;
     requestAnimationFrame(poll);
   })();
@@ -142,6 +143,40 @@ document.addEventListener("visibilitychange", () => {
   else emulator.start();
 });
 addEventListener("pagehide", () => { if (emulator) keep(); });
+
+/* ------------------------------------------------------------ how to drive */
+const DOES = ["Steer", "Gas", "Fire", "Turbo", "Trap", "Pause", "Leave"];
+const MODES = {
+  Keyboard: { keys: [["\u2190", "\u2192"], ["X"], ["Z"], ["\u2191"], ["\u2193"], ["Enter"], ["C"]],
+    note: "When the game says A, press X. When it says B, press Z. WASD with K and J works too." },
+  Controller: { keys: [["Stick"], ["Bottom button"], ["Right button"], ["Up"], ["Down"], ["Start"], ["Select"]],
+    note: "Plug it in or pair it, then press any button. The right trigger is gas too." },
+  Touch: { keys: [["\u2190", "\u2192"], ["A"], ["B"], ["\u2191"], ["\u2193"], ["Start"], ["Select"]],
+    note: "Use the buttons under the screen." },
+};
+let mode;
+function showKeys(name) {
+  if (mode === name) return;
+  mode = name;
+  const { keys, note } = MODES[name];
+  for (const b of $("modes").children) b.setAttribute("aria-pressed", b.textContent === name);
+  $("key-list").replaceChildren(...DOES.map((what, i) => {
+    const row = el("div"), dd = el("dd");
+    dd.append(...keys[i].map((k) => el("kbd", k)));
+    row.append(el("dt", what), dd);
+    return row;
+  }));
+  $("key-note").textContent = `Turbo works when the T bar is gold. Leave works while paused. ${note}`;
+  $("hint").textContent = DOES.slice(0, 6).map((what, i) => `${what} ${keys[i].join(" ")}`).join("   ");
+}
+const thumbs = matchMedia("(pointer: coarse)").matches;
+$("modes").append(...(thumbs ? ["Touch", "Controller"] : ["Keyboard", "Controller"]).map((name) => {
+  const b = el("button", name);
+  b.type = "button";
+  b.onclick = () => showKeys(name);
+  return b;
+}));
+showKeys(thumbs ? "Touch" : "Keyboard");
 
 /* ------------------------------------------------------------ the housing */
 function setMuted(off) {
@@ -158,7 +193,10 @@ setMuted(muted);
 function fit() {
   const box = $("glass").getBoundingClientRect(), dpr = devicePixelRatio || 1;
   const big = document.body.classList.contains("big");
-  const room = Math.min(box.width / 160, (big ? box.height : innerHeight * 0.78) / 144);
+  // Leave room on the first screen for the bar, and for the controls when they sit underneath.
+  const page = $("glass").getBoundingClientRect().top + scrollY;
+  const under = thumbs ? 0 : 84 + (innerWidth < 1040 ? $("keys").offsetHeight + 16 : 0);
+  const room = Math.min(box.width / 160, (big ? box.height : Math.max(288, innerHeight - page - under)) / 144);
   const scale = Math.max(1, Math.floor(room * dpr)) / dpr;
   $("screen").style.width = `${160 * scale}px`;
   $("screen").style.height = `${144 * scale}px`;
