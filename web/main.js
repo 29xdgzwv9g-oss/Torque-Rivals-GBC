@@ -25,8 +25,9 @@ const online = new Online(SCORES_URL, store, game.rivals.map(key));
 const isRival = new Set(game.rivals.map(key));
 let emulator, tab = 0, shared = null, offline = false, saved = readSave(), local;
 
+function fromText(base64) { return Uint8Array.from(atob(base64), (c) => c.charCodeAt(0)); }
 function readSave() {
-  try { return Uint8Array.from(atob(store.get("save")), (c) => c.charCodeAt(0)); } catch { return null; }
+  try { return fromText(store.get("save")); } catch { return null; }
 }
 
 /* ------------------------------------------------------------ leaderboard */
@@ -113,7 +114,7 @@ async function play() {
   try {
     const [module, rom] = await Promise.all([
       globalThis.Binjgb({ locateFile: (file) => `binjgb/${file}` }),
-      fetch("torquerivals.gbc").then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }),
+      fetch("rom.json").then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); }).then((d) => fromText(d.rom)),
     ]);
     emulator = new Emulator(module, rom, $("screen"), saved, () => { dirty = true; });
   } catch (error) {

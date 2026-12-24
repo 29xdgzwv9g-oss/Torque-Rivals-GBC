@@ -2,6 +2,7 @@
 
 Run `make` first. To try it: python3 -m http.server -d build/site
 """
+import base64
 import json
 import re
 import shutil
@@ -35,7 +36,9 @@ def rivals():
 def main():
     shutil.rmtree(SITE, ignore_errors=True)
     shutil.copytree(ROOT / "web", SITE)
-    shutil.copy(ROOT / "build/torquerivals.gbc", SITE)
+    # As text, because some hosts refuse to serve a .gbc file.
+    rom = base64.b64encode((ROOT / "build/torquerivals.gbc").read_bytes()).decode()
+    (SITE / "rom.json").write_text(json.dumps(dict(rom=rom)))
     art = SITE / "art"
     art.mkdir()
     for name in ("logo.svg", "tr-mark.svg"):

@@ -11,7 +11,7 @@ export class Emulator {
     this.onSave = onSave;
     const size = (rom.byteLength + 0x7fff) & ~0x7fff;
     const at = module._malloc(size);
-    this.bytes(at, size).fill(0).set(new Uint8Array(rom));
+    this.bytes(at, size).fill(0).set(rom);
     this.sound = new AudioContext();
     this.gain = this.sound.createGain();
     this.gain.connect(this.sound.destination);
