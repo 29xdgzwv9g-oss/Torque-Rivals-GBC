@@ -21,4 +21,5 @@ pip install pyboy pillow
 - `tools/gbtest.py` holds a hand-copied layout of the structs in `src/common.h` and `src/race.h`. Update it when a struct changes.
 - Changing `SaveData` or `RunState` changes the battery save. Give the new layout its own version and slot in `src/save.c`, and keep old saves loading.
 - The leaderboards are a separate save block (`Boards` in `src/boards.h`, at 0xB000) with their own version, so a new `SaveData` leaves them alone.
+- `web/boards.js` reads the leaderboards out of the battery save by hand-copied layout, and `scores/src/index.js` numbers the boards the same way. A change to `Boards`, the tracks or the board list has to reach both. Check with `python3 tools/make_site.py && NODE_PATH=$(npm root -g) node tools/web_test.mjs` after `make`.
 - The game is meant to end up on a real cartridge, and so far it has only been tested in an emulator. Do not describe anything as working on hardware.

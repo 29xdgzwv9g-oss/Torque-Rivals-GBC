@@ -1,0 +1,101 @@
+/* Bard's brand colors, and the scene from the postcard. One look, day or night. */
+@font-face { font-family: Josefin; src: url(art/josefin-sans-latin-700-normal.woff2); font-weight: 700; }
+@font-face { font-family: Barlow; src: url(art/barlow-latin-400-normal.woff2); }
+@font-face { font-family: Barlow; src: url(art/barlow-latin-600-normal.woff2); font-weight: 600; }
+:root {
+  color-scheme: dark;
+  --night: #0e222d; --navy: #0e354e; --sky: #244558; --ray: #355c71;
+  --pale: #a5c8d1; --neon: #4fc5d5; --gold: #c89b44;
+}
+* { box-sizing: border-box; min-width: 0; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--night); color: var(--pale); font: 17px/1.5 Barlow, system-ui, sans-serif; overflow-x: clip; }
+h1, h2 { margin: 0; font-family: Josefin, sans-serif; line-height: 1.05; color: var(--neon); }
+h2 { font-size: 32px; }
+a { color: var(--neon); }
+button { font: 600 16px Barlow, sans-serif; color: var(--pale); background: none; border: 2px solid var(--ray); border-radius: 6px; min-height: 44px; padding: 0 14px; cursor: pointer; }
+button:hover { border-color: var(--neon); }
+:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+
+header { position: relative; height: clamp(120px, 20vw, 210px); background: var(--sky); overflow: hidden; }
+.rays { position: absolute; inset: 0; background: repeating-conic-gradient(from -93deg at 72% 100%, var(--sky) 0 8deg, var(--ray) 8deg 16deg); }
+.city { position: absolute; bottom: 0; left: 72%; height: 92%; transform: translateX(-50%); }
+h1 { position: absolute; left: max(4vw, 16px); top: 9%; height: 82%; }
+h1 img { height: 100%; }
+
+main { position: relative; background: var(--navy); padding: 20px max(4vw, 16px) 48px; display: grid; gap: 28px; justify-content: center; }
+.road { position: absolute; inset: 0; background: var(--gold); clip-path: polygon(71.3% 0, 72.7% 0, 104% 100%, 8% 100%); }
+.road::after { content: ""; position: absolute; inset: 0; background: var(--night); clip-path: polygon(71.5% 0, 72.5% 0, 101% 100%, 11% 100%); }
+
+#deck, #board { position: relative; background: #0a1922; border-radius: 14px; box-shadow: 0 0 0 2px var(--neon), 0 14px 0 2px #08141b; }
+#deck { padding: 18px 18px 12px; width: min(720px, 100%); justify-self: center; }
+#glass { position: relative; display: grid; place-items: center; }
+canvas { display: block; background: #000; image-rendering: pixelated; }
+canvas:focus-visible { outline: none; }
+#play { position: absolute; inset: 0; margin: auto; padding: 0; border: 0; border-radius: 0; background: #000; display: grid; place-items: center; }
+#play img { grid-area: 1/1; align-self: start; width: 100%; image-rendering: pixelated; }
+#play span { grid-area: 1/1; align-self: end; margin-bottom: 14%; font: 700 30px/1 Josefin, sans-serif; color: var(--night); background: var(--gold); padding: 18px 34px 13px; border-radius: 6px; }
+#play:hover span { background: #e0b25a; }
+#play:disabled span { background: var(--pale); }
+.bar { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; margin-top: 12px; }
+.bar span { color: var(--gold); }
+
+#board { align-self: start; padding: 20px; width: min(720px, 100%); }
+#tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 20px; }
+#tabs button { padding: 0 6px; }
+#tabs [aria-pressed=true] { background: var(--neon); border-color: var(--neon); color: var(--night); }
+#board p { margin: 4px 0 0; }
+#board-note { font-size: 15px; }
+table { width: 100%; border-collapse: collapse; margin: 14px 0; }
+#rows td { padding: 7px 6px; border-top: 1px solid var(--sky); font-variant-numeric: tabular-nums; }
+.name { font-weight: 600; letter-spacing: .08em; }
+.value { text-align: right; }
+#rows .place { width: 2.4em; }
+#rows .mine { background: var(--gold); color: var(--night); font-weight: 600; }
+#rows .rival { color: #86a7b1; }
+#rows tr:first-child:not(.mine) .place + .name { color: var(--gold); }
+
+.how { background: var(--sky); padding: 44px max(4vw, 16px); }
+.how > * { max-width: 860px; margin-inline: auto; }
+.how th, .how td { text-align: left; padding: 9px 12px 9px 0; border-bottom: 1px solid var(--ray); vertical-align: top; }
+.how th { color: #fff; font-weight: 600; }
+.how p { max-width: 860px; }
+footer { padding: 24px max(4vw, 16px) 40px; font-size: 15px; }
+footer p { max-width: 860px; margin: 0 auto 8px; }
+
+/* Buttons for thumbs */
+#pad { display: none; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+#pad b { display: grid; place-items: center; background: var(--sky); color: #fff; }
+#pad b[data-held]:not([data-held=""]) { background: var(--neon); color: var(--night); }
+.dpad { width: 150px; height: 150px; background: var(--sky); clip-path: polygon(34% 0, 66% 0, 66% 34%, 100% 34%, 100% 66%, 66% 66%, 66% 100%, 34% 100%, 34% 66%, 0 66%, 0 34%, 34% 34%); }
+.dpad[data-held]:not([data-held=""]) { background: var(--ray); }
+.faces { display: flex; gap: 14px; align-items: center; }
+.faces b { width: 74px; height: 74px; border-radius: 50%; font-size: 24px; }
+.faces b:first-child { margin-top: 48px; }
+.pills { grid-column: 1 / -1; display: flex; gap: 18px; justify-content: center; }
+.pills b { min-width: 92px; height: 40px; border-radius: 20px; font-size: 15px; }
+@media (pointer: coarse) {
+  #pad { display: grid; grid-template-columns: auto auto; justify-content: space-between; align-items: center; gap: 14px; margin-top: 16px; }
+}
+
+/* Full screen, or the whole page where the browser won't give us the screen */
+body.big { overflow: hidden; }
+.big #deck { position: fixed; inset: 0; z-index: 9; width: 100%; border-radius: 0; box-shadow: none; display: grid; grid-template-rows: minmax(0, 1fr) auto auto; padding: 8px; background: #000; }
+.big #glass { height: 100%; }
+@media (pointer: coarse) and (orientation: landscape) {
+  .big .bar { position: absolute; left: 14px; top: 0; flex-direction: column; align-items: start; }
+  .big #pad { position: absolute; inset: auto 14px 56px; margin: 0; pointer-events: none; }
+  .big #pad > * { pointer-events: auto; }
+  .big .dpad { align-self: end; margin-bottom: -44px; }
+  .big .pills { position: absolute; bottom: -48px; right: 0; }
+}
+
+@media (min-width: 1040px) {
+  main { grid-template-columns: minmax(0, 720px) minmax(0, 400px); }
+  #deck { align-self: start; }
+}
+@media (max-width: 480px) {
+  main { padding-inline: 8px; }
+  #deck { padding: 10px; }
+  .how table { font-size: 15px; }
+}

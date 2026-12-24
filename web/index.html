@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Torque Rivals</title>
+<meta name="claude:search" content="Torque Rivals, a Game Boy Color combat racing game played in the browser. Drive with a keyboard, controller or touch buttons, and check the leaderboards beside the screen. Art deco night scene in dark blue, light blue and gold.">
+<meta name="description" content="A Game Boy Color combat racer you can play in your browser. Beat Zero, then beat everyone else.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0e222d">
+<link rel="icon" href="art/tr-mark.svg">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div class="rays"></div>
+  <img class="city" src="art/city.svg" alt="">
+  <h1><img src="art/logo.svg" alt="Torque Rivals"></h1>
+</header>
+<main>
+  <div class="road"></div>
+  <section id="deck" aria-label="Game">
+    <div id="glass">
+      <canvas id="screen" width="160" height="144" tabindex="0" aria-label="Torque Rivals game screen"></canvas>
+      <button id="play" type="button"><img src="art/title.png" alt=""><span id="play-label">Play</span></button>
+    </div>
+    <div id="pad">
+      <div class="dpad" data-pad="dpad" role="img" aria-label="D-pad"></div>
+      <div class="faces"><b data-pad="B">B</b><b data-pad="A">A</b></div>
+      <div class="pills"><b data-pad="select">Select</b><b data-pad="start">Start</b></div>
+    </div>
+    <div class="bar">
+      <button id="sound" type="button">Sound on</button>
+      <button id="big" type="button">Full screen</button>
+      <span id="pad-found" hidden>Controller ready</span>
+      <span id="no-save" hidden>This browser isn't keeping your save</span>
+    </div>
+  </section>
+  <section id="board" aria-labelledby="board-title">
+    <div id="tabs" role="group" aria-label="Choose a board"></div>
+    <h2 id="board-title">Leaderboards</h2>
+    <p id="board-rule"></p>
+    <table><tbody id="rows"></tbody></table>
+    <p id="empty" hidden></p>
+    <p id="board-note"></p>
+  </section>
+</main>
+<section class="how">
+  <h2>Drive</h2>
+  <table>
+    <thead><tr><th></th><th>Keyboard</th><th>Controller</th></tr></thead>
+    <tbody>
+      <tr><th>Gas, or yes in menus</th><td>X or Space</td><td>Bottom button or right trigger</td></tr>
+      <tr><th>Fire, or back in menus</th><td>Z</td><td>Right or left button, or left trigger</td></tr>
+      <tr><th>Steer</th><td>Left and right arrows</td><td>D-pad or left stick</td></tr>
+      <tr><th>Turbo, when T is gold</th><td>Up arrow</td><td>Up</td></tr>
+      <tr><th>Drop your trap</th><td>Down arrow</td><td>Down</td></tr>
+      <tr><th>Pause</th><td>Enter</td><td>Start</td></tr>
+      <tr><th>Leave, when paused</th><td>C</td><td>Select</td></tr>
+    </tbody>
+  </table>
+  <p>Prefer the left hand on WASD? Then J fires and K is gas. Plug in or pair a controller, then press any button on it.</p>
+  <p>Your season saves in this browser between races. Clearing your browser data erases it.</p>
+</section>
+<footer>
+  <p id="privacy">When you set a record, the page sends your three initials, the score and a random number for this browser. Nothing else.</p>
+  <p>Game Boy Color emulation by <a href="https://github.com/binji/binjgb">binjgb</a>, © 2016 Ben Smith, <a href="binjgb/LICENSE.txt">MIT license</a>. Not affiliated with Nintendo.</p>
+</footer>
+<script src="binjgb/binjgb.js"></script>
+<script type="module" src="main.js"></script>
+</body>
+</html>

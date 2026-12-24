@@ -75,6 +75,9 @@ The ROM is attached to each run as an artifact named `torquerivals-gbc`.
     [FlashGBX](https://github.com/lesserkuma/FlashGBX). If the tool asks, choose MBC5 and
     8KB SRAM with battery, so saves persist.
 
+- **Browser:** `python3 tools/make_site.py` after `make` builds a web page in `build/site`
+  that plays the game with a keyboard, a controller or touch buttons. See Web version.
+
 ## Project layout
 
 | Path | What it is |
@@ -99,6 +102,8 @@ The ROM is attached to each run as an artifact named `torquerivals-gbc`.
 | `tools/check_art.py` | Checks sizes and colors in `res/` during every build; `--fix` repairs what it can |
 | `tools/make_tracks.py` | Generates the track maps from simple outlines |
 | `tools/crop_midi.py` | Crops a MIDI file to a time range before conversion |
+| `web/` | The web version: the page, its controls, and the [binjgb](https://github.com/binji/binjgb) emulator |
+| `scores/` | The shared leaderboard for the web version ([how to turn it on](scores/README.md)) |
 | `lib/hUGEDriver.o` | hUGEDriver object linked into the ROM |
 | `tools/*_test.py`, `tools/gbtest.py` | Headless tests (PyBoy); see Testing |
 | `data/music/` | Public-domain MIDI, SOURCE notes, and conversion reports |
@@ -158,6 +163,19 @@ from the current game. The words are in `print/manual.html` and `print/box.html`
 The logo and city in `print/brand/` were taken from Bard's Illustrator files.
 It needs `pip install pymupdf` and Chromium. The box size is a best estimate until
 a real one is measured; change `BOX` at the top of the script.
+
+## Web version
+
+```bash
+make && python3 tools/make_site.py
+python3 -m http.server -d build/site      # then open http://localhost:8000
+node tools/web_test.mjs                   # needs Node 22 and Playwright
+```
+
+The page reads new records out of the cartridge's battery memory and sends them to the
+score server named in `web/config.js`. The rivals' made-up scores are never sent. Once
+GitHub Pages is on (Settings > Pages > Source: GitHub Actions), every change to main
+publishes the page by itself (`.github/workflows/pages.yml`).
 
 ## Testing
 
