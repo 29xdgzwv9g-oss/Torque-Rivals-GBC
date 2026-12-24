@@ -37,7 +37,7 @@ void boards_import(const uint8_t *laps, uint8_t count, uint16_t cred) BANKED;
 
 void lap_text(uint8_t track, char *out) BANKED;       /* "LAP RECORD ZER 21.4" */
 uint8_t lap_submit(uint8_t track, uint16_t frames) BANKED;   /* 1 = new record */
-void lap_sign(void) BANKED;             /* asks for initials after a lap record */
+void lap_sign(void) BANKED;             /* signs a new lap record */
 void season_submit(uint8_t won) BANKED;
 void season_screen(uint8_t won) BANKED; /* the tally, initials and new ranks */
 void boards_screen(uint8_t attract) BANKED;

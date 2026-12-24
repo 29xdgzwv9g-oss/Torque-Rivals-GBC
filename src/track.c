@@ -68,7 +68,7 @@ static uint8_t parse_cell(uint8_t c, uint8_t x, uint8_t y) {
         }
         return MT_CRATE;
     case '.':
-        if (((x * 5 + y * 11) % 23) == 0) return MT_MANHOLE;
+        if (((x * 5 + y * 11) % 23) == 0) return MT_CRACK;
         if (((x * 3 + y * 7) % 17) == 0) return MT_MARKING;
         return MT_ROAD;
     }
@@ -103,7 +103,7 @@ static void add_traps(void) {
         if (wp_x[i] == wp_x[j]) x += rng() & 1 ? 1 : -1;
         else y += rng() & 1 ? 1 : -1;
         p = &track_map[track_row[y] + x];
-        if (*p == MT_ROAD || *p == MT_MANHOLE || *p == MT_MARKING) *p = MT_HAZARD;
+        if (*p == MT_ROAD || *p == MT_CRACK || *p == MT_MARKING) *p = MT_HAZARD;
     }
 }
 

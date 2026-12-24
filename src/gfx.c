@@ -8,6 +8,7 @@
 #include "font.h"
 #include "ui.h"
 #include "icons.h"
+#include "arms.h"
 #include "sprites.h"
 #include "tracktiles.h"
 #include "cars.h"
@@ -325,6 +326,19 @@ void gfx_face(uint8_t rival, uint8_t x, uint8_t y, uint8_t slot) BANKED {
     static const uint8_t pals[3] = { 1, 3, 5 };     /* SDCC gets 1 + slot * 2, 2 + slot * 2 wrong here */
     uint8_t pal = pals[slot];
     portrait(faces[rival], x, y, SPR_BASE + slot * 36, pal, pal + 1);
+}
+
+/* A weapon's name in narrow letters, so it fits under a face next to its icon. */
+#define ARMS_TILE ((uint8_t)(SPR_BASE + 3 * 36))
+#define ARM_WIDTH 5
+
+void gfx_load_arms(void) BANKED {
+    load_tiles_banked(BANK(arms), arms_tiles, ARMS_TILE, NUM_WEAPONS * ARM_WIDTH);
+}
+
+void gfx_arm(uint8_t x, uint8_t y, uint8_t weapon) BANKED {
+    uint8_t i, tile = ARMS_TILE + weapon * ARM_WIDTH;
+    for (i = 0; i < ARM_WIDTH; i++) put_tile(x + i, y, tile + i);
 }
 
 /* Gold text and coral hearts in one palette, for a screen full of faces. */

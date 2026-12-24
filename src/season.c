@@ -93,8 +93,31 @@ static void settle_bet(void) {
     run.bet = BET_NONE;
 }
 
+/* Say what lost it, so nobody has to guess. */
+static void dare_reason(void) {
+    char *s = strbuf;
+    uint8_t done = 0, goal = 0;
+    if (run.bet == DARE_WRECKS) { done = race_kills; goal = DARE_WRECK_GOAL; }
+    else if (run.bet == DARE_LUCKY) { done = race_lucky; goal = DARE_LUCKY_GOAL; }
+    else if (run.bet == DARE_SLIDES) { done = race_slides; goal = DARE_SLIDE_GOAL; }
+    if (goal) {
+        str_copy(s, "YOU GOT ");
+        s += 8;
+        s += num_to_str(s, done);
+        str_copy(s, " OF ");
+        num_to_str(s + 4, goal);
+    } else if (run.bet == DARE_SAFE) str_copy(s, "YOU GOT WRECKED");
+    else if (run.bet == DARE_NO_GUN && race_fired) str_copy(s, "YOU FIRED YOUR GUN");
+    else if (run.bet == DARE_NO_TURBO && race_turbo) str_copy(s, "YOU USED TURBO");
+    else if (race_place > 1) {
+        str_copy(s, race_place == 2 ? "YOU CAME IN 2ND" : "YOU CAME IN 3RD");
+    } else str_copy(s, "YOU LOST THE LEAD");
+    print(1, 13, strbuf);
+    attr_rect(1, 13, 19, 1, 6);
+}
+
 /* Win or lose the race, a dare is settled on the spot. */
-static void settle_dare(void) {
+static void settle_dare(uint8_t passed) {
     uint8_t won = dare_status(1) == DARE_WON;
     if (won) run.dares++;
     if (won && dare_part != NO_ITEM) {
@@ -112,6 +135,7 @@ static void settle_dare(void) {
             print(14, 14, "-");
             print_num(15, 14, loss, 4);
             change_cred(-(int16_t)loss);
+            if (passed) dare_reason();      /* that row shows the strike if not */
         }
     }
     attr_rect(1, 14, 19, 1, won ? 2 : 6);
@@ -151,7 +175,7 @@ uint8_t results_screen(void) BANKED {
               place_cred[race_place - 1] + (passed ? run.race / 3 * PAY_ACT : 0));
     cred_line(run.twist[run.race] == TW_BOUNTY ? "WRECKS X3" : "WRECKS", bounty);
     if (race_duel && race_place < race_places[race_duel]) cred_line("DUEL WON", DUEL_PAY);
-    if (IS_DARE(run.bet)) settle_dare();
+    if (IS_DARE(run.bet)) settle_dare(passed);
     print(1, 12, "YOUR CRED");
     put_tile(14, 12, UI_CRED);
     print_num(15, 12, run.cred, 4);

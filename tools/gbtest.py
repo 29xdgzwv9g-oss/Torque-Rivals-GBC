@@ -71,7 +71,7 @@ def battery(unlocked=7, won=0, plus_unlocked=0, champ=None, **run):
 def pack(save, at, run):
     state = dict(front=0, rear=2, mods=[255] * 3, cred=[60, 0], place=2,
                  track=list(range(8)) + [0x83, 8], seed=[17, 34],
-                 name=list(b"TST"))      # signed, so a lap record asks for nothing
+                 name=list(b"TST"))      # signed, so a record only asks to confirm
     state.update(run)
     for key, value in state.items():
         for i, v in enumerate(value if isinstance(value, (list, tuple)) else [value]):
@@ -209,8 +209,9 @@ class Game:
         if go:
             self.tick(135)
 
-    def finish(self, place=1, kills=0):
-        """Put the player on the last gate, in the given place."""
+    def finish(self, place=1, kills=0, record=False):
+        """Put the player on the last gate, in the given place. The jump makes a silly lap time, so
+        it only counts as a lap record if you ask for one."""
         for i in range(1, place):
             self.car(i, "state", FINISHED)
             self.car(i, "finish", i)
@@ -225,6 +226,8 @@ class Game:
             self.tick(10)
             if not self.sym("hud_split"):
                 break
+            if not record:
+                self.put(SYM["_race_best_lap"], 60000)
         self.tick(20)
         self.expect("CLEARED" if place <= goal(self.run("race")) else "NOT ENOUGH", 0)
         assert self.sym("race_place") == place

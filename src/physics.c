@@ -16,7 +16,7 @@ static void pit_service(Car *c, uint8_t i) {
         return;
     }
     c->pit_tick = 14;
-    c->armor += 3;
+    c->armor += 5;
     if (c->armor > c->armor_max) c->armor = c->armor_max;
     for (s = 0; s < 2; s++) {
         c->ammo[s] += 2;

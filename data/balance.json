@@ -6,12 +6,12 @@
     "volt":      {"speed": 3, "armor": 2, "handling": 4, "ammo": 4, "front": "rail", "rear": "emp"}
   },
   "rivals": {
-    "sable": {"speed": 212, "armor": 16, "aggression": 42, "ram": 0, "front": "missile", "rear": "oil"},
-    "razor": {"speed": 204, "armor": 17, "aggression": 40, "ram": 2, "front": "blaster", "rear": "mines"},
-    "jinx":  {"speed": 208, "armor": 14, "aggression": 40, "ram": 0, "front": "blaster", "rear": "oil"},
-    "kage":  {"speed": 204, "armor": 13, "aggression": 48, "ram": 0, "front": "rail", "rear": "mines"},
-    "blitz": {"speed": 206, "armor": 15, "aggression": 46, "ram": 0, "front": "blaster", "rear": "emp"},
-    "zero":  {"speed": 218, "armor": 24, "aggression": 54, "ram": 2, "front": "rail", "rear": "emp"}
+    "sable": {"speed": 212, "armor": 24, "aggression": 42, "ram": 0, "front": "missile", "rear": "oil"},
+    "razor": {"speed": 204, "armor": 27, "aggression": 40, "ram": 2, "front": "blaster", "rear": "mines"},
+    "jinx":  {"speed": 208, "armor": 21, "aggression": 40, "ram": 0, "front": "blaster", "rear": "oil"},
+    "kage":  {"speed": 204, "armor": 20, "aggression": 48, "ram": 0, "front": "rail", "rear": "mines"},
+    "blitz": {"speed": 206, "armor": 23, "aggression": 46, "ram": 0, "front": "blaster", "rear": "emp"},
+    "zero":  {"speed": 215, "armor": 33, "aggression": 54, "ram": 2, "front": "rail", "rear": "emp"}
   },
   "weapons": {
     "blaster": {"damage": 2, "cooldown": 7},
@@ -23,8 +23,8 @@
   },
   "car": {
     "base_speed": 181, "speed_step": 9, "engine_step": 7,
-    "base_armor": 10, "armor_step": 4, "plating_step": 3,
-    "base_ammo": 6, "ammo_step": 2, "rack_step": 2,
+    "base_armor": 18, "armor_step": 6, "plating_step": 4,
+    "base_ammo": 10, "ammo_step": 2, "rack_step": 2,
     "acceleration": 5, "coast": 6, "drift_charge": 20, "mini_turbo": 17
   },
   "perks": {
@@ -37,14 +37,14 @@
   "ai": {
     "speed_step": 5, "armor_step": 2, "crew_speed": 8, "plus_speed": 2, "catch_up": 44,
     "ease_off": 66, "ease_step": 5, "slack": 24,
-    "reload_ticks": 48, "drop_cooldown": 110, "fair_delay": 24, "lonely_checks": 19,
-    "enforcer_armor": 18, "enforcer_steps": 750, "heat_limit": 3
+    "reload_ticks": 30, "drop_cooldown": 90, "fair_delay": 21, "lonely_checks": 6,
+    "enforcer_armor": 27, "enforcer_steps": 750, "heat_limit": 3
   },
   "mods": {
-    "scrap_repair": 4, "overclock_boost": 10, "ricochet_bounces": 2,
+    "scrap_repair": 6, "overclock_boost": 10, "ricochet_bounces": 2,
     "nitro_capacity": 96, "spike_damage": 3, "leech_repair": 1,
-    "slipstream_range": 48, "lap_repair": 6, "glass_multiplier": 2,
-    "overdrive_speed": 10, "phantom_penalty": 4, "set_speed": 10, "set_armor": 5
+    "slipstream_range": 48, "lap_repair": 9, "glass_multiplier": 2,
+    "overdrive_speed": 10, "phantom_penalty": 6, "set_speed": 10, "set_armor": 8
   },
   "pay": {
     "first": 100, "second": 70, "third": 40, "wreck": 15, "enforcer": 60, "act": 25
@@ -62,7 +62,7 @@
   "boards": {
     "time":   [["ZER", 720], ["SAB", 830], ["BLI", 930], ["KAG", 1040], ["RAZ", 1200]],
     "dares":  [["SAB", 5, 900], ["BLI", 4, 960], ["JIN", 3, 1020], ["RAZ", 2, 1080], ["KAG", 1, 1140]],
-    "damage": [["RAZ", 1500, 900], ["ZER", 1200, 960], ["KAG", 900, 1020], ["JIN", 600, 1080], ["SAB", 300, 1140]],
+    "damage": [["RAZ", 1950, 900], ["ZER", 1550, 960], ["KAG", 1150, 1020], ["JIN", 800, 1080], ["SAB", 400, 1140]],
     "cred":   [["ZER", 3200, 900], ["JIN", 2700, 960], ["BLI", 2200, 1020], ["RAZ", 1600, 1080], ["KAG", 900, 1140]],
     "laps": [["SAB", 18.0], ["RAZ", 27.0], ["JIN", 22.5], ["BLI", 30.0], ["KAG", 21.5], ["SAB", 25.0], ["RAZ", 26.5], ["KAG", 19.5], ["ZER", 22.0]],
     "laps_reversed": [["BLI", 16.0], ["RAZ", 29.5], ["JIN", 20.0], ["SAB", 26.0], ["KAG", 17.0], ["BLI", 25.0], ["JIN", 29.0], ["RAZ", 20.0], ["ZER", 21.0]]

@@ -98,6 +98,8 @@ void gfx_backdrop(uint8_t track) BANKED;
 void gfx_ending(uint8_t id) BANKED;                                        /* END_*, rows 0-11 */
 void gfx_face(uint8_t rival, uint8_t x, uint8_t y, uint8_t slot) BANKED;   /* slot 0-2 */
 void gfx_accent_palette(void) BANKED;
+void gfx_load_arms(void) BANKED;                        /* the narrow weapon names, after the faces */
+void gfx_arm(uint8_t x, uint8_t y, uint8_t weapon) BANKED;
 void gfx_load_body(uint8_t slot, uint8_t body) BANKED;
 void gfx_car_palette(uint8_t slot, uint8_t colors) BANKED;
 

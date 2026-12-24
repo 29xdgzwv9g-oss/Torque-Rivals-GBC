@@ -161,7 +161,7 @@ static void draw_track(void) {
         0x3C, 0x00, 0x7E, 0x3C, 0xE7, 0x7E, 0xC3, 0x7E, 0xC3, 0x7E, 0xE7, 0x7E, 0x7E, 0x3C, 0x3C, 0x00
     };
     static const char * const goals[] = { "WIN!", "TOP 2", "TOP 3" };
-    uint8_t t = run.track[run.race], y;
+    uint8_t t = run.track[run.race];
     char *s;
     track_load(t, 0);           /* slow, so before the screen goes dark */
     screen_off();
@@ -179,18 +179,14 @@ static void draw_track(void) {
     dot_y = gate_y(0);
     dot_gate = 1;
 
-    y = 8;
     if (t & TRACK_REVERSE) {
-        y = 7;
-        /* Race 9 is always a track you raced earlier this season. */
-        if (!run.plus) fact(y++, "AGAIN", 5);
-        fact(y++, "BACK-", 5);
-        fact(y++, "WARD!", 5);
+        print(12, 6, "REVERSED");       /* a tag on the corner of the picture */
+        attr_rect(12, 6, 8, 1, 5);
     }
-    fact(y, "RACE", PAL_UI);
+    fact(8, "RACE", PAL_UI);
     str_copy(strbuf + num_to_str(strbuf, run.race + 1), "/" STR(NUM_RACES));
-    fact(y + 1, strbuf, PAL_UI);
-    fact(y + 2 > 11 ? y + 2 : 11, goals[goal_place() - 1], 4);
+    fact(9, strbuf, PAL_UI);
+    fact(11, goals[goal_place() - 1], 4);
     lap_text(t, strbuf);                    /* "LAP RECORD ZER 21.4" */
     s = strbuf + 11;
     s[3] = 0;
@@ -214,61 +210,59 @@ static void line(const char *s, uint8_t pal) {
     attr_rect(0, line_y++, 20, 1, pal);
 }
 
-/* The icon, then the first word of the name: "RAIL GUN" is just RAIL here. */
 static void arm(uint8_t x, uint8_t y, uint8_t id) {
-    char *s;
     put_icon(x, y, ICON_WEAPON + id, ACCENT);
-    weapon_name(id, strbuf);
-    for (s = strbuf; *s; s++) if (*s == ' ') { *s = 0; break; }
-    print(x + 1, y, strbuf);
+    gfx_arm(x + 1, y, id);
 }
 
-/* "KAGE [icon]RAIL [icon]MINES": each icon stands right before its word. */
-static void arms(uint8_t y, uint8_t rival) {
+/* One column per rival: the face, the name, then what they shoot and drop.
+   Sable's column ends in her hearts. */
+static void draw_rival(uint8_t slot, uint8_t x) {
+    uint8_t rival = race_rival[slot];
     RivalStats rs;
-    print(0, y, strbuf);
-    if (rival == RIVAL_SABLE && run.hearts >= HEARTS_ALLY) {
-        put_tile(6, y, UI_HEART);
-        attr_rect(6, y, 1, 1, ACCENT);
-        print(8, y, "WON'T SHOOT");
-        return;
+    gfx_face(rival, x, 2, slot);
+    rival_name(rival, strbuf);
+    print(x + ((6 - strlen(strbuf)) >> 1), 8, strbuf);
+    attr_rect(x, 8, 6, 1, ACCENT);
+    if (rival == RIVAL_SABLE) {
+        draw_hearts(x, 11);
+        attr_rect(x, 11, 6, 1, ACCENT);
+        if (run.hearts >= HEARTS_ALLY) {
+            print(x, 9, "WON'T");
+            print(x, 10, "SHOOT");
+            return;
+        }
     }
     rival_stats(rival, &rs);
-    arm(5, y, rs.front);
-    arm(13, y, rs.rear);
+    arm(x, 9, rs.front);
+    arm(x, 10, rs.rear);
 }
 
 static void draw_rivals(void) {
     static const char * const goals[] = { "WIN!", "TOP 2", "TOP 3" };
-    uint8_t i, x;
     title_page(acts[run.race < 3 ? 0 : run.race < 6 ? 1 : run.race < 9 ? 2 : 3]);
     gfx_accent_palette();
+    gfx_load_arms();
     attr_rect(0, 0, 20, 1, ACCENT);
     print(0, 1, "STRIKES");
     draw_strikes(8, 1);
     print(15, 1, goals[goal_place() - 1]);
     attr_rect(8, 1, 12, 1, ACCENT);
-    for (i = 0, x = 0; i < 3; i++, x += 7) {
-        gfx_face(race_rival[i], x, 2, i);
-        rival_name(race_rival[i], strbuf);
-        print(x + ((6 - strlen(strbuf)) >> 1), 8, strbuf);
-        attr_rect(x, 8, 6, 1, ACCENT);
-        arms(9 + i, race_rival[i]);
-    }
+    draw_rival(0, 0);
+    draw_rival(1, 7);
+    draw_rival(2, 14);
+    /* What is special tonight, with a blank row above it and below it. */
     line_y = CREW_RACE(run.race) ? 12 : 13;     /* those two have more to say */
-    print(0, line_y, "SABLE'S HEART");
-    draw_hearts(14, line_y);
-    attr_rect(14, line_y++, 6, 1, ACCENT);
-    line(twist_names[run.twist[run.race]], PAL_UI);
+    line(twist_names[run.twist[run.race]], ACCENT);
     if (CREW_RACE(run.race)) {
         line("ZERO'S CREW: FASTER", PAL_UI);
         line("SABLE: AT ZERO POINT", PAL_UI);
     }
     if (run.bet) {
         bet_text(strbuf);
-        line(strbuf, ACCENT);
+        line(strbuf, PAL_UI);
     }
-    if (line_y <= 15) race_tip(15);
+    if (line_y == 13) race_tip(13);     /* your first night; later the garage has the tip */
     print(0, 17, "A:RACE!     B:MY CAR");
     attr_rect(0, 17, 7, 1, ACCENT);
     screen_on();

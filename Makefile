@@ -32,7 +32,7 @@ SRC_C     := $(wildcard src/*.c)
 SONG_C    := $(wildcard src/songs/*.c)
 PORTRAITS := vance sable sable_warm hex static zero razor jinx kage blitz
 DISTRICTS := docks kabuki skyline undersink zero
-GEN_C     := build/gen/font.c build/gen/ui.c build/gen/icons.c build/gen/sprites.c build/gen/cars.c build/gen/tracktiles.c \
+GEN_C     := build/gen/font.c build/gen/ui.c build/gen/icons.c build/gen/arms.c build/gen/sprites.c build/gen/cars.c build/gen/tracktiles.c \
              build/gen/title.c $(PORTRAITS:%=build/gen/portrait_%.c) $(DISTRICTS:%=build/gen/district_%.c) \
              $(patsubst res/backdrops/%.png,build/gen/backdrop_%.c,$(wildcard res/backdrops/*.png)) \
              $(patsubst res/endings/%.png,build/gen/ending_%.c,$(wildcard res/endings/*.png))
