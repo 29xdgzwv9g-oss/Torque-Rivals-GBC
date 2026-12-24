@@ -12,6 +12,7 @@
  *           res/tracktiles.png)                                 -- races
  *   216-231 navigation arrows (races only; reuse menu portrait tiles)
  *   216-251 portrait, 6x6 tiles (res/portraits/NAME.png)        -- menus
+ *   80-159  big letters on the record screen
  *   80-187  three faces on the rivals screen; 80-229 the map on the track screen
  * Bank 1:
  *   0-15    icons (res/icons.png), always loaded
@@ -92,6 +93,7 @@ void gfx_car_show(uint8_t ride, uint8_t x, uint8_t y, uint8_t dir) BANKED;
 void gfx_load_cars(void) BANKED;
 uint8_t ride_color(uint8_t ride) BANKED;
 void gfx_menu_palettes(void) BANKED;
+void gfx_big_char(uint8_t x, uint8_t y, uint8_t tile, char c) BANKED;      /* 16x16, four tiles */
 /* The track screen and the rivals screen. */
 #define BACKDROP_TILE 16                /* VRAM bank 1 */
 void gfx_backdrop(uint8_t track) BANKED;

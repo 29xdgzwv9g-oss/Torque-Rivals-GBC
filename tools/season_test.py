@@ -614,6 +614,15 @@ def to_season(g):
     raise AssertionError(g.screen())
 
 
+def record(g, *keys, change=False):
+    """On the new record screen: look, wait out the first half second, then press."""
+    g.expect("UP/DOWN: LETTER" if change else "A:CONFIRM")
+    g.press("a")                                # too soon to count
+    g.tick(30)
+    g.expect("UP/DOWN: LETTER" if change else "A:CONFIRM")
+    g.press(*keys)
+
+
 def leaderboards():
     """Every record gets its initials confirmed, ranks fairly, and outlives the save."""
     boards = BALANCE["boards"]
@@ -637,11 +646,10 @@ def leaderboards():
         g.finish(1, record=True)
         g.expect("LAP RECORD!", 7)
         g.press("a")
-        g.expect("YOUR INITIALS?", 7)
-        g.press("up", "a", "down", "a", "left", "right", "b", "a", "a")     # B, -, A
-        g.expect("FASTEST LAPS", 0)             # and there you are
-        g.expect("CONTAINER   B-A", 4)
-        g.press("a")
+        g.expect("CONTAINER MAZE", 3)
+        name, secs = boards["laps"][1]
+        g.expect(f"BEATS {name} {secs}", 7)
+        record(g, "up", "a", "down", "a", "left", "right", "b", "a", "a", change=True)     # B, -, A
         g.expect("GARAGE", 0)
         assert g.lap(1)[0] == "B-A" and signed(g) == b"B-A"
         leave(g)
@@ -650,12 +658,7 @@ def leaderboards():
         track = g.mem[SYM["_run"] + RUN["track"] + 2]
         assert g.lap(track)[0] == "B-A"         # safe before you confirm
         g.press("a")
-        g.expect("SIGN AS B-A?", 15)
-        g.press("b")
-        g.expect("YOUR INITIALS?", 7)
-        g.press("up", "start")                  # one letter on; this record only
-        g.expect("C-A", 3 + track)
-        g.press("a")
+        record(g, "b", "up", "start")           # one letter on; this record only
         assert g.lap(1)[0] == "B-A" and g.lap(track)[0] == "C-A" and signed(g) == b"C-A"
         first = g.lap(track)
         ram = g.ram()
@@ -670,8 +673,9 @@ def leaderboards():
         assert g.lap(1) == forward and g.lap(1, 1)[0] == "VAN"      # safe before you sign
         g.press("a")
         g.expect("REVERSED", 4)
-        g.press("start")
-        g.expect("LAPS, REVERSED", 0)
+        record(g, "start", change=True)
+        assert g.lap(1, 1)[0] == "AAA"
+        g.expect("GARAGE", 0)
     # The race clock, dares and damage add up, win or lose, and quitting counts too.
     with resume(race=1, cred=[200, 0], time=[100, 0, 0, 0], damage=[10, 0], dares=1) as g:
         g.start_race(go=False)
@@ -716,13 +720,10 @@ def leaderboards():
         assert not g.mem[SYM["_save"] + SAVE["has_run"]]
         g.press("a")
         for title in ("FASTEST SEASON", "MOST DARES", "MOST DAMAGE", "MOST CRED"):
+            g.expect(title, 3)
+            record(g, "start", change=title == "FASTEST SEASON")
             g.expect(title, 0)
-            if title == "FASTEST SEASON":
-                g.expect("1ST PLACE!", 3)
-                g.press("start")
-            else:
-                g.expect("SIGN AS AAA?", 15)
-            g.expect("1ST AAA", 4)
+            g.expect("1ST AAA", 4)              # and there you are
             g.press("a")
         for b, key in enumerate(("time", "dares", "damage", "cred")):
             assert [g.score(b, row)[0] for row in range(5)] == ["AAA"] + [r[0] for r in boards[key][:4]]

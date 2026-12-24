@@ -254,6 +254,27 @@ void gfx_portrait(uint8_t id, uint8_t x, uint8_t y) BANKED {
     portrait(id, x, y, PORTRAIT_BASE, PAL_PORTRAIT, 1);
 }
 
+/* One letter of the font at twice the size. */
+void gfx_big_char(uint8_t x, uint8_t y, uint8_t tile, char c) BANKED {
+    static const uint8_t twice[16] = {
+        0x00, 0x03, 0x0C, 0x0F, 0x30, 0x33, 0x3C, 0x3F, 0xC0, 0xC3, 0xCC, 0xCF, 0xF0, 0xF3, 0xFC, 0xFF
+    };
+    uint8_t small[16], big[64], i, row, *out;
+    copy_banked(BANK(font), font_tiles + ((uint16_t)(uint8_t)(c - 32) << 4), small, 16);
+    for (i = 0; i < 16; i++) {
+        /* Rows are byte pairs. Four rows of the letter fill one row of tiles. */
+        row = ((i & 7) >> 1 << 2) + (i & 1);
+        out = big + (i & 8 ? 32 : 0) + row;
+        out[0] = out[2] = twice[small[i] >> 4];
+        out[16] = out[18] = twice[small[i] & 15];
+    }
+    set_sprite_data(tile, 4, big);
+    put_tile(x, y, tile);
+    put_tile(x + 1, y, tile + 1);
+    put_tile(x, y + 1, tile + 2);
+    put_tile(x + 1, y + 1, tile + 3);
+}
+
 /* ---------------------------------------------------------------- track screen */
 #define LOAD_BACKDROP(name) \
     load_tiles_banked(BANK(name), name##_tiles, BACKDROP_TILE, 140); \
