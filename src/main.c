@@ -165,7 +165,7 @@ static void play_run(void) {
             checkpoint();
             while (!(wait_button() & (J_A | J_START)));
             sfx(SFX_OK);
-            if (race_record && !run.name[0]) lap_sign();
+            if (race_record) lap_sign();
             if (quit_title && run.step != STEP_END) { checkpoint(); return; }
             break;
         case STEP_GARAGE:
