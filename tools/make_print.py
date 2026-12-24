@@ -187,12 +187,12 @@ def screenshots():
             g.tick(1)
         g.tick(135)
         g.pb.button_press("a")
-        for k in range(8):                  # gas held, a shot every other beat
+        for k in range(12):                 # gas held, a shot every other beat
             g.tick(35)
             if k % 2:
                 g.pb.button_press("b")
             g.tick(3)
-            if g.hud().startswith("L1/3"):  # not while a message covers the readouts
+            if g.hud().startswith("L1/3 3RD"):  # what page 7 explains, and no message over it
                 snap(g, "race")
             g.pb.button_release("b")
     with resume(step=GARAGE, race=2, mods=[255] * 3, cred=[44, 1]) as g:
