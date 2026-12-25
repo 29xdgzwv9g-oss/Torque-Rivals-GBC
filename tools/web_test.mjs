@@ -190,6 +190,7 @@ async function controller() {
       buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })) };
     navigator.getGamepads = () => [window.pad];
   });
+  await c.waitForFunction(() => document.getElementById("pad-status").textContent === "Found: Test pad");    // before Play
   await c.click("#play");
   await c.waitForTimeout(4500);
   assert(await c.isVisible("#pad-found"));
@@ -207,6 +208,34 @@ async function controller() {
     await new Promise((r) => setTimeout(r, 120));
     window.pad.buttons[0].pressed = false;
   }), "the A button");
+  // An 8BitDo the browser doesn't know, then the player's own choice of buttons.
+  const button = (i) => c.evaluate(async (i) => {
+    window.pad.buttons[i].pressed = true;
+    await new Promise((r) => setTimeout(r, 120));
+    window.pad.buttons[i].pressed = false;
+    await new Promise((r) => setTimeout(r, 120));
+  }, i);
+  await c.evaluate(() => { window.pad.id = "8BitDo Pro 2 (Vendor: 2dc8 Product: 6006)"; window.pad.axes[9] = 0; });
+  await c.waitForTimeout(500);
+  const read = (own) => c.evaluate(async (own) => {
+    const { readPad } = await import("./controls.js");
+    return window.pad.buttons.map((_, i) => {
+      const buttons = window.pad.buttons.map((_, j) => ({ pressed: i === j, value: 0 }));
+      return [...readPad({ ...window.pad, buttons }, own)].join();
+    });
+  }, own);
+  const usual = await read();
+  assert.deepEqual([0, 1, 10, 11, 5].map((i) => usual[i]), ["B", "A", "select", "start", ""]);    // and no stuck D-pad
+  await c.click("#set-pad");
+  await c.waitForTimeout(300);
+  const words = () => c.evaluate(() =>          // the car turns on this screen; the text beside it stays
+    document.getElementById("screen").getContext("2d").getImageData(88, 0, 72, 144).data.join());
+  const still = await words();
+  for (const i of [4, 5, 5, 2, 3]) await button(i);                          // a repeat is not taken twice
+  assert(await words() === still, "choosing buttons also played the game");
+  const own = await c.evaluate(() => JSON.parse(localStorage["torque-rivals:buttons"]));
+  assert.deepEqual(own[await c.evaluate(() => window.pad.id)], { 4: "A", 5: "B", 2: "start", 3: "select" });
+  await changes(c, () => button(4), "the chosen A button");
   console.log("PASS controller");
 }
 

@@ -127,12 +127,6 @@ async function play() {
   $("play").hidden = true;
   $("screen").focus({ preventScroll: true });
   emulator.start();
-  (function poll() {
-    controls.poll();
-    if (controls.pad && $("pad-found").hidden) showKeys("Controller");
-    $("pad-found").hidden = !controls.pad;
-    requestAnimationFrame(poll);
-  })();
   setInterval(() => { keep(); online.flush().then(got, lost); }, 1000);
 }
 $("play").onclick = play;
@@ -171,6 +165,7 @@ function showKeys(name) {
     row.append(el("th", button), ...(keys ? [cell("td", keys[i], "kbd")] : []), el("td", does));
     return row;
   }));
+  $("pad-box").hidden = name !== "Controller";
   $("hint").textContent = BUTTONS.slice(0, 4).map(([button], i) => keys ? `${button}: ${keys[i]}` : "").join("   ");
 }
 const thumbs = matchMedia("(pointer: coarse)").matches;
@@ -181,6 +176,36 @@ $("modes").append(...(thumbs ? ["Touch", "Controller"] : ["Keyboard", "Controlle
   return b;
 }));
 showKeys(thumbs ? "Touch" : "Keyboard");
+
+// Controllers are looked for from the start, and the page says what it sees.
+controls.own = store.get("buttons") ?? {};
+const ASK = { A: "Press the button you want for A, the gas", B: "Now B, to fire", start: "Now Start", select: "Now Select" };
+let asking = null;
+function padStatus() {
+  const name = controls.pad?.replace(/\s*\(.*/, "") || "controller";
+  $("pad-found").hidden = $("set-pad").hidden = !controls.pad;
+  const text = asking ? ASK[asking]
+    : controls.pad ? `Found: ${name}`
+    : controls.blocked ? "This browser doesn't let this page see controllers."
+    : "No controller found yet. Click this page, then press any button on the controller.";
+  if ($("pad-status").textContent !== text) $("pad-status").textContent = text;
+}
+$("set-pad").onclick = () => {
+  controls.learn(Object.keys(ASK), (next) => {
+    asking = next;
+    if (!next) store.set("buttons", controls.own);
+  });
+  $("screen").focus({ preventScroll: true });
+};
+let hadPad = false;
+(function poll() {
+  controls.poll();
+  if (controls.pad && !hadPad) showKeys("Controller");
+  if (!controls.pad && asking) { controls.lesson = null; asking = null; }       // unplugged halfway
+  hadPad = !!controls.pad;
+  padStatus();
+  requestAnimationFrame(poll);
+})();
 
 /* ------------------------------------------------------------ the housing */
 function setMuted(off) {
@@ -202,8 +227,10 @@ function fit() {
   const under = thumbs ? 0 : 84 + (innerWidth < 1040 ? $("keys").offsetHeight + 16 : 0);
   const room = Math.min(box.width / 160, (big ? box.height : Math.max(288, innerHeight - page - under)) / 144);
   const scale = Math.max(1, Math.floor(room * dpr)) / dpr;
-  $("screen").style.width = `${160 * scale}px`;
-  $("screen").style.height = `${144 * scale}px`;
+  for (const part of [$("screen"), $("play")]) {
+    part.style.width = `${160 * scale}px`;
+    part.style.height = `${144 * scale}px`;
+  }
 }
 async function setBig(on) {
   document.body.classList.toggle("big", on);
