@@ -44,12 +44,12 @@ canvas:focus-visible { outline: none; }
 .top { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; }
 #keys h2 { font-size: 26px; padding-top: 4px; }
 #modes { display: flex; gap: 6px; }
-dl { display: grid; grid-template-columns: repeat(auto-fill, minmax(155px, 1fr)); gap: 8px 22px; margin: 12px 0 10px; }
-dl div { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-dt { color: #fff; font-weight: 600; }
-dd { margin: 0; display: flex; gap: 4px; }
-kbd { font: 600 16px/1 Barlow, sans-serif; color: var(--night); background: var(--gold); border-radius: 5px; padding: 6px 9px; min-width: 30px; text-align: center; }
-#keys p { margin: 0; font-size: 15px; line-height: 1.4; }
+#keys table { margin: 8px 0; font-size: 15px; line-height: 1.3; }
+#keys th, #keys td { text-align: left; padding: 5px 10px 5px 0; border-top: 1px solid var(--sky); }
+#keys thead th { border: 0; white-space: nowrap; padding-block: 0 4px; font-weight: 400; }
+#keys tbody th, #keys b { color: #fff; font-weight: 600; }
+kbd { display: inline-block; font: 600 15px/1 Barlow, sans-serif; color: var(--night); background: var(--gold); border-radius: 5px; padding: 5px 8px; min-width: 28px; text-align: center; }
+#keys p { margin: 8px 0 0; font-size: 15px; line-height: 1.4; }
 #hint { display: none; white-space: pre-wrap; }
 #board { justify-self: center; align-self: start; padding: 20px; width: min(720px, 100%); }
 #tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 20px; }
@@ -108,4 +108,14 @@ body.big { overflow: hidden; }
 @media (max-width: 480px) {
   main { padding-inline: 8px; }
   #deck { padding: 10px; }
+}
+/* Under the game, the words go beside the button map to keep both on the first screen. */
+@media (min-width: 600px) and (max-width: 1039px) {
+  #keys { display: grid; grid-template-columns: 190px 1fr; grid-template-rows: auto auto 1fr; column-gap: 24px; padding-block: 10px; }
+  .top { grid-column: 1 / -1; }
+  #keys table { grid-area: 2 / 2 / 4 / 3; }
+  #keys p { font-size: 14px; line-height: 1.35; }
+  #keys tbody > tr > * { padding-block: 3px; }
+  kbd { padding-block: 3px; }
+  #keys table { margin-bottom: 0; }
 }

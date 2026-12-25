@@ -145,29 +145,33 @@ document.addEventListener("visibilitychange", () => {
 addEventListener("pagehide", () => { if (emulator) keep(); });
 
 /* ------------------------------------------------------------ how to drive */
-const DOES = ["Steer", "Gas", "Fire", "Turbo", "Trap", "Pause", "Leave"];
+// The Game Boy's buttons, what they do, and what presses them here.
+const BUTTONS = [
+  ["D-pad", "Steer. Up: turbo. Down: trap"],
+  ["A", "Gas, or OK in menus"],
+  ["B", "Fire, or back in menus"],
+  ["Start", "Pause"],
+  ["Select", "Quit, from the pause screen"],
+];
 const MODES = {
-  Keyboard: { keys: [["\u2190", "\u2192"], ["X"], ["Z"], ["\u2191"], ["\u2193"], ["Enter"], ["C"]],
-    note: "When the game says A, press X. When it says B, press Z. WASD with K and J works too." },
-  Controller: { keys: [["Stick"], ["Bottom button"], ["Right button"], ["Up"], ["Down"], ["Start"], ["Select"]],
-    note: "Plug it in or pair it, then press any button. The right trigger is gas too." },
-  Touch: { keys: [["\u2190", "\u2192"], ["A"], ["B"], ["\u2191"], ["\u2193"], ["Start"], ["Select"]],
-    note: "Use the buttons under the screen." },
+  Keyboard: ["Arrows", "X", "Z", "Enter", "C"],
+  Controller: ["D-pad or left stick", "Bottom button", "Right button", "Start", "Select"],
+  Touch: null,                      // the buttons under the screen already carry the Game Boy's names
 };
 let mode;
 function showKeys(name) {
   if (mode === name) return;
   mode = name;
-  const { keys, note } = MODES[name];
+  const keys = MODES[name];
   for (const b of $("modes").children) b.setAttribute("aria-pressed", b.textContent === name);
-  $("key-list").replaceChildren(...DOES.map((what, i) => {
-    const row = el("div"), dd = el("dd");
-    dd.append(...keys[i].map((k) => el("kbd", k)));
-    row.append(el("dt", what), dd);
+  const cell = (tag, text, inside) => { const c = el(tag, inside ? null : text); if (inside) c.append(el(inside, text)); return c; };
+  $("key-head").replaceChildren(...["Game Boy", ...(keys ? [name] : []), "In the game"].map((t) => el("th", t)));
+  $("key-list").replaceChildren(...BUTTONS.map(([button, does], i) => {
+    const row = el("tr");
+    row.append(el("th", button), ...(keys ? [cell("td", keys[i], "kbd")] : []), el("td", does));
     return row;
   }));
-  $("key-note").textContent = `Turbo works when the T bar is gold. Leave works while paused. ${note}`;
-  $("hint").textContent = DOES.slice(0, 6).map((what, i) => `${what} ${keys[i].join(" ")}`).join("   ");
+  $("hint").textContent = BUTTONS.slice(0, 4).map(([button], i) => keys ? `${button}: ${keys[i]}` : "").join("   ");
 }
 const thumbs = matchMedia("(pointer: coarse)").matches;
 $("modes").append(...(thumbs ? ["Touch", "Controller"] : ["Keyboard", "Controller"]).map((name) => {
