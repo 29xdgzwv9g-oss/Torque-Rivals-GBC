@@ -169,6 +169,7 @@ a real one is measured; change `BOX` at the top of the script.
 ```bash
 make && python3 tools/make_site.py
 python3 -m http.server -d build/site      # then open http://localhost:8000
+                                          # or double-click build/torquerivals.html, the same page in one file
 node tools/web_test.mjs                   # needs Node 22 and Playwright
 ```
 
