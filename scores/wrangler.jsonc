@@ -1,0 +1,8 @@
+// The shared leaderboard for the web version, on Cloudflare's free plan. See README.md.
+{
+  "name": "torque-rivals-scores",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-01",
+  // No database_id: Cloudflare creates the database on the first deploy.
+  "d1_databases": [{ "binding": "DB", "database_name": "torque-rivals-scores" }]
+}

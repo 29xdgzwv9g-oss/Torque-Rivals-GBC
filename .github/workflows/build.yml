@@ -37,3 +37,21 @@ jobs:
         run: |
           python3 tools/season_test.py
           python3 tools/race_test.py
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Play the web version
+        run: |
+          npm install --global playwright@1.63.0
+          playwright install --with-deps chromium
+          python3 tools/make_site.py
+          NODE_PATH=$(npm root -g) node tools/web_test.mjs
+
+      - name: Upload pictures of the web version
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: web-pictures
+          path: build/shots/web-*.png

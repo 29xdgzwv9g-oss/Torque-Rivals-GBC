@@ -1,4 +1,7 @@
 build/
+node_modules/
+.wrangler/
+.dev.vars
 *.sav
 __pycache__/
 lib/*.rel

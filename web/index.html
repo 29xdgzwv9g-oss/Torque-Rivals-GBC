@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Torque Rivals</title>
+<meta name="claude:search" content="Torque Rivals, a Game Boy Color combat racing game played in the browser. Drive with a keyboard, controller or touch buttons, and check the leaderboards beside the screen. Art deco night scene in dark blue, light blue and gold.">
+<meta name="description" content="A Game Boy Color combat racer you can play in your browser. Beat Zero, then beat everyone else.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0e222d">
+<link rel="icon" href="art/tr-mark.svg">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div class="rays"></div>
+  <img class="city" src="art/city.svg" alt="">
+  <h1><img src="art/logo.svg" alt="Torque Rivals"></h1>
+</header>
+<main>
+  <div class="road"></div>
+  <section id="deck" aria-label="Game">
+    <div id="glass">
+      <canvas id="screen" width="160" height="144" tabindex="0" aria-label="Torque Rivals game screen"></canvas>
+      <button id="play" type="button"><img src="art/title.png" alt=""><span id="play-label">Play</span></button>
+    </div>
+    <div id="pad">
+      <div class="dpad" data-pad="dpad" role="img" aria-label="D-pad: steer, turbo up, trap down"><span>Turbo</span><span>Trap</span></div>
+      <div class="faces"><b data-pad="B">B<small>Fire</small></b><b data-pad="A">A<small>Gas</small></b></div>
+      <div class="pills"><b data-pad="select">Select</b><b data-pad="start">Start</b></div>
+    </div>
+    <div class="bar">
+      <button id="sound" type="button">Sound on</button>
+      <button id="big" type="button">Full screen</button>
+      <span id="hint"></span>
+      <span id="pad-found" hidden>Controller ready</span>
+      <span id="no-save" hidden>This browser isn't keeping your save</span>
+    </div>
+  </section>
+  <section id="keys" aria-labelledby="keys-title">
+    <div class="top">
+      <h2 id="keys-title">Controls</h2>
+      <div id="modes" role="group" aria-label="Show controls for"></div>
+    </div>
+    <p>Torque Rivals is made for a physical Game Boy Color. Here are its buttons on this page.</p>
+    <table>
+      <thead><tr id="key-head"></tr></thead>
+      <tbody id="key-list"></tbody>
+    </table>
+    <div id="pad-box" hidden><span id="pad-status" role="status"></span><button id="set-pad" type="button" hidden>Set buttons</button></div>
+    <p><b>Best with a controller.</b> The game is intended for one and balanced around it. On a phone, you get touch controls.</p>
+  </section>
+  <section id="board" aria-labelledby="board-title">
+    <div id="tabs" role="group" aria-label="Choose a board"></div>
+    <h2 id="board-title">Leaderboards</h2>
+    <p id="board-rule"></p>
+    <table><tbody id="rows"></tbody></table>
+    <p id="empty" hidden></p>
+    <p id="board-note"></p>
+  </section>
+</main>
+<footer>
+  <p>Your season saves in this browser between races. Clearing your browser data erases it.</p>
+  <p id="privacy">When you set a record, the page sends your three initials, the score and a random number for this browser. Nothing else.</p>
+  <p>Game Boy Color emulation by <a href="https://github.com/binji/binjgb">binjgb</a>, © 2016 Ben Smith, <a href="binjgb/LICENSE.txt">MIT license</a>. Not affiliated with Nintendo.</p>
+</footer>
+<script src="binjgb/binjgb.js"></script>
+<script type="module" src="main.js"></script>
+</body>
+</html>
