@@ -118,7 +118,10 @@ async function open(options, save, at = url) {
   if (save) await context.addInitScript((s) => localStorage["torque-rivals:save"] ??= JSON.stringify(s), save);
   const p = await context.newPage();
   p.on("pageerror", (e) => errors.push(String(e)));
-  p.on("requestfailed", (r) => errors.push(`${r.url()} failed`));
+  p.on("requestfailed", (r) => {
+    const why = r.failure()?.errorText;
+    if (why !== "net::ERR_ABORTED") errors.push(`${r.url()} failed: ${why}`);      // reloading the page cancels what it was asking for
+  });
   if (at !== url) {
     p.on("response", (r) => { if (r.status() >= 400) errors.push(`${r.url()} gave ${r.status()}`); });
     p.on("request", (r) => { if (!SCORES_URL && !/^(data|blob):/.test(r.url()) && !r.url().startsWith(at)) errors.push(`${r.url()} is outside the page's folder`); });
