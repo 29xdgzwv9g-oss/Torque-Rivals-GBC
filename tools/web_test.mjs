@@ -9,6 +9,7 @@ import { createRequire } from "node:module";
 import { extname, join, normalize } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import server from "../scores/src/index.js";
+import { SCORES_URL } from "../web/config.js";
 
 const { chromium, devices } = createRequire(import.meta.url)("playwright");
 const SITE = "build/site";
@@ -69,11 +70,13 @@ async function rules() {
   console.log("PASS rules");
 }
 
-/** Serves the site with the score server beside it. */
-function host() {
+/** Serves the site with the score server beside it, or just as GitHub Pages will: in a folder, as built. */
+function host(folder = "") {
   const http = createServer(async (req, res) => {
-    const path = new URL(req.url, "http://x").pathname;
-    if (/^\/(scores|admin)/.test(path)) {
+    let path = new URL(req.url, "http://x").pathname;
+    if (!path.startsWith(`${folder}/`)) { res.writeHead(404).end(); return; }
+    path = path.slice(folder.length);
+    if (!folder && /^\/(scores|admin)/.test(path)) {
       if (host.down) { res.writeHead(500).end(); return; }
       const chunks = [];
       for await (const c of req) chunks.push(c);
@@ -84,11 +87,11 @@ function host() {
     }
     try {
       let data = readFileSync(join(SITE, normalize(path === "/" ? "/index.html" : path)));
-      if (path === "/config.js") data = "export const SCORES_URL = location.origin;";
+      if (!folder && path === "/config.js") data = "export const SCORES_URL = location.origin;";
       res.writeHead(200, { "Content-Type": TYPES[extname(path) || ".html"] ?? "application/octet-stream" }).end(data);
     } catch { res.writeHead(404).end(); }
   });
-  return new Promise((done) => http.listen(0, () => done({ url: `http://localhost:${http.address().port}/`, http })));
+  return new Promise((done) => http.listen(0, () => done({ url: `http://localhost:${http.address().port}${folder}/`, http })));
 }
 
 const picture = (page) => page.evaluate(() => document.getElementById("screen").toDataURL());
@@ -110,13 +113,17 @@ async function tap(page, code, wait = 350) {
 
 let url, browser;
 const errors = [];
-async function open(options, save) {
+async function open(options, save, at = url) {
   const context = await browser.newContext(options);
   if (save) await context.addInitScript((s) => localStorage["torque-rivals:save"] ??= JSON.stringify(s), save);
   const p = await context.newPage();
   p.on("pageerror", (e) => errors.push(String(e)));
   p.on("requestfailed", (r) => errors.push(`${r.url()} failed`));
-  await p.goto(url);
+  if (at !== url) {
+    p.on("response", (r) => { if (r.status() >= 400) errors.push(`${r.url()} gave ${r.status()}`); });
+    p.on("request", (r) => { if (!SCORES_URL && !/^(data|blob):/.test(r.url()) && !r.url().startsWith(at)) errors.push(`${r.url()} is outside the page's folder`); });
+  }
+  await p.goto(at);
   await p.waitForSelector("#rows tr, #empty:not([hidden])");
   return p;
 }
@@ -263,10 +270,44 @@ async function phone() {
   console.log("PASS phone");
 }
 
+async function published() {
+  // The page as GitHub Pages serves it: in the repo's folder, with web/config.js untouched.
+  const pages = await host("/Torque-Rivals-GBC");
+  try {
+    for (const [name, options] of [["laptop", { viewport: { width: 1366, height: 768 } }], ["android", devices["Pixel 7"]]]) {
+      const p = await open(options, null, pages.url);
+      assert.equal(await p.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0, `${name}: scrolls sideways`);
+      await p.click("#play");
+      await p.waitForSelector("#play", { state: "hidden" });
+      await p.waitForTimeout(3500);
+      const press = async () => {
+        if (name === "laptop") return tap(p, "KeyX");
+        const a = await p.locator('[data-pad="A"]').boundingBox();
+        const cdp = await p.context().newCDPSession(p);
+        await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: a.x + a.width / 2, y: a.y + a.height / 2 }] });
+        await p.waitForTimeout(120);
+        await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+      };
+      await changes(p, press, `${name}: A`);
+      await p.waitForTimeout(1500);
+      for (const wait of [1500, 6000]) { await press(); await p.waitForTimeout(wait); }
+      await p.screenshot({ path: `build/shots/web-published-${name}.png`, fullPage: true });
+      if (!SCORES_URL) {
+        for (let i = 1; i <= 6; i++) {
+          await p.click(`#tabs button:nth-child(${i})`);
+          const words = await p.evaluate(() => document.body.innerText);
+          assert(!/shared|everyone who plays|sends|be sent/i.test(words), `${name}: the page promises a shared leaderboard`);
+        }
+      }
+    }
+  } finally { pages.http.close(); }
+  console.log("PASS published");
+}
+
 const wanted = process.argv.slice(2);
 const want = (test) => !wanted.length || wanted.includes(test.name);
 if (want(rules)) await rules();
-const pages = [records, controller, phone].filter(want);
+const pages = [records, controller, phone, published].filter(want);
 if (pages.length) {
   const site = await host();
   url = site.url;

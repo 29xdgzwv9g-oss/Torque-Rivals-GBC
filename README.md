@@ -173,10 +173,11 @@ python3 -m http.server -d build/site      # then open http://localhost:8000
 node tools/web_test.mjs                   # needs Node 22 and Playwright
 ```
 
-The page reads new records out of the cartridge's battery memory and sends them to the
-score server named in `web/config.js`. The rivals' made-up scores are never sent. Once
-GitHub Pages is on (Settings > Pages > Source: GitHub Actions), every change to main
-publishes the page by itself (`.github/workflows/pages.yml`).
+The page reads new records out of the cartridge's battery memory and shows them beside the
+game, in each player's own browser. If `web/config.js` names a score server, it sends them
+there too, never the rivals' made-up scores. Once GitHub Pages is on (Settings > Pages >
+Source: GitHub Actions), every change to main publishes the page by itself
+(`.github/workflows/pages.yml`).
 
 ## Testing
 

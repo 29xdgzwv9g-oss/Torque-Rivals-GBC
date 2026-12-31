@@ -1,7 +1,7 @@
 name: Publish the web version
 
-# Puts the game on GitHub Pages whenever main changes. It waits, without failing,
-# until Pages is turned on under Settings > Pages > Source: GitHub Actions.
+# Puts the game on GitHub Pages whenever main changes. The deploy step fails until
+# Pages is turned on under Settings > Pages > Source: GitHub Actions; re-run it after that.
 on:
   push:
     branches: [main]
@@ -17,7 +17,7 @@ concurrency:
 
 jobs:
   publish:
-    if: github.event.repository.has_pages && github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     environment:
       name: github-pages
